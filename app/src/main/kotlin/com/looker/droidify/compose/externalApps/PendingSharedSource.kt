@@ -19,15 +19,14 @@ object PendingSharedSource {
 
     /** A shared link waiting to be opened: what it fills the dialog with ([draft]), plus whether it
      *  points at a whole account (owner only) rather than a single repo (owner/repo). */
-    data class Share(val draft: SourceDraft, val isAccount: Boolean, val confirm: Boolean)
+    data class Share(val draft: SourceDraft, val isAccount: Boolean)
 
     private val _pending = MutableStateFlow<Share?>(null)
     val pending: StateFlow<Share?> = _pending.asStateFlow()
 
-    /** Records a freshly shared link for the sources screen to pick up. [confirm] has it wait on the
-     *  form whatever Settings says, for a link the user still has to check or type in. */
-    fun set(draft: SourceDraft, isAccount: Boolean, confirm: Boolean) {
-        _pending.value = Share(draft, isAccount, confirm)
+    /** Records a freshly shared link for the sources screen to pick up. */
+    fun set(draft: SourceDraft, isAccount: Boolean) {
+        _pending.value = Share(draft, isAccount)
     }
 
     /** Clears the pending link once the screen has acted on it, so it can never re-trigger. */

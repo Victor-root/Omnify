@@ -12,8 +12,6 @@ import androidx.navigation.toRoute
 import com.looker.droidify.compose.deviceApp.navigation.DeviceAppDetail
 import com.looker.droidify.data.InstalledRepository
 import com.looker.droidify.data.model.PackageName
-import com.looker.droidify.external.ExternalApi
-import com.looker.droidify.external.GithubProject
 import com.looker.droidify.installer.InstallManager
 import com.looker.droidify.utility.common.SdkCheck
 import com.looker.droidify.utility.common.extension.asStateFlow
@@ -25,9 +23,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -61,22 +57,12 @@ sealed interface DeviceAppState {
     data class Shown(val details: DeviceAppDetails) : DeviceAppState
 }
 
-/** Where looking for a source of the app on GitHub stands. */
-sealed interface SourceSearch {
-    data object Idle : SourceSearch
-    data object Searching : SourceSearch
-    /** GitHub couldn't be asked (no network, its rate limit). */
-    data object Failed : SourceSearch
-    data class Found(val projects: List<GithubProject>) : SourceSearch
-}
-
 /** The page of an app on the device Omnify has nothing to do with ([DeviceApp]). */
 @HiltViewModel
 class DeviceAppViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     installedRepository: InstalledRepository,
     private val installManager: InstallManager,
-    private val externalApi: ExternalApi,
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -88,20 +74,6 @@ class DeviceAppViewModel @Inject constructor(
         .distinctUntilChanged()
         .flowOn(Dispatchers.IO)
         .asStateFlow(DeviceAppState.Loading)
-
-    private val _sourceSearch = MutableStateFlow<SourceSearch>(SourceSearch.Idle)
-    val sourceSearch: StateFlow<SourceSearch> = _sourceSearch.asStateFlow()
-
-    /** Looks on GitHub for projects that may publish this app, by its [label]. */
-    fun searchSources(label: String) {
-        if (_sourceSearch.value == SourceSearch.Searching) return
-        _sourceSearch.value = SourceSearch.Searching
-        viewModelScope.launch {
-            _sourceSearch.value = externalApi.searchGithubProjects(label)
-                ?.let(SourceSearch::Found)
-                ?: SourceSearch.Failed
-        }
-    }
 
     fun launch() {
         val intent = context.packageManager.getLaunchIntentForPackage(packageName) ?: return

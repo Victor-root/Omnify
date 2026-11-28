@@ -2456,8 +2456,8 @@ internal fun App.capabilities(pkg: Package?): AppCapabilities =
         AppCapabilities.declaredBy(pkg?.manifest?.permissions.orEmpty().map { it.name })
 
 @Composable
-internal fun PermissionsSection(permissions: List<Permission>) {
-    var expanded by remember { mutableStateOf(false) }
+internal fun PermissionsSection(permissions: List<Permission>, initiallyExpanded: Boolean = false) {
+    var expanded by remember { mutableStateOf(initiallyExpanded) }
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier

@@ -830,7 +830,7 @@
     <string name="search_no_results">Aucun résultat pour « %1$s »</string>
     <string name="search_no_results_DESC">Vérifiez l\'orthographe, ou cherchez une partie du nom.</string>
     <string name="show_device_apps_title">Afficher toutes les applis installées</string>
-    <string name="show_device_apps_DESC">L\'onglet Installé liste aussi les applis de l\'appareil qu\'Omnify ne propose ni ne suit, chacune avec une page pour l\'ouvrir, la désinstaller ou lui trouver une source</string>
+    <string name="show_device_apps_DESC">L\'onglet Installé liste aussi les applis de l\'appareil qu\'Omnify ne propose ni ne suit, chacune avec une page pour l\'ouvrir, la désinstaller ou la gérer</string>
     <string name="device_apps">Autres applis</string>
     <string name="device_apps_system">Applis système</string>
     <string name="device_app_details">Détails</string>
@@ -842,10 +842,4 @@
     <string name="device_app_android_FORMAT">Android %1$s</string>
     <string name="device_app_version_code">Code de version</string>
     <string name="device_app_system_note">Fournie avec le système : elle ne peut pas être désinstallée, seulement désactivée dans les paramètres d\'Android (la roue dentée)</string>
-    <string name="device_app_source_title">Trouver une source</string>
-    <string name="device_app_source_DESC">Omnify ne suit pas cette appli. Trouvez le projet qui la publie pour recevoir ses mises à jour ici.</string>
-    <string name="device_app_source_search">Chercher sur GitHub</string>
-    <string name="device_app_source_manual">Ajouter un lien</string>
-    <string name="device_app_source_none">GitHub n\'a aucun projet qui correspond à cette appli</string>
-    <string name="device_app_source_failed">GitHub n\'a pas répondu, réessayez dans un instant</string>
 </resources>

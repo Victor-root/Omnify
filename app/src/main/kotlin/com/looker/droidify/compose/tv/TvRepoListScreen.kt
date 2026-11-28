@@ -140,7 +140,7 @@ fun TvRepoListScreen(
         // See RepoListScreen: confirming leaves the dialog open as an empty form; off (the default)
         // starts the add right here, so the dialog just opened has nothing to show yet but its own
         // loading state, and closes itself the moment that finishes.
-        if (!confirmBadgeAdd && !share.confirm) {
+        if (!confirmBadgeAdd) {
             if (share.isAccount) {
                 externalViewModel.addAccount(
                     url = share.draft.url,
