@@ -1,5 +1,6 @@
 package com.looker.droidify.compose.appDetail
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -73,6 +75,7 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.PageIndicator
 import com.looker.droidify.compose.components.VersionsCardHeaderPadding
+import com.looker.droidify.compose.components.accentFill
 import com.looker.droidify.compose.components.tvFocusScale
 import com.looker.droidify.compose.externalApps.ExternalAppsViewModel
 import com.looker.droidify.compose.theme.EmphasizedDecelerate
@@ -342,8 +345,8 @@ internal fun SourcePicker(
 
 /**
  * One page of [SourcePicker]: its sources each taking their share of the track's width, a last one alone
- * in its middle, and a white piece under the one on screen that glides to the source picked, and fades
- * in on a page it wasn't on.
+ * in its middle, and a piece in the accent under the one on screen that glides to the source picked, and
+ * fades in on a page it wasn't on.
  */
 @Composable
 private fun SourcePage(
@@ -371,6 +374,7 @@ private fun SourcePage(
         }
         pieceShown.animateTo(1f, spec)
     }
+    val pieceFill = accentFill()
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     // In shares of a source's width, the room left on each side of a page holding fewer sources.
     val margin = (SOURCES_PER_PAGE - tabs.size) / 2f
@@ -392,8 +396,9 @@ private fun SourcePage(
                     shadowElevation = 1.dp.toPx()
                     shape = SourceSegmentShape
                 }
-                // Brighter than the track in both themes: white in a light one, raised in a dark one.
-                .background(colors.surfaceBright, SourceSegmentShape),
+                // Filled like the accent surfaces carrying on from the header, so the source picked
+                // stands out in both themes.
+                .background(pieceFill, SourceSegmentShape),
         )
         Row(modifier = Modifier.fillMaxWidth().selectableGroup()) {
             if (margin > 0f) Spacer(modifier = Modifier.weight(margin))
@@ -423,7 +428,13 @@ private fun SourceSegment(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val nameColor = if (selected) colors.primary else colors.onSurfaceVariant
+    // On the accent piece once it is under this source, turning as the piece glides in.
+    val colorSpec = tween<Color>(SOURCE_SWITCH_MS, easing = EmphasizedDecelerate)
+    val nameColor by animateColorAsState(if (selected) colors.onPrimary else colors.onSurfaceVariant, colorSpec)
+    val versionColor by animateColorAsState(
+        if (selected) colors.onPrimary.copy(alpha = SELECTED_VERSION_ALPHA) else colors.onSurfaceVariant,
+        colorSpec,
+    )
     val followedLabel = stringResource(R.string.source_followed)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -466,7 +477,7 @@ private fun SourceSegment(
             Text(
                 text = version,
                 style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant,
+                color = versionColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -475,6 +486,7 @@ private fun SourceSegment(
 }
 
 private const val SOURCES_PER_PAGE = 2
+private const val SELECTED_VERSION_ALPHA = 0.85f
 private val SourceTrackShape = RoundedCornerShape(18.dp)
 private val SourceTrackPadding = 4.dp
 private val SourceSegmentShape = RoundedCornerShape(14.dp)

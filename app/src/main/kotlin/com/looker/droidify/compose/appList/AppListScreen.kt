@@ -75,12 +75,13 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.ViewCarousel
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconToggleButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -157,6 +158,7 @@ import com.looker.droidify.compose.components.AccentPillLabel
 import com.looker.droidify.compose.components.AccentPillTab
 import com.looker.droidify.compose.components.AccentPillTabRow
 import com.looker.droidify.compose.components.SyncPercent
+import com.looker.droidify.compose.components.accentFill
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.shrinkToFit
 import com.looker.droidify.compose.components.tvTypeOnOk
@@ -2013,25 +2015,39 @@ private fun UpdateAllButton(
     onClick: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    FilledTonalButton(
+    // Filled like the "Everything is up to date" card it takes over from, in the header's colour.
+    val shape = MaterialTheme.shapes.large
+    val onAccent = MaterialTheme.colorScheme.onPrimary
+    Button(
         onClick = if (isUpdating) onCancel else onClick,
+        shape = shape,
+        colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = onAccent),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
         modifier = Modifier
             .fillMaxWidth()
             // TV only: an accent outline around the focused button (no-op on touch); a full-width row
             // can't scale without overflowing the screen.
-            .tvFocusOutline(MaterialTheme.shapes.large)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .tvFocusOutline(shape)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .background(accentFill(), shape),
     ) {
         if (isUpdating) {
             // Determinate as soon as the batch reports where it is, so the ring fills across the whole
             // run; indeterminate otherwise, which is what it always was.
+            val trackColor = onAccent.copy(alpha = PROGRESS_TRACK_ALPHA)
             if (batch != null) {
                 CircularWavyProgressIndicator(
                     progress = { batch.overallFraction },
+                    color = onAccent,
+                    trackColor = trackColor,
                     modifier = Modifier.size(20.dp),
                 )
             } else {
-                CircularWavyProgressIndicator(modifier = Modifier.size(20.dp))
+                CircularWavyProgressIndicator(
+                    color = onAccent,
+                    trackColor = trackColor,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         } else {
             Icon(imageVector = Icons.Filled.Download, contentDescription = null)
@@ -2052,6 +2068,8 @@ private fun UpdateAllButton(
 
                 else -> stringResource(R.string.update_all_FORMAT, count)
             },
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }
@@ -2665,3 +2683,6 @@ private const val TAB_PILL_MS = 300
 
 /** How long the Updates tab's "Update all" button takes to fade out with the last update, or in with the first. */
 private const val UPDATE_ALL_FADE_MS = 250
+
+/** The share of the button's content colour its progress ring's track takes, on the accent. */
+private const val PROGRESS_TRACK_ALPHA = 0.3f

@@ -49,10 +49,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
@@ -65,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.HeroStatItem
+import com.looker.droidify.compose.components.accentFill
 import com.looker.droidify.compose.components.SectionHeading
 import com.looker.droidify.compose.components.premiumCardBorder
 import com.looker.droidify.compose.components.tvFocusFill
@@ -228,17 +227,13 @@ private fun UpToDateCard(
     refreshModifier: Modifier,
     modifier: Modifier = Modifier,
 ) {
-    val accent = MaterialTheme.colorScheme.primary
     val onAccent = MaterialTheme.colorScheme.onPrimary
     val shape = MaterialTheme.shapes.large
     CompositionLocalProvider(LocalContentColor provides onAccent) {
         Column(
             modifier = modifier
                 .fillMaxWidth()
-                .background(
-                    Brush.linearGradient(listOf(accent, lerp(accent, Color.Black, GRADIENT_DARKENING))),
-                    shape,
-                )
+                .background(accentFill(), shape)
                 .padding(20.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -488,7 +483,6 @@ private const val BADGE_DELAY_MS = 140
 private const val RECENT_DELAY_MS = 240
 private const val BADGE_START_SCALE = 0.4f
 private const val REFRESH_TURN_MS = 1000
-private const val GRADIENT_DARKENING = 0.28f
 private const val SECONDARY_ALPHA = 0.85f
 private const val STRIP_ALPHA = 0.16f
 private const val DIVIDER_ALPHA = 0.3f
