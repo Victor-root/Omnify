@@ -178,7 +178,7 @@ fun RepoListScreen(
         // submit. The form itself is only ever seen if the add needs the user's attention: a failure
         // leaves the dialog on that same pre-filled form instead of just a toast, so there's still
         // something to act on.
-        if (!confirmBadgeAdd) {
+        if (!confirmBadgeAdd && !share.confirm) {
             if (share.isAccount) {
                 externalViewModel.addAccount(
                     url = share.draft.url,

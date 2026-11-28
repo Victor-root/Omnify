@@ -445,6 +445,16 @@ fun SettingsScreen(
                 }
 
                 row {
+                    SwitchSettingItem(
+                        title = stringResource(R.string.show_device_apps_title),
+                        description = stringResource(R.string.show_device_apps_DESC),
+                        icon = painterResource(R.drawable.ic_tabler_apps),
+                        checked = settings.showDeviceApps,
+                        onCheckedChange = viewModel::setShowDeviceApps,
+                    )
+                }
+
+                row {
                     ActionSettingItem(
                         title = stringResource(R.string.hidden_apps_title),
                         description = stringResource(R.string.hidden_apps_DESC),

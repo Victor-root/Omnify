@@ -872,6 +872,18 @@ class ExternalApi @Inject constructor(
     }
 
     /**
+     * GitHub projects that may publish the app named [label] on the device, best match first: those
+     * named after it that say they are for Android, as the name alone brought up libraries of every
+     * language. Null when GitHub couldn't be asked.
+     */
+    suspend fun searchGithubProjects(label: String): List<GithubProject>? = withContext(Dispatchers.IO) {
+        val body = runCatching { getText(GITHUB_SEARCH_URL + "$label android".urlPathSegment(), github = true) }
+            .getOrNull()
+            ?: return@withContext null
+        runCatching { json.decodeFromString<GithubSearchDto>(body).items }.getOrNull()
+    }
+
+    /**
      * A catalogue app's changelog, read from the link its metadata gives ([linkedChangelog]) and rendered
      * like [fetchChangelogHtml], so it opens in the app as well. Null when it can't be read.
      */
@@ -1272,6 +1284,9 @@ class ExternalApi @Inject constructor(
     @Serializable
     private data class OwnerLoginDto(val login: String = "")
 
+    @Serializable
+    private data class GithubSearchDto(val items: List<GithubProject> = emptyList())
+
     /** Minimal project shape from the GitLab "list projects" endpoints. */
     @Serializable
     private data class GitlabProjectDto(
@@ -1307,6 +1322,9 @@ class ExternalApi @Inject constructor(
          *  validate a token (see [verifyGithubToken]). */
         const val GITHUB_RATE_LIMIT_URL = "https://api.github.com/rate_limit"
 
+        /** [searchGithubProjects]' address, its query to be appended. */
+        const val GITHUB_SEARCH_URL = "https://api.github.com/search/repositories?per_page=8&q="
+
         /** The two spellings of a Gradle module's build file, Kotlin DSL first (today's default). */
         val BUILD_FILE_NAMES = listOf("build.gradle.kts", "build.gradle")
 
@@ -1330,6 +1348,15 @@ class ExternalApi @Inject constructor(
  * the user wants everything, so it lives here once instead of the same number typed twice.
  */
 internal const val RELEASE_HISTORY_TARGET = 10
+
+/** A project [ExternalApi.searchGithubProjects] found. */
+@Serializable
+data class GithubProject(
+    @SerialName("full_name") val fullName: String,
+    val description: String? = null,
+    @SerialName("stargazers_count") val stars: Int = 0,
+    @SerialName("html_url") val url: String,
+)
 
 /** How many distinct icon candidates we keep for the picker (one per icon family, best density). */
 private const val MAX_ICON_CANDIDATES = 12

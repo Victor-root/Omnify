@@ -105,17 +105,18 @@ private val signaturesFlagCompat: Int
         }
         ) or PackageManager.GET_SIGNATURES
 
+/** [packageName]'s installed package, read with [flags]: its signing certificates unless told otherwise. */
 fun PackageManager.getPackageInfoCompat(
     packageName: String,
-    signatureFlag: Int = signaturesFlagCompat,
+    flags: Int = signaturesFlagCompat,
 ): PackageInfo? = try {
     if (SdkCheck.isTiramisu) {
         getPackageInfo(
             packageName,
-            PackageManager.PackageInfoFlags.of(signatureFlag.toLong()),
+            PackageManager.PackageInfoFlags.of(flags.toLong()),
         )
     } else {
-        getPackageInfo(packageName, signatureFlag)
+        getPackageInfo(packageName, flags)
     }
 } catch (e: Exception) {
     null

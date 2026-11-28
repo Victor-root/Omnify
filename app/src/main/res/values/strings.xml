@@ -844,4 +844,23 @@
     <string name="confirm_install_title">Confirmation needed</string>
     <string name="confirm_install_DESC">Tap to finish installing %1$s</string>
     <string name="confirm_update_DESC">Tap to finish updating %1$s</string>
+    <string name="show_device_apps_title">Show every installed app</string>
+    <string name="show_device_apps_DESC">The Installed tab also lists the apps on this device that Omnify doesn\'t offer or follow, each with a page to open, uninstall or find a source for it</string>
+    <string name="device_apps">Other apps</string>
+    <string name="device_apps_system">System apps</string>
+    <string name="device_app_details">Details</string>
+    <string name="device_app_installed_by">Installed by</string>
+    <string name="device_app_installed_on">Installed on</string>
+    <string name="device_app_updated_on">Updated on</string>
+    <string name="device_app_target">Made for</string>
+    <string name="device_app_minimum">Needs at least</string>
+    <string name="device_app_android_FORMAT">Android %1$s</string>
+    <string name="device_app_version_code">Version code</string>
+    <string name="device_app_system_note">Came with the system: it can\'t be uninstalled, only turned off in Android\'s settings (the gear)</string>
+    <string name="device_app_source_title">Find a source</string>
+    <string name="device_app_source_DESC">Omnify doesn\'t follow this app. Find the project that publishes it to get its updates here.</string>
+    <string name="device_app_source_search">Search GitHub</string>
+    <string name="device_app_source_manual">Add a link</string>
+    <string name="device_app_source_none">GitHub has no project matching this app</string>
+    <string name="device_app_source_failed">GitHub couldn\'t be reached, try again in a moment</string>
 </resources>

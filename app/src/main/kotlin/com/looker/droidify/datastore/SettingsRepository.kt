@@ -72,6 +72,10 @@ interface SettingsRepository {
 
     suspend fun setHomeScreenSwiping(value: Boolean)
 
+    suspend fun setShowDeviceApps(value: Boolean)
+
+    suspend fun setShowSystemApps(value: Boolean)
+
     suspend fun setHomeTabsStyle(style: HomeTabsStyle)
 
     /** Null goes back to Omnify's own arrangement. */

@@ -27,6 +27,7 @@ fun NavController.navigateToAppList() {
 fun NavGraphBuilder.appList(
     onAppClick: (String) -> Unit = { _ -> },
     onExternalAppClick: (String) -> Unit = { _ -> },
+    onDeviceAppClick: (String) -> Unit,
     onNavigateToRepos: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToExploreCarousels: () -> Unit,
@@ -41,6 +42,7 @@ fun NavGraphBuilder.appList(
                 viewModel = viewModel,
                 onAppClick = onAppClick,
                 onExternalAppClick = onExternalAppClick,
+                onDeviceAppClick = onDeviceAppClick,
                 onNavigateToRepos = onNavigateToRepos,
                 onNavigateToSettings = onNavigateToSettings,
                 onFixGithubToken = onFixGithubToken,
@@ -49,6 +51,7 @@ fun NavGraphBuilder.appList(
             AppListScreen(
                 onAppClick = onAppClick,
                 onExternalAppClick = onExternalAppClick,
+                onDeviceAppClick = onDeviceAppClick,
                 viewModel = viewModel,
                 onNavigateToRepos = onNavigateToRepos,
                 onNavigateToSettings = onNavigateToSettings,

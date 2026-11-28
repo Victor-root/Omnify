@@ -42,6 +42,8 @@ import com.looker.droidify.compose.repoDetail.navigation.repoDetail
 import com.looker.droidify.compose.repoEdit.PendingRepoLink
 import com.looker.droidify.compose.repoEdit.navigation.navigateToRepoEdit
 import com.looker.droidify.compose.repoEdit.navigation.repoEdit
+import com.looker.droidify.compose.deviceApp.navigation.deviceAppDetail
+import com.looker.droidify.compose.deviceApp.navigation.navigateToDeviceAppDetail
 import com.looker.droidify.compose.externalApps.navigation.externalAccountDetail
 import com.looker.droidify.compose.externalApps.navigation.externalAppDetail
 import com.looker.droidify.compose.externalApps.navigation.navigateToExternalAccountDetail
@@ -500,12 +502,13 @@ class MainComposeActivity : ComponentActivity() {
      * Shared by the ways a project link reaches the app from outside it: the system share sheet, a
      * "Get it on Omnify" badge through `omnify://add`, and an app shared from Obtainium. All of them
      * therefore accept exactly the same shapes and land on the same dialog, rather than a link working
-     * from one entry point and being turned away by another.
+     * from one entry point and being turned away by another. [confirm] keeps the dialog on its form for
+     * the user to check, where Settings would otherwise have the add start at once.
      */
-    private fun openAddExternalSource(draft: SourceDraft, navController: NavController) {
+    private fun openAddExternalSource(draft: SourceDraft, navController: NavController, confirm: Boolean = false) {
         val isAccount = parseExternalSource(draft.url) == null && parseAccountSource(draft.url) != null
         // A one-shot, consumed by the sources screen on read, so it can't re-open on recomposition.
-        PendingSharedSource.set(draft, isAccount)
+        PendingSharedSource.set(draft, isAccount, confirm)
         navController.navigateToRepoList()
     }
 
@@ -914,6 +917,7 @@ class MainComposeActivity : ComponentActivity() {
                                 if (BuildConfig.DIAGNOSTICS) DiagnosticLog.log("App list: source page asked for")
                                 navController.navigateToExternalAppDetail(appKey)
                             },
+                            onDeviceAppClick = { packageName -> navController.navigateToDeviceAppDetail(packageName) },
                             onNavigateToRepos = { navController.navigateToRepoList() },
                             onNavigateToSettings = { navController.navigateToSettings() },
                             onNavigateToExploreCarousels = { navController.navigateToExploreCarousels() },
@@ -952,6 +956,12 @@ class MainComposeActivity : ComponentActivity() {
                         appDetail(
                             onBackClick = { navController.popBackStack() },
                             onCategoryClick = { navController.navigateToCategoryApps(it) },
+                        )
+
+                        deviceAppDetail(
+                            onBackClick = { navController.popBackStack() },
+                            // A project found by its name, or no link at all yet: for the user to check.
+                            onAddSource = { draft -> openAddExternalSource(draft, navController, confirm = true) },
                         )
 
                         categoryApps(

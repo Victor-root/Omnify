@@ -96,7 +96,7 @@ object Cache {
         val file = getReleaseFile(context, cacheFileName)
         val packageInfo = context.packageManager.getPackageInfoCompat(
             packageName = context.packageName,
-            signatureFlag = PackageManager.GET_PROVIDERS,
+            flags = PackageManager.GET_PROVIDERS,
         )
         val authority =
             packageInfo?.providers?.find { it.name == Provider::class.java.name }!!.authority

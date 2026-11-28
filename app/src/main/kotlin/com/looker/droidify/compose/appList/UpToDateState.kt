@@ -471,7 +471,7 @@ private fun relativeTime(time: Long, now: Long): String =
 private fun Context.recentUpdates(apps: List<FollowedApp>): List<RecentUpdate> {
     val since = System.currentTimeMillis() - RECENT_WINDOW.inWholeMilliseconds
     return apps.mapNotNull { app ->
-        val info = packageManager.getPackageInfoCompat(app.packageName, signatureFlag = 0) ?: return@mapNotNull null
+        val info = packageManager.getPackageInfoCompat(app.packageName, flags = 0) ?: return@mapNotNull null
         // The first install is no update.
         if (info.lastUpdateTime <= info.firstInstallTime || info.lastUpdateTime < since) return@mapNotNull null
         RecentUpdate(app = app, version = info.versionName, updatedAt = info.lastUpdateTime)

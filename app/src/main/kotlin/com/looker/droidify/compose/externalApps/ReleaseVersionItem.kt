@@ -64,7 +64,7 @@ import com.looker.droidify.external.releaseVersionLabel
 import com.looker.droidify.external.selectApkAsset
 import com.looker.droidify.network.DataSize
 import com.looker.droidify.utility.apk.ApkBinaryManifest
-import com.looker.droidify.utility.common.sdkName
+import com.looker.droidify.utility.common.sdkLabel
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneOffset
@@ -491,11 +491,6 @@ private fun formatReleaseDate(context: Context, iso: String): String? {
         DateFormat.getDateFormat(context).format(Date.from(instant))
     }
 }
-
-/** [sdkName]'s label for [version], falling back to the raw number for one outside that known table —
- *  unlike the catalogue's index-sourced value, this comes from parsing an arbitrary remote APK's
- *  manifest, so an unrecognised (future, or malformed) level is a real possibility, not just theoretical. */
-private fun sdkLabel(version: Int): String = sdkName[version] ?: version.toString()
 
 /** Marks a pre-release, in the version list and on the app's card when it is the version offered.
  *  On the card it sits beside the capability badges

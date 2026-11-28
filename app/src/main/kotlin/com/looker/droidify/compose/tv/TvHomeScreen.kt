@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
@@ -88,6 +90,7 @@ import com.looker.droidify.compose.appList.AppRow
 import com.looker.droidify.compose.appList.AppMinimalIcon
 import com.looker.droidify.compose.appList.AppTab
 import com.looker.droidify.compose.appList.FollowedApp
+import com.looker.droidify.compose.appList.InstalledAppIcon
 import com.looker.droidify.compose.appList.PendingAppListTab
 import com.looker.droidify.compose.appList.SECTION_FAVOURITES
 import com.looker.droidify.compose.appList.SECTION_MOST_DOWNLOADED
@@ -116,6 +119,8 @@ import com.looker.droidify.compose.components.EMPTY_STATE_EXIT_MS
 import com.looker.droidify.compose.components.rememberDepartures
 import com.looker.droidify.compose.components.rememberEmptyStateExit
 import com.looker.droidify.compose.components.updateDeparture
+import com.looker.droidify.compose.deviceApp.DeviceApp
+import com.looker.droidify.compose.deviceApp.DeviceAppsHeading
 import com.looker.droidify.compose.externalApps.ExternalAppIcon
 import com.looker.droidify.compose.externalApps.ExternalAppsViewModel
 import com.looker.droidify.compose.externalApps.WebViewWarmUp
@@ -154,6 +159,7 @@ fun TvHomeScreen(
     viewModel: AppListViewModel,
     onAppClick: (String) -> Unit,
     onExternalAppClick: (String) -> Unit,
+    onDeviceAppClick: (String) -> Unit,
     onNavigateToRepos: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onFixGithubToken: () -> Unit,
@@ -195,6 +201,9 @@ fun TvHomeScreen(
     val isRefreshingExternal by externalViewModel.isRefreshing.collectAsStateWithLifecycle()
     val externalInstalledKeys by externalViewModel.installedKeys.collectAsStateWithLifecycle()
     val installedExternalApps by externalViewModel.installedApps.collectAsStateWithLifecycle()
+    val showDeviceApps by viewModel.showDeviceApps.collectAsStateWithLifecycle()
+    val showSystemApps by viewModel.showSystemApps.collectAsStateWithLifecycle()
+    val deviceApps by viewModel.deviceApps.collectAsStateWithLifecycle()
     // The Installed grid's external half. A package the catalogue half already lists stays its tile
     // alone, which opens the source's page when the source is what installed it (openInstalled).
     val installedExternalOnly = remember(installedExternalApps, installedApps) {
@@ -271,6 +280,7 @@ fun TvHomeScreen(
     val restoreRequester = remember { FocusRequester() }
     val openApp: (String) -> Unit = { pkg -> restoreFocusId = "app:$pkg"; onAppClick(pkg) }
     val openExternal: (String) -> Unit = { key -> restoreFocusId = "ext:$key"; onExternalAppClick(key) }
+    val openDevice: (String) -> Unit = { pkg -> restoreFocusId = "device:$pkg"; onDeviceAppClick(pkg) }
     // A carousel's card also names its row: one app is often in several rows, and focus went back to
     // its card in the first of them rather than in the row it was opened from.
     val openAppInRow: (String, String) -> Unit = { row, pkg ->
@@ -492,6 +502,20 @@ fun TvHomeScreen(
                     externalApps = installedExternalOnly,
                     externalInstalledKeys = externalInstalledKeys,
                     onExternalAppClick = openExternal,
+                    trailing = if (showDeviceApps) {
+                        {
+                            tvDeviceApps(
+                                apps = deviceApps,
+                                showSystem = showSystemApps,
+                                onShowSystemChange = viewModel::setShowSystemApps,
+                                onClick = openDevice,
+                                restoreFocusId = restoreFocusId,
+                                restoreRequester = restoreRequester,
+                            )
+                        }
+                    } else {
+                        null
+                    },
                     restoreFocusId = restoreFocusId,
                     restoreRequester = restoreRequester,
                 )
@@ -1024,6 +1048,9 @@ private fun TvAppGrid(
     animateDepartures: Boolean = false,
     // What shows once there is nothing to list, after the last tile has left; a plain message without.
     empty: (@Composable () -> Unit)? = null,
+    // More of the grid after its tiles, keeping it on screen even with no tile to show: the Installed
+    // grid's other apps, whose heading holds a filter.
+    trailing: (LazyGridScope.() -> Unit)? = null,
     restoreFocusId: String? = null,
     restoreRequester: FocusRequester = remember { FocusRequester() },
 ) {
@@ -1040,7 +1067,7 @@ private fun TvAppGrid(
             Text(text = title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             header?.invoke()
         }
-        val hasTiles = appTiles.isNotEmpty() || externalTiles.isNotEmpty()
+        val hasTiles = appTiles.isNotEmpty() || externalTiles.isNotEmpty() || trailing != null
         val emptyStateExit = rememberEmptyStateExit(hasTiles)
         // The state standing in for an empty list fades out before the first tiles come in; once the last
         // one has shrunk away, that state makes its own entrance.
@@ -1117,8 +1144,37 @@ private fun TvAppGrid(
                             }
                         }
                     }
+                    trailing?.invoke(this)
                 }
             }
+        }
+    }
+}
+
+/** The Installed grid's other apps ([DeviceApp]), under the heading holding their filter. */
+private fun LazyGridScope.tvDeviceApps(
+    apps: List<DeviceApp>,
+    showSystem: Boolean,
+    onShowSystemChange: (Boolean) -> Unit,
+    onClick: (String) -> Unit,
+    restoreFocusId: String?,
+    restoreRequester: FocusRequester,
+) {
+    item(span = { GridItemSpan(maxLineSpan) }, key = "device-apps", contentType = "device-apps") {
+        DeviceAppsHeading(
+            showSystem = showSystem,
+            onShowSystemChange = onShowSystemChange,
+            modifier = Modifier.tvBringIntoViewOnFocus(),
+        )
+    }
+    gridItems(apps, key = { "device-${it.packageName}" }, contentType = { "tv-device" }) { app ->
+        TvAppCard(
+            name = app.label,
+            onClick = { onClick(app.packageName) },
+            modifier = Modifier.restoreFocusTarget(restoreFocusId == "device:${app.packageName}", restoreRequester),
+            isInstalled = true,
+        ) {
+            InstalledAppIcon(app.packageName, Modifier.fillMaxSize())
         }
     }
 }

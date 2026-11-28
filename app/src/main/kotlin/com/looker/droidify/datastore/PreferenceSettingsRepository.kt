@@ -170,6 +170,12 @@ class PreferenceSettingsRepository(
     override suspend fun setHomeScreenSwiping(value: Boolean) =
         HOME_SCREEN_SWIPING.update(value)
 
+    override suspend fun setShowDeviceApps(value: Boolean) =
+        SHOW_DEVICE_APPS.update(value)
+
+    override suspend fun setShowSystemApps(value: Boolean) =
+        SHOW_SYSTEM_APPS.update(value)
+
     override suspend fun setHomeTabsStyle(style: HomeTabsStyle) =
         HOME_TABS_STYLE.update(style.name)
 
@@ -380,6 +386,8 @@ class PreferenceSettingsRepository(
         }.getOrDefault(PrereleaseMode.HIDDEN)
         val cataloguePrereleases = preferences.cataloguePrereleases()
         val homeScreenSwiping = preferences[HOME_SCREEN_SWIPING] ?: false
+        val showDeviceApps = preferences[SHOW_DEVICE_APPS] ?: false
+        val showSystemApps = preferences[SHOW_SYSTEM_APPS] ?: false
         val homeTabsStyle = runCatching {
             HomeTabsStyle.valueOf(preferences[HOME_TABS_STYLE] ?: HomeTabsStyle.ICONS_AND_TEXT.name)
         }.getOrDefault(HomeTabsStyle.ICONS_AND_TEXT)
@@ -432,6 +440,8 @@ class PreferenceSettingsRepository(
             hiddenApps = hiddenApps,
             followedSources = followedSources,
             homeScreenSwiping = homeScreenSwiping,
+            showDeviceApps = showDeviceApps,
+            showSystemApps = showSystemApps,
             homeTabsStyle = homeTabsStyle,
             exploreCarousels = exploreCarousels,
             tvOnly = tvOnly,
@@ -481,6 +491,8 @@ class PreferenceSettingsRepository(
         val HIDDEN_APPS = stringSetPreferencesKey("key_hidden_apps")
         val FOLLOWED_SOURCES = stringPreferencesKey("key_followed_sources")
         val HOME_SCREEN_SWIPING = booleanPreferencesKey("key_home_swiping")
+        val SHOW_DEVICE_APPS = booleanPreferencesKey("key_show_device_apps")
+        val SHOW_SYSTEM_APPS = booleanPreferencesKey("key_show_system_apps")
         val HOME_TABS_STYLE = stringPreferencesKey("key_home_tabs_style")
         val EXPLORE_CAROUSELS = stringPreferencesKey("key_explore_carousels")
         val TV_ONLY = booleanPreferencesKey("key_tv_only")
@@ -568,6 +580,8 @@ class PreferenceSettingsRepository(
             set(HIDDEN_APPS, settings.hiddenApps)
             set(FOLLOWED_SOURCES, Json.encodeToString(settings.followedSources))
             set(HOME_SCREEN_SWIPING, settings.homeScreenSwiping)
+            set(SHOW_DEVICE_APPS, settings.showDeviceApps)
+            set(SHOW_SYSTEM_APPS, settings.showSystemApps)
             set(HOME_TABS_STYLE, settings.homeTabsStyle.name)
             if (settings.exploreCarousels == null) {
                 remove(EXPLORE_CAROUSELS)

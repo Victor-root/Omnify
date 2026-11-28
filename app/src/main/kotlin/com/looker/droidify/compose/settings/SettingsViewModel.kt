@@ -140,6 +140,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setShowDeviceApps(enabled: Boolean) {
+        viewModelScope.launch {
+            settingsRepository.setShowDeviceApps(enabled)
+        }
+    }
+
     fun setHomeTabsStyle(style: HomeTabsStyle) {
         viewModelScope.launch {
             settingsRepository.setHomeTabsStyle(style)

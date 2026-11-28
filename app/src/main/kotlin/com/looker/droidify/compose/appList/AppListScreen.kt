@@ -191,6 +191,7 @@ import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.tvFocusOutline
 import com.looker.droidify.compose.components.tvFocusScale
+import com.looker.droidify.compose.deviceApp.DeviceAppsHeading
 import com.looker.droidify.compose.theme.AccentBarHeight
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.compose.theme.LocalOnAccentBarColor
@@ -214,6 +215,7 @@ fun AppListScreen(
     viewModel: AppListViewModel,
     onAppClick: (String) -> Unit,
     onExternalAppClick: (String) -> Unit,
+    onDeviceAppClick: (String) -> Unit,
     onNavigateToRepos: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToExploreCarousels: () -> Unit,
@@ -423,6 +425,9 @@ fun AppListScreen(
     val favouriteExternalInstallDates by externalViewModel.favouriteInstallDates.collectAsStateWithLifecycle()
     val externalInstalledKeys by externalViewModel.installedKeys.collectAsStateWithLifecycle()
     val installedExternalApps by externalViewModel.installedApps.collectAsStateWithLifecycle()
+    val showDeviceApps by viewModel.showDeviceApps.collectAsStateWithLifecycle()
+    val showSystemApps by viewModel.showSystemApps.collectAsStateWithLifecycle()
+    val deviceApps by viewModel.deviceApps.collectAsStateWithLifecycle()
     val githubTokenInvalid by externalViewModel.githubTokenInvalid.collectAsStateWithLifecycle()
     val hasGithubToken by externalViewModel.hasGithubToken.collectAsStateWithLifecycle()
     val githubRateLimitRemaining by externalViewModel.githubRateLimitRemaining.collectAsStateWithLifecycle()
@@ -1198,7 +1203,7 @@ fun AppListScreen(
                     AppTab.AVAILABLE ->
                         isSearching && !sectionView && activeSearch.isNotEmpty() &&
                             tabApps.isEmpty() && searchedExternalApps.isEmpty()
-                    AppTab.INSTALLED -> tabApps.isEmpty() && searchedInstalledExternal.isEmpty()
+                    AppTab.INSTALLED -> tabApps.isEmpty() && searchedInstalledExternal.isEmpty() && deviceApps.isEmpty()
                     // The tiles rather than the lists: the last updated app shrinks away before anything
                     // takes its place.
                     AppTab.UPDATES -> !updatesStillLoading && !hasUpdateTiles
@@ -1428,6 +1433,29 @@ fun AppListScreen(
                             onClick = { openExternalApp(app.key) },
                             modifier = Modifier.restoreFocusTarget(
                                 isTelevision && restoreFocusId == "ext:${app.key}",
+                                restoreRequester,
+                            ),
+                        )
+                    }
+                }
+                // The device's other apps, once Settings asks for them, under a heading of their own.
+                if (tab == AppTab.INSTALLED && showDeviceApps) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "device-apps", contentType = "device-apps") {
+                        DeviceAppsHeading(
+                            showSystem = showSystemApps,
+                            onShowSystemChange = viewModel::setShowSystemApps,
+                            modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
+                        )
+                    }
+                    items(items = deviceApps, key = { "device-${it.packageName}" }, contentType = { "device-tile" }) { app ->
+                        DeviceAppTile(
+                            app = app,
+                            onClick = {
+                                if (isTelevision) restoreFocusId = "device:${app.packageName}"
+                                onDeviceAppClick(app.packageName)
+                            },
+                            modifier = Modifier.restoreFocusTarget(
+                                isTelevision && restoreFocusId == "device:${app.packageName}",
                                 restoreRequester,
                             ),
                         )

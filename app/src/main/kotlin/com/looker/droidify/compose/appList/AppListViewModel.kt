@@ -10,6 +10,9 @@ import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingPeriodicWorkPolicy
 import com.looker.droidify.BuildConfig
 import com.looker.droidify.R
+import com.looker.droidify.compose.deviceApp.DeviceApp
+import com.looker.droidify.compose.deviceApp.deviceApps
+import com.looker.droidify.compose.deviceApp.matchesSearch
 import com.looker.droidify.data.AppRepository
 import com.looker.droidify.data.CATALOG_REFRESH_MS
 import com.looker.droidify.data.FollowedSource
@@ -453,6 +456,50 @@ class AppListViewModel @Inject constructor(
     ) { apps, installed ->
         apps.filter { it.packageName.name in installed }
     }.distinctUntilChanged().flowOn(Dispatchers.Default).asHomeState(emptyList())
+
+    /** Whether the Installed tab also lists the device's other apps ([deviceApps]), as Settings asks. */
+    val showDeviceApps: StateFlow<Boolean> = settingsRepository.get { showDeviceApps }.asHomeState(false)
+
+    /** Whether [deviceApps] takes in the system's own apps too: the Installed tab's own filter. */
+    val showSystemApps: StateFlow<Boolean> = settingsRepository.get { showSystemApps }.asHomeState(false)
+
+    fun setShowSystemApps(show: Boolean) {
+        viewModelScope.launch { settingsRepository.setShowSystemApps(show) }
+    }
+
+    /** The apps on the device while [showDeviceApps], the system's own only while [showSystemApps]: read
+     *  again on every install, update and removal, and only then, their names being slow to read. */
+    private val installedDeviceApps: Flow<List<DeviceApp>> = combine(
+        settingsRepository.get { showDeviceApps to showSystemApps }.distinctUntilChanged(),
+        installedInfo.map { it.versions }.distinctUntilChanged(),
+    ) { (show, system), _ ->
+        if (!show) return@combine emptyList()
+        context.packageManager.deviceApps(context.packageName).filter { system || !it.isSystem }
+    }.flowOn(Dispatchers.IO)
+
+    /**
+     * The Installed tab's other apps: those of [installedDeviceApps] that Omnify has nothing to do with,
+     * no entry in the catalogue and no enabled source following them, narrowed by the search. Not hidden
+     * either, like every other app on this screen.
+     */
+    val deviceApps: StateFlow<List<DeviceApp>> = combine(
+        installedDeviceApps,
+        catalogChanges,
+        externalAppRepository.apps
+            .map { apps -> apps.filter { it.enabled }.mapNotNullTo(HashSet()) { it.packageName } }
+            .distinctUntilChanged(),
+        hiddenApps,
+    ) { apps, _, followed, hidden -> apps.filter { it.packageName !in followed && it.packageName !in hidden } }
+        .mapLatest { apps ->
+            val inCatalogue = apps.map { it.packageName }
+                .chunked(MAX_QUERY_PACKAGES)
+                .flatMapTo(HashSet()) { appRepository.repoIdsOffering(it).keys }
+            apps.filter { it.packageName !in inCatalogue }
+        }
+        .combine(searchQueryStream) { apps, search -> apps.filter { it.matchesSearch(search) } }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
+        .asHomeState(emptyList())
 
     /**
      * Everything the Updates tab shows, or null while it is not known yet.

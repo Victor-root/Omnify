@@ -39,6 +39,7 @@ import com.looker.droidify.compose.components.AsyncImageWithSkeleton
 import com.looker.droidify.compose.components.AppTile
 import com.looker.droidify.compose.components.TileIconSize
 import com.looker.droidify.compose.components.TvTileIconSize
+import com.looker.droidify.compose.deviceApp.DeviceApp
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.data.model.AppMinimal
 import com.looker.droidify.utility.common.extension.getPackageInfoCompat
@@ -93,7 +94,7 @@ internal suspend fun readInstalledLauncherIcon(context: Context, packageName: St
             val configuration = Configuration(context.resources.configuration)
             // Without it (not installed, or unreadable) there is nothing to key on, and getApplicationIcon
             // below then throws the very error the caller reports.
-            val key = context.packageManager.getPackageInfoCompat(packageName, signatureFlag = 0)
+            val key = context.packageManager.getPackageInfoCompat(packageName, flags = 0)
                 ?.let { "$packageName:${it.lastUpdateTime}" }
             key?.let { InstalledLauncherIcons.get(configuration, it) }
                 // Explicit size: toBitmap() with none uses the drawable's intrinsic size, which renders
@@ -146,23 +147,9 @@ fun AppMinimalIcon(
             ImageRequest.Builder(context).data(path).allowHardware(!readable).build()
         }
     }
-    // On TV every icon sits on the same rounded card: a full-bleed icon covers it, while a padded icon
-    // sits centred on it instead of floating at an odd size, so the whole grid reads as uniform. A round
-    // icon filling its square goes without: the card only showed as a grey frame around the circle.
-    // Mobile keeps the icon clipped on its own (no card), which already looks right there.
+    // See AppIconFrame.
     var roundIcon by remember(app.appId) { mutableStateOf(false) }
-    Box(
-        modifier = when {
-            !isTelevision -> modifier
-            roundIcon -> modifier.clip(shape)
-            else -> modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-        },
-        contentAlignment = Alignment.Center,
-    ) {
-        // Off TV the image clips itself to the tile shape; on TV the card already clips, so it just fills.
-        val imageModifier = Modifier
-            .fillMaxSize()
-            .then(if (isTelevision) Modifier else Modifier.clip(shape))
+    AppIconFrame(round = roundIcon, modifier = modifier) { imageModifier ->
         when {
             repoIcon != null && !repoFailed -> AsyncImageWithSkeleton(
                 model = repoIconModel,
@@ -202,6 +189,48 @@ fun AppMinimalIcon(
 
             else -> DefaultAppIcon(shape = shape, isTelevision = isTelevision)
         }
+    }
+}
+
+/**
+ * An app on the device the catalogue has no entry for: its launcher icon as installed, framed as
+ * [AppMinimalIcon] frames every other app's.
+ */
+@Composable
+fun InstalledAppIcon(packageName: String, modifier: Modifier = Modifier) {
+    var roundIcon by remember(packageName) { mutableStateOf(false) }
+    AppIconFrame(round = roundIcon, modifier = modifier) { imageModifier ->
+        InstalledLauncherIcon(
+            packageName = packageName,
+            imageModifier = imageModifier,
+            shape = MaterialTheme.shapes.large,
+            isTelevision = LocalIsTelevision.current,
+            onRound = { roundIcon = it },
+        )
+    }
+}
+
+/**
+ * What every app icon sits in. On TV each one is on the same rounded card: a full-bleed icon covers it,
+ * while a padded icon sits centred on it instead of floating at an odd size, so the whole grid reads as
+ * uniform. A [round] icon filling its square goes without: the card only showed as a grey frame around
+ * the circle. Mobile keeps the icon clipped on its own (no card), which already looks right there.
+ * [content] gets the modifier its image takes.
+ */
+@Composable
+private fun AppIconFrame(round: Boolean, modifier: Modifier, content: @Composable (imageModifier: Modifier) -> Unit) {
+    val isTelevision = LocalIsTelevision.current
+    val shape = MaterialTheme.shapes.large
+    Box(
+        modifier = when {
+            !isTelevision -> modifier
+            round -> modifier.clip(shape)
+            else -> modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        // Off TV the image clips itself to the tile shape; on TV the card already clips, so it just fills.
+        content(Modifier.fillMaxSize().then(if (isTelevision) Modifier else Modifier.clip(shape)))
     }
 }
 
@@ -286,5 +315,14 @@ fun CatalogAppTile(
         updateFraction = updateFraction,
     ) {
         AppMinimalIcon(app, isInstalled, Modifier.size(iconSize))
+    }
+}
+
+/** The tile of an app on the device that Omnify has nothing to do with ([DeviceApp]). */
+@Composable
+fun DeviceAppTile(app: DeviceApp, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val iconSize = if (LocalIsTelevision.current) TvTileIconSize else TileIconSize
+    AppTile(name = app.label, isInstalled = true, onClick = onClick, modifier = modifier) {
+        InstalledAppIcon(app.packageName, Modifier.size(iconSize))
     }
 }

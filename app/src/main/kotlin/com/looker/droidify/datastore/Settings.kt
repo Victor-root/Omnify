@@ -76,6 +76,11 @@ data class Settings(
      *  as [favouriteApps]. */
     val hiddenApps: Set<String> = emptySet(),
     val homeScreenSwiping: Boolean = false,
+    /** The Installed tab also lists the apps on the device Omnify neither has in its catalogue nor
+     *  follows from a source, each with a page of its own. */
+    val showDeviceApps: Boolean = false,
+    /** Among [showDeviceApps]'s apps, those that came with the system too. */
+    val showSystemApps: Boolean = false,
     val homeTabsStyle: HomeTabsStyle = HomeTabsStyle.ICONS_AND_TEXT,
     /** The Explore tab's carousels in the order the user arranged them, or null for Omnify's own
      *  arrangement. Each key is a curated carousel's or a category's (see ExploreCarousels). */
