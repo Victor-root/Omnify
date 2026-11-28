@@ -53,7 +53,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -127,8 +128,9 @@ internal fun followedApps(catalogue: List<AppMinimal>, external: List<ExternalAp
  * were last checked for and how often they are, and which apps were updated lately, so an empty tab
  * reads as everything being looked after rather than as nothing happening.
  *
- * Fits in [maxHeight], the room the tab has, when it is known: the latest updates then show only as
- * many as fit whole, so that nothing below them needs a scroll to be reached.
+ * Fits in [maxHeight], the room the tab has: the latest updates fill it down to the bottom with as many
+ * as fit whole, so a taller screen shows more and nothing needs a scroll to be reached. They wait for
+ * that height to be known.
  *
  * When [entrance] is due, it makes one: the card rises into place, its refresh button pops in just after
  * and the latest updates follow, for the moment the last update has just been installed. Read in layer blocks,
@@ -198,13 +200,12 @@ internal fun UpToDateState(
                 },
                 modifier = Modifier.rise(card),
             )
-            if (recentUpdates.isNotEmpty()) {
+            if (maxHeight != null && recentUpdates.isNotEmpty()) {
                 RecentUpdates(
                     updates = recentUpdates,
                     now = now,
                     onOpenApp = onOpenApp,
-                    // Without a known height a weight would leave it no room at all.
-                    modifier = (if (maxHeight != null) Modifier.weight(1f, fill = false) else Modifier).rise(recent),
+                    modifier = Modifier.weight(1f, fill = false).rise(recent),
                 )
             }
         }
@@ -335,6 +336,7 @@ private fun RecentUpdates(
     modifier: Modifier = Modifier,
 ) {
     WholeRowsOnly(
+        items = updates,
         modifier = modifier.fillMaxWidth(),
         card = {
             // The same frame as PremiumCard, drawn behind the rows that fit.
@@ -351,12 +353,10 @@ private fun RecentUpdates(
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             )
         },
-    ) {
-        updates.forEachIndexed { index, update ->
-            Column {
-                if (index > 0) HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                RecentUpdateRow(update = update, now = now, onClick = { onOpenApp(update.app) })
-            }
+    ) { index, update ->
+        Column {
+            if (index > 0) HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+            RecentUpdateRow(update = update, now = now, onClick = { onOpenApp(update.app) })
         }
     }
 }
@@ -418,27 +418,32 @@ private fun checkFrequency(interval: Duration): String =
     }
 
 /**
- * [heading], then [rows] top to bottom over a [card] of their size, leaving out the rows that would not
- * fit whole in its height. With none fitting, nothing shows.
+ * [heading], then a [row] for each of [items] top to bottom over a [card] of their size, as many as fit
+ * whole in its height. Rows are composed only as far as they fit. With none fitting, nothing shows.
  */
 @Composable
-private fun WholeRowsOnly(
+private fun <T> WholeRowsOnly(
+    items: List<T>,
     card: @Composable () -> Unit,
     heading: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    rows: @Composable () -> Unit,
+    row: @Composable (index: Int, item: T) -> Unit,
 ) {
-    Layout(contents = listOf(card, heading, rows), modifier = modifier) { (cards, headings, rowItems), constraints ->
+    SubcomposeLayout(modifier) { constraints ->
         val loose = constraints.copy(minHeight = 0)
-        val headingPlaceables = headings.map { it.measure(loose) }
+        val headingPlaceables = subcompose(WholeRowsSlot.Heading, heading).map { it.measure(loose) }
         val headingHeight = headingPlaceables.sumOf { it.height }
         var rowsHeight = 0
-        val shown = rowItems.map { it.measure(loose) }.takeWhile { row ->
-            (headingHeight + rowsHeight + row.height <= constraints.maxHeight)
-                .also { fits -> if (fits) rowsHeight += row.height }
+        val shown = ArrayList<Placeable>()
+        for ((index, item) in items.withIndex()) {
+            val placeables = subcompose(index) { row(index, item) }.map { it.measure(loose) }
+            val height = placeables.sumOf { it.height }
+            if (headingHeight + rowsHeight + height > constraints.maxHeight) break
+            shown += placeables
+            rowsHeight += height
         }
-        if (shown.isEmpty()) return@Layout layout(constraints.minWidth, constraints.minHeight) {}
-        val cardPlaceables = cards.map {
+        if (shown.isEmpty()) return@SubcomposeLayout layout(constraints.minWidth, constraints.minHeight) {}
+        val cardPlaceables = subcompose(WholeRowsSlot.Card, card).map {
             it.measure(Constraints.fixed(constraints.maxWidth, rowsHeight))
         }
         layout(constraints.maxWidth, headingHeight + rowsHeight) {
@@ -456,6 +461,8 @@ private fun WholeRowsOnly(
     }
 }
 
+private enum class WholeRowsSlot { Heading, Card }
+
 /** "3 minutes ago", or "Just now" under a minute, where Android would say "0 minutes ago". */
 @Composable
 private fun relativeTime(time: Long, now: Long): String =
@@ -465,7 +472,7 @@ private fun relativeTime(time: Long, now: Long): String =
         DateUtils.getRelativeTimeSpanString(time, now, DateUtils.MINUTE_IN_MILLIS).toString()
     }
 
-/** The [apps] updated in the last [RECENT_WINDOW], most recent first, at most [RECENT_COUNT] of them. */
+/** The [apps] updated in the last [RECENT_WINDOW], most recent first. */
 private fun Context.recentUpdates(apps: List<FollowedApp>): List<RecentUpdate> {
     val since = System.currentTimeMillis() - RECENT_WINDOW.inWholeMilliseconds
     return apps.mapNotNull { app ->
@@ -473,7 +480,7 @@ private fun Context.recentUpdates(apps: List<FollowedApp>): List<RecentUpdate> {
         // The first install is no update.
         if (info.lastUpdateTime <= info.firstInstallTime || info.lastUpdateTime < since) return@mapNotNull null
         RecentUpdate(app = app, version = info.versionName, updatedAt = info.lastUpdateTime)
-    }.sortedByDescending { it.updatedAt }.take(RECENT_COUNT)
+    }.sortedByDescending { it.updatedAt }
 }
 
 private const val ENTRANCE_MS = 420
@@ -490,4 +497,3 @@ private const val BUTTON_FOCUSED_ALPHA = 0.4f
 private val RISE = 24.dp
 
 private val RECENT_WINDOW = 30.days
-private const val RECENT_COUNT = 3

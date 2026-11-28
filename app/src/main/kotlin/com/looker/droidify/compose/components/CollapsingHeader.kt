@@ -8,7 +8,9 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -56,11 +58,14 @@ class CollapsibleHeader internal constructor(
 
 /** The [CollapsibleHeader] for the screen calling it. Created unconditionally so the call site stays
  *  stable, and only wired up when the header may actually collapse. [endsWithTabs] when the header ends
- *  with pill tabs rather than its title bar (see [accentHeaderShape]). */
+ *  with pill tabs rather than its title bar (see [accentHeaderShape]). [canScroll] tells whether the
+ *  content has anything to scroll: while it doesn't, a drag leaves the header where it is. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun rememberCollapsibleHeader(endsWithTabs: Boolean = false): CollapsibleHeader {
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+fun rememberCollapsibleHeader(endsWithTabs: Boolean = false, canScroll: () -> Boolean = { true }): CollapsibleHeader {
+    // The latest canScroll behind one lambda, so a caller's new lambda doesn't rebuild the behaviour.
+    val currentCanScroll by rememberUpdatedState(canScroll)
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = remember { { currentCanScroll() } })
     val isTelevision = LocalIsTelevision.current
     val enabled = !isTelevision
     if (enabled) CollapsingHeaderStatusBar(scrollBehavior, LocalEdgeToEdge.current)

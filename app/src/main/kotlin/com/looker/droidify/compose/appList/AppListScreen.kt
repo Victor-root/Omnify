@@ -281,8 +281,11 @@ fun AppListScreen(
         }
     }
     // The whole header (toolbar + tabs + banner) collapses on scroll. A carousel's
-    // "see all" page has no tabs under its title bar.
-    val header = rememberCollapsibleHeader(endsWithTabs = openedSection == null)
+    // "see all" page has no tabs under its title bar. A tab with nothing to scroll (everything up to
+    // date, for one) keeps it in place rather than sliding it away under the finger.
+    val header = rememberCollapsibleHeader(endsWithTabs = openedSection == null) {
+        gridStateOf(selectedTab).run { canScrollForward || canScrollBackward }
+    }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
     // The Explore tab shows the Discover home (3 curated carousels + the categories list) by default;
     // once the user is searching or has opened a category, it shows a flat list of apps instead. Derived
