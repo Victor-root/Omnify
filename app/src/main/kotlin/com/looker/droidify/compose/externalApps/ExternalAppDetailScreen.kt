@@ -1064,8 +1064,7 @@ internal fun rememberInstalledSigner(packageName: String?): String? {
 @Composable
 private fun ExternalAppDetailBody(
     app: ExternalApp,
-    // The page's, for the README, which fills the screen below the hero card and so changes height with
-    // it; null in the split view's right pane, where it is never collapsed.
+    // The page's, for everything above the version list, null in the split view's right pane (see below).
     scrollAnchor: ScrollAnchor?,
     isInstalled: Boolean,
     readmeHtml: String?,
@@ -1108,190 +1107,200 @@ private fun ExternalAppDetailBody(
     // default focus search.
     val firstLinkFocusRequester = remember(app.key) { FocusRequester() }
 
-    if (!isInstalled) {
-        PreInstallNotice(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-        )
-    }
-
-    if (showLeadingSeparator) {
-        Spacer(Modifier.height(20.dp))
-        SectionSeparator()
-        Spacer(Modifier.height(4.dp))
-    }
-
-    // README — sized to its content (it doesn't scroll itself) so it scrolls with the rest.
-    // GitHub leaves repo-relative image paths un-rewritten, so the WebView resolves them
-    // against the raw content host. While it loads, show a spinner instead of empty space.
-    // Not while the page is still fading in: building the WebView took a frame of its own there, and the
-    // first of a run started the whole web engine. The spinner below stands in for it meanwhile.
-    val readmeMayShow = rememberScreenAppeared()
-    if (readmeHtml != null && readmeOfRepository && readmeMayShow) {
-        RepositoryReadmeNote(
-            repoPath = app.path,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-    }
-    if (readmeHtml != null && !readmeRendererGone && readmeMayShow) {
-        // Collapsed to a multiple of the space left below it down to the bottom of the screen (see
-        // README_COLLAPSED_VIEWPORTS), so the preview scales with the device the way the F-Droid
-        // catalogue's description does. A WebView has no line count to cap, so a pixel height is
-        // capped instead; Compose coerces the WebView's own (larger) requested height down to it, so
-        // the extra content is simply clipped rather than scrolled internally. The "Show more" button
-        // is a real button, shown once and never again once tapped (no collapsing back). Split view: the
-        // right pane is dedicated space for this content, so it's never collapsed there
-        // (showSidebarSections is false only in that pane).
-        var readmeExpanded by remember(app.key) { mutableStateOf(!showSidebarSections) }
-        var readmeTopY by remember(app.key) { mutableStateOf(0) }
-        val fullReadmeHeight = if (readmeHeightPx > 0) with(density) { readmeHeightPx.toDp() } else 600.dp
-        val collapsedReadmeHeight = if (viewportPx > 0 && readmeTopY > 0) {
-            // Never less than the fallback: a README starting below the fold (a tall hero card at a
-            // large font size) had no space left at all, and a README zero pixels tall is no preview.
-            with(density) { maxOf((viewportPx - readmeTopY).toDp(), README_COLLAPSED_HEIGHT) } *
-                README_COLLAPSED_VIEWPORTS
-        } else {
-            README_COLLAPSED_HEIGHT * README_COLLAPSED_VIEWPORTS
-        }
-        val readmeCanCollapse = showSidebarSections && fullReadmeHeight > collapsedReadmeHeight
-        // On TV this Box is the single focus stop for the whole README: landing here, the D-pad
-        // pages the screen up/down through it (the WebView itself is non-focusable on TV, so the
-        // remote no longer steps over its links and images). A plain wrapper on touch.
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .onGloballyPositioned { readmeTopY = it.positionInParent().y.toInt() }
-                .keepsScrollPlace(scrollAnchor)
-                // Unfolds on "Show more" rather than jumping to its full height.
-                .unfoldingHeight(readmeExpanded && showSidebarSections)
-                .heightIn(max = if (readmeExpanded || !readmeCanCollapse) fullReadmeHeight else collapsedReadmeHeight)
-                .clipToBounds()
-                .tvPageScroll(
-                    scrollState,
-                    (viewportPx * 0.85f).toInt(),
-                    debugLabel = "readme",
-                    downTarget = if (showSidebarSections) firstLinkFocusRequester else null,
-                ),
-        ) {
-            ReadmeWebView(
-                html = readmeHtml,
-                baseUrl = app.readmeWebBaseUrl,
-                javaScriptEnabled = readmeJavaScriptEnabled,
-                translucentBackground = true,
-                onContentHeight = {
-                    if (it != readmeHeightPx) {
-                        tvFocusDebugLog {
-                            "ExternalAppDetailScreen readmeHeightPx: $readmeHeightPx -> $it, " +
-                                "scrollState=${scrollState.value}/${scrollState.maxValue} at " +
-                                "${System.currentTimeMillis()}"
-                        }
-                    }
-                    readmeHeightPx = it
-                },
-                scrollState = scrollState,
-                onRendererGone = { readmeRendererGone = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    // Until the content height is known, give it a sensible height so it can render
-                    // and measure; then snap to the exact height.
-                    .height(fullReadmeHeight),
-            )
-        }
-        if (!readmeExpanded && readmeCanCollapse) {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Button(
-                    onClick = { readmeExpanded = true },
-                    modifier = Modifier.padding(top = 12.dp),
-                ) {
-                    Text(stringResource(R.string.show_more))
-                }
-            }
-        }
-    } else if (readmeRendererGone) {
-        // The WebView's renderer process died mid-render (see ReadmeWebView's onRenderProcessGone) —
-        // rare, but leaving the space blank with no explanation or way forward would be worse than this.
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.readme_render_failed),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(12.dp))
-            Button(onClick = { runCatching { uriHandler.openUri(app.webUrl) } }) {
-                Text(stringResource(R.string.source_code))
-            }
-        }
-    } else if (readmeError != null) {
-        // The fetch already failed (most often the anonymous GitHub rate limit) — say so instead
-        // of leaving the spinner running forever with no way to tell it apart from "still loading".
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(40.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = readmeError.orEmpty(),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    } else {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(40.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            LoadingSpinner(modifier = Modifier.size(36.dp))
-        }
-    }
-
     // The README (or its spinner) reaches down past the bottom of the screen: everything after it comes
     // over the next frames, the version list last.
     val belowTheFold = rememberBelowTheFoldStage(stages = 2)
-    if (belowTheFold < 1) return
 
-    if (showSidebarSections) {
-        Spacer(Modifier.height(16.dp))
-        ExternalLinksSection(
-            websiteLink = websiteLink,
-            issueTrackerLink = issueTrackerLink,
-            changelogLink = changelogLink,
-            onChangelogClick = onChangelogClick,
-            firstRowFocusRequester = firstLinkFocusRequester,
-        )
-    }
-
-    if (showSidebarSections && googleServicesDependencies.isNotEmpty()) {
-        Spacer(Modifier.height(8.dp))
-        GoogleServicesCard(
-            dependencies = googleServicesDependencies,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-    }
-
-    // Same reliable, real-UI-language check as the F-Droid catalogue's — but with no store-
-    // listing metadata to fall back to for an external source, this section only shows once
-    // there's a confirmed answer, instead of ever showing a guess.
-    if (showSidebarSections) {
-        supportedLanguages?.let { languages ->
-            Spacer(Modifier.height(8.dp))
-            SupportedLanguagesSection(languages = languages)
+    // Everything above the version list in one part of the page, kept in place as a whole while the list
+    // is on screen: installing a version from it removes the notice below, which moves the README up,
+    // which then may no longer need its "Show more", and each of those, gone from above the screen at
+    // once, pulled the whole page up under the reader.
+    Column(Modifier.fillMaxWidth().keepsScrollPlace(scrollAnchor)) {
+        if (!isInstalled) {
+            PreInstallNotice(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            )
         }
-    }
 
-    if (showSidebarSections && (installedSignerRaw != null || !expectedSigners.isNullOrEmpty())) {
-        Spacer(Modifier.height(8.dp))
-        CertificateSection(
-            installedSigner = installedSignerRaw,
-            expectedSigners = expectedSigners,
-        )
+        if (showLeadingSeparator) {
+            Spacer(Modifier.height(20.dp))
+            SectionSeparator()
+            Spacer(Modifier.height(4.dp))
+        }
+
+        // README — sized to its content (it doesn't scroll itself) so it scrolls with the rest.
+        // GitHub leaves repo-relative image paths un-rewritten, so the WebView resolves them
+        // against the raw content host. While it loads, show a spinner instead of empty space.
+        // Not while the page is still fading in: building the WebView took a frame of its own there, and the
+        // first of a run started the whole web engine. The spinner below stands in for it meanwhile.
+        val readmeMayShow = rememberScreenAppeared()
+        if (readmeHtml != null && readmeOfRepository && readmeMayShow) {
+            RepositoryReadmeNote(
+                repoPath = app.path,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+        if (readmeHtml != null && !readmeRendererGone && readmeMayShow) {
+            // Collapsed to a multiple of the space left below it down to the bottom of the screen (see
+            // README_COLLAPSED_VIEWPORTS), so the preview scales with the device the way the F-Droid
+            // catalogue's description does. A WebView has no line count to cap, so a pixel height is
+            // capped instead; Compose coerces the WebView's own (larger) requested height down to it, so
+            // the extra content is simply clipped rather than scrolled internally. The "Show more" button
+            // is a real button, shown once and never again once tapped (no collapsing back). Split view: the
+            // right pane is dedicated space for this content, so it's never collapsed there
+            // (showSidebarSections is false only in that pane).
+            var readmeExpanded by remember(app.key) { mutableStateOf(!showSidebarSections) }
+            var readmeTopY by remember(app.key) { mutableStateOf(0) }
+            val fullReadmeHeight = if (readmeHeightPx > 0) with(density) { readmeHeightPx.toDp() } else 600.dp
+            val collapsedReadmeHeight = if (viewportPx > 0 && readmeTopY > 0) {
+                // Never less than the fallback: a README starting below the fold (a tall hero card at a
+                // large font size) had no space left at all, and a README zero pixels tall is no preview.
+                with(density) { maxOf((viewportPx - readmeTopY).toDp(), README_COLLAPSED_HEIGHT) } *
+                    README_COLLAPSED_VIEWPORTS
+            } else {
+                README_COLLAPSED_HEIGHT * README_COLLAPSED_VIEWPORTS
+            }
+            val readmeCanCollapse = showSidebarSections && fullReadmeHeight > collapsedReadmeHeight
+            // On TV this Box is the single focus stop for the whole README: landing here, the D-pad
+            // pages the screen up/down through it (the WebView itself is non-focusable on TV, so the
+            // remote no longer steps over its links and images). A plain wrapper on touch.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    // Where it stands in the page, past the part above the version list it is in.
+                    .onGloballyPositioned {
+                        val part = it.parentLayoutCoordinates?.positionInParent()?.y ?: 0f
+                        readmeTopY = (part + it.positionInParent().y).toInt()
+                    }
+                    // Unfolds on "Show more" rather than jumping to its full height.
+                    .unfoldingHeight(readmeExpanded && showSidebarSections)
+                    .heightIn(max = if (readmeExpanded || !readmeCanCollapse) fullReadmeHeight else collapsedReadmeHeight)
+                    .clipToBounds()
+                    .tvPageScroll(
+                        scrollState,
+                        (viewportPx * 0.85f).toInt(),
+                        debugLabel = "readme",
+                        downTarget = if (showSidebarSections) firstLinkFocusRequester else null,
+                    ),
+            ) {
+                ReadmeWebView(
+                    html = readmeHtml,
+                    baseUrl = app.readmeWebBaseUrl,
+                    javaScriptEnabled = readmeJavaScriptEnabled,
+                    translucentBackground = true,
+                    onContentHeight = {
+                        if (it != readmeHeightPx) {
+                            tvFocusDebugLog {
+                                "ExternalAppDetailScreen readmeHeightPx: $readmeHeightPx -> $it, " +
+                                    "scrollState=${scrollState.value}/${scrollState.maxValue} at " +
+                                    "${System.currentTimeMillis()}"
+                            }
+                        }
+                        readmeHeightPx = it
+                    },
+                    scrollState = scrollState,
+                    onRendererGone = { readmeRendererGone = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // Until the content height is known, give it a sensible height so it can render
+                        // and measure; then snap to the exact height.
+                        .height(fullReadmeHeight),
+                )
+            }
+            if (!readmeExpanded && readmeCanCollapse) {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Button(
+                        onClick = { readmeExpanded = true },
+                        modifier = Modifier.padding(top = 12.dp),
+                    ) {
+                        Text(stringResource(R.string.show_more))
+                    }
+                }
+            }
+        } else if (readmeRendererGone) {
+            // The WebView's renderer process died mid-render (see ReadmeWebView's onRenderProcessGone) —
+            // rare, but leaving the space blank with no explanation or way forward would be worse than this.
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(40.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.readme_render_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(12.dp))
+                Button(onClick = { runCatching { uriHandler.openUri(app.webUrl) } }) {
+                    Text(stringResource(R.string.source_code))
+                }
+            }
+        } else if (readmeError != null) {
+            // The fetch already failed (most often the anonymous GitHub rate limit) — say so instead
+            // of leaving the spinner running forever with no way to tell it apart from "still loading".
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(40.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = readmeError.orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(40.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                LoadingSpinner(modifier = Modifier.size(36.dp))
+            }
+        }
+
+        if (belowTheFold >= 1) {
+            if (showSidebarSections) {
+                Spacer(Modifier.height(16.dp))
+                ExternalLinksSection(
+                    websiteLink = websiteLink,
+                    issueTrackerLink = issueTrackerLink,
+                    changelogLink = changelogLink,
+                    onChangelogClick = onChangelogClick,
+                    firstRowFocusRequester = firstLinkFocusRequester,
+                )
+            }
+
+            if (showSidebarSections && googleServicesDependencies.isNotEmpty()) {
+                Spacer(Modifier.height(8.dp))
+                GoogleServicesCard(
+                    dependencies = googleServicesDependencies,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+
+            // Same reliable, real-UI-language check as the F-Droid catalogue's — but with no store-
+            // listing metadata to fall back to for an external source, this section only shows once
+            // there's a confirmed answer, instead of ever showing a guess.
+            if (showSidebarSections) {
+                supportedLanguages?.let { languages ->
+                    Spacer(Modifier.height(8.dp))
+                    SupportedLanguagesSection(languages = languages)
+                }
+            }
+
+            if (showSidebarSections && (installedSignerRaw != null || !expectedSigners.isNullOrEmpty())) {
+                Spacer(Modifier.height(8.dp))
+                CertificateSection(
+                    installedSigner = installedSignerRaw,
+                    expectedSigners = expectedSigners,
+                )
+            }
+        }
     }
 
     if (belowTheFold < 2) return
