@@ -103,7 +103,7 @@ fun ExternalAccountDetailScreen(
     val contentFocusRequester = remember { FocusRequester() }
     val header = rememberCollapsibleHeader(endsWithTabs = true)
     // A tab too short to scroll would otherwise leave a hidden header no way back.
-    LaunchedEffect(selectedTab) { header.reveal() }
+    header.RevealOnChange(selectedTab)
 
     Scaffold(
         modifier = header.scaffoldModifier,

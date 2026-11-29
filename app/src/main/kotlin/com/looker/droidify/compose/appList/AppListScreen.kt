@@ -328,9 +328,7 @@ fun AppListScreen(
     }
     // Switching tab or opening search must reveal the collapsed header again — otherwise a short
     // tab (e.g. a near-empty Installed list) could leave it stuck hidden with no room to scroll up.
-    LaunchedEffect(selectedTab, searchExpanded) {
-        header.reveal()
-    }
+    header.RevealOnChange(selectedTab, searchExpanded)
     // An intent asking for a particular tab (the "updates available" notification), read once and
     // cleared. Goes through selectTab exactly as tapping that tab does, so it lands in the same state.
     val requestedTab by PendingAppListTab.pending.collectAsStateWithLifecycle()
@@ -2099,8 +2097,13 @@ private fun UpdateAllButton(
 
                 else -> stringResource(R.string.update_all_FORMAT, count)
             },
-            style = MaterialTheme.typography.titleMedium,
+            // On one line whatever the counts reach, shrunk rather than wrapped, its figures all as wide
+            // so the label doesn't shift sideways as they tick up.
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            autoSize = shrinkToFit(MaterialTheme.typography.titleMedium.fontSize),
         )
     }
 }

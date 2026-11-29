@@ -1,5 +1,8 @@
 package com.looker.droidify.compose.components
 
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -9,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
@@ -50,11 +54,34 @@ class CollapsibleHeader internal constructor(
     val collapsedPx: Int get() = -scrollBehavior.state.heightOffset.roundToInt()
 
     /** Brings the header back, for when what sits below it changes enough that it could otherwise stay
-     *  hidden with nothing left to scroll (a short tab, for one). */
-    fun reveal() {
+     *  hidden with nothing left to scroll (a short tab, for one). Slides it down, the content with it,
+     *  rather than dropping it in place in one frame. */
+    suspend fun reveal() {
+        val state = scrollBehavior.state
+        if (state.heightOffset == 0f) return
+        animate(state.heightOffset, 0f, animationSpec = RevealSpring) { value, _ -> state.heightOffset = value }
+    }
+
+    /** Shows the header at once, for a screen just put back on screen with it slid away. */
+    fun show() {
         scrollBehavior.state.heightOffset = 0f
     }
+
+    /** Brings the header back whenever one of [keys] changes: slid down on a change, shown at once when
+     *  the screen comes (back) into composition, so a page coming back doesn't slide it in under the
+     *  transition. */
+    @Composable
+    fun RevealOnChange(vararg keys: Any?) {
+        val composed = remember { mutableStateOf(false) }
+        LaunchedEffect(*keys) {
+            if (composed.value) reveal() else show()
+            composed.value = true
+        }
+    }
 }
+
+/** The spring a top app bar settles with, so the header comes back as it moves everywhere else. */
+private val RevealSpring = spring<Float>(stiffness = Spring.StiffnessMediumLow)
 
 /** The [CollapsibleHeader] for the screen calling it. Created unconditionally so the call site stays
  *  stable, and only wired up when the header may actually collapse. [endsWithTabs] when the header ends

@@ -145,7 +145,7 @@ fun RepoDetailScreen(
     val contentFocusRequester = remember { FocusRequester() }
     val header = rememberCollapsibleHeader(endsWithTabs = true)
     // A tab too short to scroll would otherwise leave a hidden header no way back.
-    LaunchedEffect(selectedTab) { header.reveal() }
+    header.RevealOnChange(selectedTab)
     val isTelevision = LocalIsTelevision.current
     // Android TV must always land the D-pad focus somewhere on entry, or a remote press with nothing
     // focused times out input dispatch and kills the app. Prefer the tab row (present as soon as the
