@@ -182,6 +182,7 @@
     <string name="source_follow">Отримувати оновлення з цього джерела</string>
     <string name="source_followed">Оновлення надходять із цього джерела</string>
     <string name="source_followed_auto">Оновлення надходять звідси, вибрано автоматично</string>
+    <string name="source_will_follow">Оновлення надходитимуть із цього джерела</string>
     <string name="source_followed_automatic">автоматично</string>
     <string name="updates_come_from_FORMAT">Оновлення надходять із %1$s</string>
     <string name="updates_from_FORMAT">Оновлення з: %1$s</string>

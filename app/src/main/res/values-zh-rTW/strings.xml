@@ -40,6 +40,7 @@
     <string name="source_follow">追蹤此來源的更新</string>
     <string name="source_followed">更新來自此來源</string>
     <string name="source_followed_auto">更新來自此處，已自動選擇</string>
+    <string name="source_will_follow">更新將來自此來源</string>
     <string name="source_followed_automatic">自動</string>
     <string name="updates_come_from_FORMAT">更新來自 %1$s</string>
     <string name="updates_from_FORMAT">更新來源：%1$s</string>

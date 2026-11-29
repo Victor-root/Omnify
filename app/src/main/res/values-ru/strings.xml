@@ -569,6 +569,7 @@
     <string name="source_follow">Получать обновления из этого источника</string>
     <string name="source_followed">Обновления приходят из этого источника</string>
     <string name="source_followed_auto">Обновления приходят отсюда, выбрано автоматически</string>
+    <string name="source_will_follow">Обновления будут приходить из этого источника</string>
     <string name="source_followed_automatic">автоматически</string>
     <string name="updates_come_from_FORMAT">Обновления приходят из %1$s</string>
     <string name="updates_from_FORMAT">Обновления из: %1$s</string>

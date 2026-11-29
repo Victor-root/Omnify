@@ -514,6 +514,7 @@
     <string name="source_follow">Deze bron volgen voor updates</string>
     <string name="source_followed">Updates komen van deze bron</string>
     <string name="source_followed_auto">Updates komen hiervandaan, automatisch gekozen</string>
+    <string name="source_will_follow">Updates komen dan van deze bron</string>
     <string name="source_followed_automatic">automatisch</string>
     <string name="updates_come_from_FORMAT">Updates komen van %1$s</string>
     <string name="updates_from_FORMAT">Updates van: %1$s</string>

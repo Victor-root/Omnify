@@ -345,6 +345,7 @@
     <string name="source_follow">Følg denne kilden for oppdateringer</string>
     <string name="source_followed">Oppdateringer kommer fra denne kilden</string>
     <string name="source_followed_auto">Oppdateringer kommer herfra, valgt automatisk</string>
+    <string name="source_will_follow">Oppdateringer kommer fra denne kilden</string>
     <string name="source_followed_automatic">automatisk</string>
     <string name="updates_come_from_FORMAT">Oppdateringer kommer fra %1$s</string>
     <string name="updates_from_FORMAT">Oppdateringer fra: %1$s</string>

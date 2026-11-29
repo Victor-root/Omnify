@@ -158,6 +158,7 @@
     <string name="source_follow">Segueix aquesta font per a les actualitzacions</string>
     <string name="source_followed">Les actualitzacions vénen d\'aquesta font</string>
     <string name="source_followed_auto">Les actualitzacions vénen d\'aquí, triada automàticament</string>
+    <string name="source_will_follow">Les actualitzacions vindran d’aquesta font</string>
     <string name="source_followed_automatic">automàtic</string>
     <string name="updates_come_from_FORMAT">Les actualitzacions vénen de %1$s</string>
     <string name="updates_from_FORMAT">Actualitzacions de: %1$s</string>

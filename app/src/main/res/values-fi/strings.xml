@@ -177,6 +177,7 @@
     <string name="source_follow">Seuraa tätä lähdettä päivityksiä varten</string>
     <string name="source_followed">Päivitykset tulevat tästä lähteestä</string>
     <string name="source_followed_auto">Päivitykset tulevat täältä, valittu automaattisesti</string>
+    <string name="source_will_follow">Päivitykset tulevat tästä lähteestä</string>
     <string name="source_followed_automatic">automaattinen</string>
     <string name="updates_come_from_FORMAT">Päivitykset tulevat lähteestä %1$s</string>
     <string name="updates_from_FORMAT">Päivitykset lähteestä: %1$s</string>

@@ -493,6 +493,7 @@
     <string name="source_follow">このソースからアップデートを受け取る</string>
     <string name="source_followed">このソースからアップデートを受け取っています</string>
     <string name="source_followed_auto">自動選択により、ここからアップデートを受け取っています</string>
+    <string name="source_will_follow">アップデートはこのソースから届きます</string>
     <string name="source_followed_automatic">自動</string>
     <string name="updates_come_from_FORMAT">アップデートの入手元: %1$s</string>
     <string name="updates_from_FORMAT">アップデートの入手元: %1$s</string>

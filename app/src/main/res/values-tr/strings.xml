@@ -551,6 +551,7 @@
     <string name="source_follow">Güncellemeler için bu kaynağı takip et</string>
     <string name="source_followed">Güncellemeler bu kaynaktan gelir</string>
     <string name="source_followed_auto">Güncellemeler buradan gelir, otomatik seçildi</string>
+    <string name="source_will_follow">Güncellemeler bu kaynaktan gelecek</string>
     <string name="source_followed_automatic">otomatik</string>
     <string name="updates_come_from_FORMAT">Güncellemeler %1$s kaynağından gelir</string>
     <string name="updates_from_FORMAT">Güncelleme kaynağı: %1$s</string>

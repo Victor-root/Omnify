@@ -184,6 +184,7 @@
     <string name="source_follow">Frissítések követése ebből a forrásból</string>
     <string name="source_followed">A frissítések ebből a forrásból érkeznek</string>
     <string name="source_followed_auto">A frissítések innen érkeznek, automatikusan kiválasztva</string>
+    <string name="source_will_follow">A frissítések ebből a forrásból érkeznek majd</string>
     <string name="source_followed_automatic">automatikus</string>
     <string name="updates_come_from_FORMAT">A frissítések innen érkeznek: %1$s</string>
     <string name="updates_from_FORMAT">Frissítések forrása: %1$s</string>

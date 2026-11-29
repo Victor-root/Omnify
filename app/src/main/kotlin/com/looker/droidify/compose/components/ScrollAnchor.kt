@@ -64,12 +64,15 @@ private class ScrollAnchoringNode(var anchor: ScrollAnchor) :
     }
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val scrolled = anchor.scrollState.value
         val placeable = measurable.measure(constraints)
         return layout(placeable.width, placeable.height) {
             val pending = anchor.pendingPx
             if (pending != 0) {
                 anchor.pendingPx = 0
-                anchor.scrollState.dispatchRawDelta(pending.toFloat())
+                // From where the page stood: at its very end, a shorter page has already pulled the scroll
+                // back by what it lost, which scrolling by all of it again counted twice.
+                anchor.scrollState.dispatchRawDelta((scrolled + pending - anchor.scrollState.value).toFloat())
             }
             placeable.place(0, 0)
         }

@@ -202,6 +202,7 @@
     <string name="source_follow">Sledovat tento zdroj pro aktualizace</string>
     <string name="source_followed">Aktualizace přicházejí z tohoto zdroje</string>
     <string name="source_followed_auto">Aktualizace přicházejí odsud, vybráno automaticky</string>
+    <string name="source_will_follow">Aktualizace budou přicházet z tohoto zdroje</string>
     <string name="source_followed_automatic">automaticky</string>
     <string name="updates_come_from_FORMAT">Aktualizace přicházejí z %1$s</string>
     <string name="updates_from_FORMAT">Aktualizace z: %1$s</string>

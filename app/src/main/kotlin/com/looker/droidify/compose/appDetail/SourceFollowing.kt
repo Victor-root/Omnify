@@ -501,14 +501,16 @@ private val SourceStarRoom = 17.dp
  * Under [SourcePicker], the same height on every source so nothing moves when another is picked: on
  * the one the updates come from ([updating]), saying so, and that Omnify picked it when it did
  * ([pinned] false); on any other, where they come from instead ([updatingName]) and the button that
- * follows this one ([onFollow]).
+ * follows this one ([onFollow]). Before the app is installed ([onFollow] null), that its updates will
+ * come from the source on screen, the one it installs from: there already, so the card doesn't grow
+ * by a line the moment the install ends.
  */
 @Composable
 internal fun SourceStatusRow(
     updating: Boolean,
     pinned: Boolean,
     updatingName: String?,
-    onFollow: () -> Unit,
+    onFollow: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -520,7 +522,20 @@ internal fun SourceStatusRow(
             .heightIn(min = 48.dp)
             .padding(horizontal = VersionsCardHeaderPadding + 6.dp),
     ) {
-        if (updating) {
+        if (onFollow == null) {
+            Icon(
+                imageVector = Icons.Outlined.StarOutline,
+                contentDescription = null,
+                tint = colors.outline,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(
+                text = stringResource(R.string.source_will_follow),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+                modifier = Modifier.weight(1f),
+            )
+        } else if (updating) {
             Icon(
                 imageVector = Icons.Filled.Star,
                 contentDescription = null,

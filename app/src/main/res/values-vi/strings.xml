@@ -62,6 +62,7 @@
     <string name="source_follow">Theo dõi nguồn này để cập nhật</string>
     <string name="source_followed">Bản cập nhật đến từ nguồn này</string>
     <string name="source_followed_auto">Bản cập nhật đến từ đây, được chọn tự động</string>
+    <string name="source_will_follow">Bản cập nhật sẽ đến từ nguồn này</string>
     <string name="source_followed_automatic">tự động</string>
     <string name="updates_come_from_FORMAT">Bản cập nhật đến từ %1$s</string>
     <string name="updates_from_FORMAT">Cập nhật từ: %1$s</string>

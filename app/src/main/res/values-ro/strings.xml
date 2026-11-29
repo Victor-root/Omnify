@@ -236,6 +236,7 @@
     <string name="source_follow">Urmărește această sursă pentru actualizări</string>
     <string name="source_followed">Actualizările vin din această sursă</string>
     <string name="source_followed_auto">Actualizările vin de aici, alese automat</string>
+    <string name="source_will_follow">Actualizările vor veni din această sursă</string>
     <string name="source_followed_automatic">automat</string>
     <string name="updates_come_from_FORMAT">Actualizările vin de la %1$s</string>
     <string name="updates_from_FORMAT">Actualizări de la: %1$s</string>

@@ -75,6 +75,7 @@
     <string name="source_follow">이 출처에서 업데이트 받기</string>
     <string name="source_followed">이 출처에서 업데이트를 받습니다</string>
     <string name="source_followed_auto">자동으로 선택된 이 출처에서 업데이트를 받습니다</string>
+    <string name="source_will_follow">업데이트는 이 소스에서 제공됩니다</string>
     <string name="source_followed_automatic">자동</string>
     <string name="updates_come_from_FORMAT">%1$s에서 업데이트를 받습니다</string>
     <string name="updates_from_FORMAT">업데이트 출처: %1$s</string>

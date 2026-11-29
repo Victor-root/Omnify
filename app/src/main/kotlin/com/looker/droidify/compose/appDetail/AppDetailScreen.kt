@@ -1616,12 +1616,12 @@ private fun VersionsSection(
                 },
             )
             val tab = tabs.firstOrNull { it.source == selectedSource }
-            if (tab != null && onFollowTab != null) {
+            if (tab != null) {
                 SourceStatusRow(
                     updating = tab.source == sources.updating,
                     pinned = sources.choice.followed != null,
                     updatingName = tabs.firstOrNull { it.source == sources.updating }?.name,
-                    onFollow = { onFollowTab(tab) },
+                    onFollow = onFollowTab?.let { follow -> { follow(tab) } },
                 )
             } else {
                 Spacer(modifier = Modifier.height(10.dp))

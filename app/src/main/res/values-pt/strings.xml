@@ -200,6 +200,7 @@
     <string name="source_follow">Seguir esta fonte para atualizações</string>
     <string name="source_followed">As atualizações vêm desta fonte</string>
     <string name="source_followed_auto">As atualizações vêm daqui, escolhida automaticamente</string>
+    <string name="source_will_follow">As atualizações virão desta fonte</string>
     <string name="source_followed_automatic">automático</string>
     <string name="updates_come_from_FORMAT">As atualizações vêm de %1$s</string>
     <string name="updates_from_FORMAT">Atualizações de: %1$s</string>
