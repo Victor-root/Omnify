@@ -139,12 +139,13 @@ internal class Backdrop(
         glowAt(w * 0.3f, 0f, w * 1.2f, tones.tone(-10f, tones.pick(0.35f, 0.82f), tones.pick(0.55f, 0.6f)))
     }
     private val duneWaves by fixed { duneWavesFor(w, h, density) }
-    private val duneColors by fixed {
+    private val duneTints by fixed {
         List(DuneCount) { k ->
-            tones.tone(-16f + 8 * k, tones.pick(0.12f + 0.035f * k, 0.92f - 0.04f * k), tones.pick(0.6f, 0.55f))
+            ColorFilter.tint(
+                tones.tone(-16f + 8 * k, tones.pick(0.12f + 0.035f * k, 0.92f - 0.04f * k), tones.pick(0.6f, 0.55f)),
+            )
         }
     }
-    private val duneTints by fixed { duneColors.map { ColorFilter.tint(it) } }
     private val bokehGlow by fixed {
         glowAt(w * 0.5f, h * 0.3f, w * 1.1f, tones.tone(0f, tones.pick(0.3f, 0.85f), tones.pick(0.5f, 0.55f)))
     }
@@ -263,7 +264,7 @@ internal class Backdrop(
         drawGlow(dunesGlow)
         duneWaves.forEachIndexed { k, wave ->
             val direction = if (k % 2 == 0) 1 else -1
-            with(wave) { draw(phase * direction, duneColors[k], duneTints[k]) }
+            with(wave) { draw(phase * direction, duneTints[k]) }
         }
     }
 
@@ -383,25 +384,22 @@ private const val DuneCount = 5
 /**
  * One of the dunes: the screen below a sine wave, whose drift only ever slides the wave sideways. So the
  * wave's crest is drawn once, as a band of coverage one wavelength wide, and every frame lays that band
- * down shifted and repeated, with a plain rectangle under it: rasterising the whole shape again on every
- * drift step meant a large software-drawn mask uploaded to the GPU per dune and per frame, the bulk of
- * what a backdrop cost on a slow phone. The band starts and ends on whole pixel rows, so the rectangle
- * meets it without a seam.
+ * down shifted and repeated, its last row (wholly covered) carried on down to the bottom: rasterising the
+ * whole shape again on every drift step meant a large software-drawn mask uploaded to the GPU per dune and
+ * per frame, the bulk of what a backdrop cost on a slow phone.
  */
 private class DuneWave(width: Float, private val height: Float, k: Int, step: Float) {
     private val wavelength = (width / 0.8f).roundToInt()
-    private val baseline = height * (0.5f + 0.1f * k)
-    private val amplitude = 0.04f * height
-    private val top = floor(baseline - amplitude - 1f)
-    private val bottom = ceil(baseline + amplitude + 1f)
-    private val bandSize = Size(width, bottom - top)
-    private val below = Offset(0f, bottom)
-    private val belowSize = Size(width, height - bottom)
+    private val top: Float
     private val shift = Matrix()
     private val shader: BitmapShader
     private val brush: ShaderBrush
 
     init {
+        val baseline = height * (0.5f + 0.1f * k)
+        val amplitude = 0.04f * height
+        top = floor(baseline - amplitude - 1f)
+        val bottom = ceil(baseline + amplitude + 1f)
         val band = Bitmap.createBitmap(wavelength, (bottom - top).toInt(), Bitmap.Config.ALPHA_8)
         val crest = android.graphics.Path()
         var x = 0f
@@ -419,23 +417,28 @@ private class DuneWave(width: Float, private val height: Float, k: Int, step: Fl
         brush = ShaderBrush(shader)
     }
 
-    /** Draws this dune in [color] ([tint] being that colour as a filter), its wave moved on by [phase] radians. */
-    fun DrawScope.draw(phase: Float, color: Color, tint: ColorFilter) {
+    /** Draws this dune with [tint] (its colour as a filter), its wave moved on by [phase] radians. */
+    fun DrawScope.draw(phase: Float, tint: ColorFilter) {
         shift.setTranslate(-phase / (2 * PI.toFloat()) * wavelength, top)
         shader.setLocalMatrix(shift)
-        drawRect(brush, Offset(0f, top), bandSize, colorFilter = tint)
-        drawRect(color, below, belowSize)
+        drawRect(brush, Offset(0f, top), Size(size.width, height - top), colorFilter = tint)
     }
 }
 
-/** The dunes for one screen size, shared by every screen's backdrop: each builds its bands once. */
-private var lastDuneWaves: Pair<Triple<Float, Float, Float>, List<DuneWave>>? = null
-
-private fun duneWavesFor(width: Float, height: Float, density: Float): List<DuneWave> {
-    val key = Triple(width, height, density)
-    lastDuneWaves?.let { (cachedKey, waves) -> if (cachedKey == key) return waves }
-    return List(DuneCount) { k -> DuneWave(width, height, k, 8 * density) }.also { lastDuneWaves = key to it }
+/** The dunes of the last few backdrop sizes, shared by every screen's backdrop: the home's and an app
+ *  page's differ (their headers do), and a page opening would otherwise build its bands again each time. */
+private val duneWavesBySize = object : LinkedHashMap<Triple<Float, Float, Float>, List<DuneWave>>(8, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Triple<Float, Float, Float>, List<DuneWave>>) =
+        size > DuneSizesKept
 }
+
+/** How many backdrop sizes [duneWavesBySize] keeps: one per kind of header, with room to spare. */
+private const val DuneSizesKept = 4
+
+private fun duneWavesFor(width: Float, height: Float, density: Float): List<DuneWave> =
+    duneWavesBySize.getOrPut(Triple(width, height, density)) {
+        List(DuneCount) { k -> DuneWave(width, height, k, 8 * density) }
+    }
 
 /** A glow's gradient with where it is drawn. */
 private class Glow(val center: Offset, val radius: Float, val brush: Brush)
