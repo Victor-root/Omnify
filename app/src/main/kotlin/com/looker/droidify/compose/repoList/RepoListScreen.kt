@@ -2,6 +2,7 @@ package com.looker.droidify.compose.repoList
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,6 +27,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -91,8 +93,10 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
+import com.looker.droidify.compose.components.LazySectionCardScope
 import com.looker.droidify.compose.components.accentDialogBackground
 import com.looker.droidify.compose.components.forFloatingBackground
+import com.looker.droidify.compose.components.lazySectionCard
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.tvDpadDownTo
@@ -308,17 +312,16 @@ fun RepoListScreen(
                     }
                 }
             }
-            val externalCollapsed = SECTION_KEY_EXTERNAL in collapsedSections
-            item(key = "external-header", contentType = "header") {
-                SectionHeader(
-                    title = stringResource(R.string.repo_section_external),
-                    collapsed = externalCollapsed,
-                    onToggle = { viewModel.toggleSectionCollapsed(SECTION_KEY_EXTERNAL) },
-                )
-            }
-            if (!externalCollapsed) {
+            repoSection(
+                key = SECTION_KEY_EXTERNAL,
+                title = R.string.repo_section_external,
+                icon = R.drawable.ic_home_tab_external,
+                collapsed = SECTION_KEY_EXTERNAL in collapsedSections,
+                onToggle = { viewModel.toggleSectionCollapsed(SECTION_KEY_EXTERNAL) },
+                isTelevision = isTelevision,
+            ) {
                 if (regularAccounts.isEmpty() && regularExternalApps.isEmpty()) {
-                    item(key = "external-empty", contentType = "empty") {
+                    row("external-empty") {
                         Text(
                             text = stringResource(R.string.external_empty_hint),
                             style = MaterialTheme.typography.bodyMedium,
@@ -327,85 +330,93 @@ fun RepoListScreen(
                         )
                     }
                 }
-                items(regularAccounts, key = { "acc-${it.key}" }, contentType = { "account" }) { account ->
-                    ExternalAccountItem(
-                        account = account,
-                        appCount = accountAppCounts[account.key] ?: 0,
-                        isScanning = account.key in scanningAccounts,
-                        onOpen = { onAccountClick(account.key) },
-                        onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
-                        onRescan = { externalViewModel.rescanAccount(account) },
-                        onRemove = { externalViewModel.removeAccount(account) },
-                    )
+                regularAccounts.forEach { account ->
+                    row("acc-${account.key}") {
+                        ExternalAccountItem(
+                            account = account,
+                            appCount = accountAppCounts[account.key] ?: 0,
+                            isScanning = account.key in scanningAccounts,
+                            onOpen = { onAccountClick(account.key) },
+                            onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
+                            onRescan = { externalViewModel.rescanAccount(account) },
+                            onRemove = { externalViewModel.removeAccount(account) },
+                        )
+                    }
                 }
-                items(regularExternalApps, key = { "ext-${it.key}" }, contentType = { "source" }) { app ->
-                    ExternalSourceItem(
-                        app = app,
-                        isInstalled = app.key in externalInstalledKeys,
-                        onOpen = { onSourceClick(app.key) },
-                        onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
-                        onEdit = { editingExternal = app },
-                        onSend = { sendingExternal = app },
-                        onRemove = { externalViewModel.remove(app.key) },
-                    )
+                regularExternalApps.forEach { app ->
+                    row("ext-${app.key}") {
+                        ExternalSourceItem(
+                            app = app,
+                            isInstalled = app.key in externalInstalledKeys,
+                            onOpen = { onSourceClick(app.key) },
+                            onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
+                            onEdit = { editingExternal = app },
+                            onSend = { sendingExternal = app },
+                            onRemove = { externalViewModel.remove(app.key) },
+                        )
+                    }
                 }
             }
 
-            val fdroidCollapsed = SECTION_KEY_FDROID in collapsedSections
-            item(key = "repos-header", contentType = "header") {
-                SectionHeader(
-                    title = stringResource(R.string.repo_section_fdroid),
-                    collapsed = fdroidCollapsed,
-                    onToggle = { viewModel.toggleSectionCollapsed(SECTION_KEY_FDROID) },
-                )
-            }
-            if (!fdroidCollapsed) {
-                items(sortedRepos, key = { "repo-${it.id}" }, contentType = { "repo" }) { repo ->
-                    RepoItem(
-                        onClick = { onRepoClick(repo.id) }.takeUnless { TestRepository.hides(repo.address) },
-                        onToggle = { viewModel.toggleRepo(repo) },
-                        repo = repo,
-                        isSyncing = repo.id in syncingRepoIds,
-                    )
+            repoSection(
+                key = SECTION_KEY_FDROID,
+                title = R.string.repo_section_fdroid,
+                icon = R.drawable.ic_category_own_repo,
+                collapsed = SECTION_KEY_FDROID in collapsedSections,
+                onToggle = { viewModel.toggleSectionCollapsed(SECTION_KEY_FDROID) },
+                isTelevision = isTelevision,
+            ) {
+                sortedRepos.forEach { repo ->
+                    row("repo-${repo.id}") {
+                        RepoItem(
+                            onClick = { onRepoClick(repo.id) }.takeUnless { TestRepository.hides(repo.address) },
+                            onToggle = { viewModel.toggleRepo(repo) },
+                            repo = repo,
+                            isSyncing = repo.id in syncingRepoIds,
+                        )
+                    }
                 }
             }
 
             // A hand-picked, growing set of sources Omnify itself suggests (starting with its own repo),
             // separate from anything the user added themselves — disabled by default (aside from
             // Omnify's own update channel, seeded active), left entirely to the user to opt into.
-            val omnifyPicksCollapsed = SECTION_KEY_OMNIFY_PICKS in collapsedSections
-            item(key = "omnify-picks-header", contentType = "header") {
-                SectionHeader(
-                    title = stringResource(R.string.repo_section_omnify_picks),
-                    collapsed = omnifyPicksCollapsed,
-                    onToggle = { viewModel.toggleSectionCollapsed(SECTION_KEY_OMNIFY_PICKS) },
-                )
-            }
             // The Omnify repo itself leads the section, with the Victor-root account (every other app
             // of its own author) right below it — both are curated, but the repo is the one people
             // actually want first (it's Omnify's own update channel).
-            if (!omnifyPicksCollapsed) {
-                items(curatedExternalApps, key = { "ext-${it.key}" }, contentType = { "source" }) { app ->
-                    ExternalSourceItem(
-                        app = app,
-                        isInstalled = app.key in externalInstalledKeys,
-                        onOpen = { onSourceClick(app.key) },
-                        onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
-                        onEdit = null,
-                        onSend = null,
-                        onRemove = null,
-                    )
+            repoSection(
+                key = SECTION_KEY_OMNIFY_PICKS,
+                title = R.string.repo_section_omnify_picks,
+                icon = R.drawable.ic_omnify_logo,
+                collapsed = SECTION_KEY_OMNIFY_PICKS in collapsedSections,
+                onToggle = { viewModel.toggleSectionCollapsed(SECTION_KEY_OMNIFY_PICKS) },
+                isTelevision = isTelevision,
+            ) {
+                curatedExternalApps.forEach { app ->
+                    row("ext-${app.key}") {
+                        ExternalSourceItem(
+                            app = app,
+                            isInstalled = app.key in externalInstalledKeys,
+                            onOpen = { onSourceClick(app.key) },
+                            onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
+                            onEdit = null,
+                            onSend = null,
+                            onRemove = null,
+                        )
+                    }
                 }
-                items(curatedAccounts, key = { "acc-${it.key}" }, contentType = { "account" }) { account ->
-                    ExternalAccountItem(
-                        account = account,
-                        appCount = accountAppCounts[account.key] ?: 0,
-                        isScanning = account.key in scanningAccounts,
-                        onOpen = { onAccountClick(account.key) },
-                        onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
-                        onRescan = { externalViewModel.rescanAccount(account) },
-                        onRemove = { externalViewModel.removeAccount(account) },
-                    )
+                curatedAccounts.forEach { account ->
+                    row("acc-${account.key}") {
+                        ExternalAccountItem(
+                            account = account,
+                            appCount = accountAppCounts[account.key] ?: 0,
+                            isScanning = account.key in scanningAccounts,
+                            onOpen = { onAccountClick(account.key) },
+                            onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
+                            onRescan = { externalViewModel.rescanAccount(account) },
+                            onRemove = { externalViewModel.removeAccount(account) },
+                        )
+                    }
                 }
             }
         }
@@ -733,6 +744,32 @@ private fun SectionHeader(title: String, collapsed: Boolean, onToggle: () -> Uni
             contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
         )
+    }
+}
+
+/**
+ * A section of the page, [title] with [icon]: on a touch screen a card like the settings' sections
+ * ([lazySectionCard]), its accent band folding the rows away and back; on a television, as the settings
+ * keep it there too, its heading above rows of their own, the remote moving through them one by one.
+ */
+private fun LazyListScope.repoSection(
+    key: String,
+    @StringRes title: Int,
+    @DrawableRes icon: Int,
+    collapsed: Boolean,
+    onToggle: () -> Unit,
+    isTelevision: Boolean,
+    build: LazySectionCardScope.() -> Unit,
+) {
+    if (isTelevision) {
+        item(key = "$key-header", contentType = "header") {
+            SectionHeader(title = stringResource(title), collapsed = collapsed, onToggle = onToggle)
+        }
+        if (!collapsed) {
+            LazySectionCardScope().apply(build).rows.forEach { (rowKey, content) -> item(key = rowKey) { content() } }
+        }
+    } else {
+        lazySectionCard(key, title = { stringResource(title) }, icon, collapsed, onToggle, build)
     }
 }
 

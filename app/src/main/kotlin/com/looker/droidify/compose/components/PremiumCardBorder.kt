@@ -28,14 +28,17 @@ import androidx.core.graphics.ColorUtils
 @Composable
 fun premiumCardBorder(shape: Shape, width: Dp = 1.dp): Modifier {
     val accent = MaterialTheme.colorScheme.primary
-    val brush = remember(accent) {
-        val hsl = FloatArray(3)
-        ColorUtils.colorToHSL(accent.toArgb(), hsl)
-        val lightness = if (hsl[2] > LIGHT_ACCENT) hsl[2] - TONE_STEP else hsl[2] + TONE_STEP
-        val tone = Color.hsl(hsl[0], hsl[1] * TONE_SATURATION, lightness.coerceIn(0f, 1f))
-        Brush.linearGradient(colors = listOf(accent, tone, accent))
-    }
+    val brush = remember(accent) { Brush.linearGradient(colors = premiumBorderColors(accent)) }
     return Modifier.border(width = width, brush = brush, shape = shape)
+}
+
+/** The colours [premiumCardBorder] sweeps through, from one end of the card to the other. */
+internal fun premiumBorderColors(accent: Color): List<Color> {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(accent.toArgb(), hsl)
+    val lightness = if (hsl[2] > LIGHT_ACCENT) hsl[2] - TONE_STEP else hsl[2] + TONE_STEP
+    val tone = Color.hsl(hsl[0], hsl[1] * TONE_SATURATION, lightness.coerceIn(0f, 1f))
+    return listOf(accent, tone, accent)
 }
 
 /** Above this lightness an accent's border sweeps to a deeper tone of it rather than a lighter one. */
