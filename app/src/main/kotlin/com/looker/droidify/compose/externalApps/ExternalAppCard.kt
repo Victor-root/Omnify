@@ -21,8 +21,11 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.appDetail.DownloadStatus
 import com.looker.droidify.compose.components.MutedButton
 import com.looker.droidify.compose.components.AppTile
+import com.looker.droidify.compose.components.ActionStage
+import com.looker.droidify.compose.components.ActionStages
 import com.looker.droidify.compose.components.DownloadProgressRow
 import com.looker.droidify.compose.components.InstallingRow
+import com.looker.droidify.compose.components.actionStage
 import com.looker.droidify.compose.components.TileIconSize
 import com.looker.droidify.compose.components.TvTileIconSize
 import com.looker.droidify.compose.components.tvActionFocusScale
@@ -106,21 +109,22 @@ fun ExternalLifecycleActions(
     val updateOffered = app.hasUpdateGiven(installedVersionName) && !app.offersOtherReleaseChannel
     val shown = listOf(downloadStatus != null, installing, isInstalled, updateOffered)
     Box(primaryActionFocusRequester?.let { Modifier.tvFocusFollowsSwap(shown, it) } ?: Modifier) {
-    when {
-        downloadStatus != null -> DownloadProgressRow(
-            status = downloadStatus,
+    ActionStages(actionStage(downloadStatus, installing)) { stage ->
+    when (stage) {
+        is ActionStage.Downloading -> DownloadProgressRow(
+            status = stage.status,
             onCancel = onCancel,
             modifier = modifier.fillMaxWidth(),
             cancelFocusRequester = primaryActionFocusRequester,
         )
 
-        installing -> InstallingRow(
+        ActionStage.Installing -> InstallingRow(
             onCancel = onCancel,
             modifier = modifier.fillMaxWidth(),
             cancelFocusRequester = primaryActionFocusRequester,
         )
 
-        else -> Row(
+        ActionStage.Ready -> Row(
             modifier = modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(
                 if (isTelevision && !fillWidth) 24.dp else if (fillWidth) 16.dp else 8.dp,
@@ -166,6 +170,7 @@ fun ExternalLifecycleActions(
                 // uninstall buttons alone.
             }
         }
+    }
     }
     }
 }

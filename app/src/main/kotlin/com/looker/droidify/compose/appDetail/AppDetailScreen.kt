@@ -119,6 +119,8 @@ import com.looker.droidify.compose.components.CertificateSection
 import com.looker.droidify.compose.components.MutedButton
 import com.looker.droidify.compose.components.CountBadge
 import com.looker.droidify.compose.components.DescriptionTranslation
+import com.looker.droidify.compose.components.ActionStage
+import com.looker.droidify.compose.components.ActionStages
 import com.looker.droidify.compose.components.DownloadProgressRow
 import com.looker.droidify.compose.components.ExpandableText
 import com.looker.droidify.compose.components.SectionHeading
@@ -136,6 +138,7 @@ import com.looker.droidify.compose.externalApps.ExternalAppsViewModel
 import com.looker.droidify.compose.externalApps.ExternalSourceReleases
 import com.looker.droidify.compose.components.InstallVersionDialog
 import com.looker.droidify.compose.components.InstallingRow
+import com.looker.droidify.compose.components.actionStage
 import com.looker.droidify.compose.components.LinkRow
 import com.looker.droidify.compose.components.LoadingSpinner
 import com.looker.droidify.compose.components.premiumCardBorder
@@ -706,21 +709,22 @@ internal fun PrimaryActions(
     // neighbour. A no-op on touch.
     val shown = listOf(downloadStatus != null, installing, isInstalled, updateAvailable)
     Box(Modifier.tvFocusFollowsSwap(shown, primaryActionFocusRequester)) {
-    when {
-        downloadStatus != null -> DownloadProgressRow(
-            status = downloadStatus,
+    ActionStages(actionStage(downloadStatus, installing)) { stage ->
+    when (stage) {
+        is ActionStage.Downloading -> DownloadProgressRow(
+            status = stage.status,
             onCancel = onCancel,
             modifier = modifier.fillMaxWidth(),
             cancelFocusRequester = primaryActionFocusRequester,
         )
 
-        installing -> InstallingRow(
+        ActionStage.Installing -> InstallingRow(
             onCancel = onCancel,
             modifier = modifier.fillMaxWidth(),
             cancelFocusRequester = primaryActionFocusRequester,
         )
 
-        else -> Row(
+        ActionStage.Ready -> Row(
             modifier = modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(
                 if (isTelevision && !fillWidth) 24.dp else if (fillWidth) 16.dp else 8.dp,
@@ -791,6 +795,7 @@ internal fun PrimaryActions(
                 // was getting squeezed and truncated when a third button shared the row on phones.
             }
         }
+    }
     }
     }
 }

@@ -1,6 +1,5 @@
 package com.looker.droidify.compose.repoList
 
-import androidx.compose.ui.graphics.graphicsLayer
 import android.content.Context
 import android.content.res.Configuration
 import androidx.annotation.StringRes
@@ -73,6 +72,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext

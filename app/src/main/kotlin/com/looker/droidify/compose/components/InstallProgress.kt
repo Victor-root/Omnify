@@ -1,6 +1,11 @@
 package com.looker.droidify.compose.components
 
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,10 +25,52 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.looker.droidify.R
 import com.looker.droidify.compose.appDetail.DownloadStatus
+import com.looker.droidify.compose.theme.LocalIsTelevision
+
+/** What an app page's action area shows: a download's progress, an install's, or the buttons. */
+sealed interface ActionStage {
+    data class Downloading(val status: DownloadStatus) : ActionStage
+    data object Installing : ActionStage
+    data object Ready : ActionStage
+}
+
+fun actionStage(downloadStatus: DownloadStatus?, installing: Boolean): ActionStage = when {
+    downloadStatus != null -> ActionStage.Downloading(downloadStatus)
+    installing -> ActionStage.Installing
+    else -> ActionStage.Ready
+}
+
+/**
+ * [content] for an app page's action area at [stage], cross-faded from one stage to the next (the
+ * buttons to a download, to an install, back to the buttons) rather than swapped in one frame. A
+ * download's progress moving on is the same stage, only drawn anew. Swapped at once on TV, where the
+ * focus is carried over to what replaces the button it was on (see tvFocusFollowsSwap).
+ */
+@Composable
+fun ActionStages(stage: ActionStage, content: @Composable (ActionStage) -> Unit) {
+    if (LocalIsTelevision.current) {
+        content(stage)
+        return
+    }
+    AnimatedContent(
+        targetState = stage,
+        contentKey = { it::class },
+        transitionSpec = {
+            fadeIn(tween(ACTION_FADE_IN_MS, delayMillis = ACTION_FADE_OUT_MS)) togetherWith
+                fadeOut(tween(ACTION_FADE_OUT_MS)) using SizeTransform(clip = false)
+        },
+        label = "actionStage",
+    ) { content(it) }
+}
+
+/** Material's fade-through timings: out quickly, then in. */
+private const val ACTION_FADE_OUT_MS = 90
+private const val ACTION_FADE_IN_MS = 210
 
 /**
  * Live download progress: a wavy linear bar — determinate, filling as the download advances — under
