@@ -129,7 +129,7 @@ fun CertificateSection(
                 modifier = Modifier.padding(start = 4.dp),
             )
         }
-        if (expanded) {
+        Unfolding(expanded) {
             entries.forEach { (titleRes, fingerprint) ->
                 Row(
                     modifier = Modifier

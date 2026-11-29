@@ -69,7 +69,7 @@ fun ExpandableText(
         }
         (fromAvailableSpace ?: FALLBACK_COLLAPSED_LINES).coerceAtLeast(MIN_COLLAPSED_LINES)
     }
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier = modifier.unfoldingHeight(expanded), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = text,
             style = style,

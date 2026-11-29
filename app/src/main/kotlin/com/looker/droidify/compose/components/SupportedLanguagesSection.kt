@@ -203,7 +203,7 @@ fun SupportedLanguagesSection(languages: SupportedLanguages) {
                 modifier = Modifier.padding(start = 4.dp),
             )
         }
-        if (expanded) {
+        Unfolding(expanded) {
             languageList.forEach { (_, display, isDevice) ->
                 // Only highlight/tick the device language when the data is reliable, so an
                 // approximation never implies a certainty it doesn't have.

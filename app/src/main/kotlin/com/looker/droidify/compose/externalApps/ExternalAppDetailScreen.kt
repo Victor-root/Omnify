@@ -122,6 +122,7 @@ import com.looker.droidify.compose.components.LoadingBar
 import com.looker.droidify.compose.components.LoadingSpinner
 import com.looker.droidify.compose.components.CapabilityBadges
 import com.looker.droidify.compose.components.ScrollToTopFab
+import com.looker.droidify.compose.components.unfoldingHeight
 import com.looker.droidify.compose.components.rememberBelowTheFoldReady
 import com.looker.droidify.compose.components.SectionSeparator
 import com.looker.droidify.compose.components.ShowMoreRow
@@ -1144,6 +1145,8 @@ private fun ExternalAppDetailBody(
             modifier = Modifier
                 .fillMaxWidth()
                 .onGloballyPositioned { readmeTopY = it.positionInParent().y.toInt() }
+                // Unfolds on "Show more" rather than jumping to its full height.
+                .unfoldingHeight(readmeExpanded && showSidebarSections)
                 .heightIn(max = if (readmeExpanded || !readmeCanCollapse) fullReadmeHeight else collapsedReadmeHeight)
                 .clipToBounds()
                 .tvPageScroll(

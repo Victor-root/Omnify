@@ -141,6 +141,7 @@ import com.looker.droidify.compose.components.LoadingSpinner
 import com.looker.droidify.compose.components.premiumCardBorder
 import com.looker.droidify.compose.components.CapabilityBadges
 import com.looker.droidify.compose.components.ScrollToTopFab
+import com.looker.droidify.compose.components.Unfolding
 import com.looker.droidify.compose.components.rememberBelowTheFoldReady
 import com.looker.droidify.compose.components.SectionSeparator
 import com.looker.droidify.compose.components.SectionTitle
@@ -2498,7 +2499,7 @@ internal fun PermissionsSection(permissions: List<Permission>, initiallyExpanded
                 modifier = Modifier.padding(start = 4.dp),
             )
         }
-        if (expanded) {
+        Unfolding(expanded) {
             val labels = rememberPermissionLabels(permissions)
             permissions.forEach { permission ->
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
