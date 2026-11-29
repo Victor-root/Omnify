@@ -141,6 +141,7 @@ import com.looker.droidify.compose.components.LoadingSpinner
 import com.looker.droidify.compose.components.premiumCardBorder
 import com.looker.droidify.compose.components.CapabilityBadges
 import com.looker.droidify.compose.components.ScrollToTopFab
+import com.looker.droidify.compose.components.rememberBelowTheFoldReady
 import com.looker.droidify.compose.components.SectionSeparator
 import com.looker.droidify.compose.components.SectionTitle
 import com.looker.droidify.compose.components.ShowMoreRow
@@ -1288,6 +1289,10 @@ private fun AppDetailBody(
                 .tvReadable(debugLabel = "description"),
         )
     }
+
+    // The description fills the screen down to its bottom (see ExpandableText's availableHeightPx):
+    // everything after it waits for the next frame.
+    if (!rememberBelowTheFoldReady()) return
 
     // Detect exactly which Google Play services capabilities this build depends on (push, maps,
     // billing, ...) from its manifest, so we can say precisely what may not work on a de-Googled

@@ -122,6 +122,7 @@ import com.looker.droidify.compose.components.LoadingBar
 import com.looker.droidify.compose.components.LoadingSpinner
 import com.looker.droidify.compose.components.CapabilityBadges
 import com.looker.droidify.compose.components.ScrollToTopFab
+import com.looker.droidify.compose.components.rememberBelowTheFoldReady
 import com.looker.droidify.compose.components.SectionSeparator
 import com.looker.droidify.compose.components.ShowMoreRow
 import com.looker.droidify.compose.components.SplitViewToggleAction
@@ -1227,6 +1228,10 @@ private fun ExternalAppDetailBody(
             LoadingSpinner(modifier = Modifier.size(36.dp))
         }
     }
+
+    // The README (or its spinner) reaches down past the bottom of the screen: everything after it waits
+    // for the next frame.
+    if (!rememberBelowTheFoldReady()) return
 
     if (showSidebarSections) {
         Spacer(Modifier.height(16.dp))
