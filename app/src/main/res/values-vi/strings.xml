@@ -762,6 +762,7 @@
     <string name="installed_certificate_title">Chứng chỉ đã cài</string>
     <string name="expected_certificate_title">Chứng chỉ mong đợi</string>
     <string name="certificate_match_confirmed">Khớp: ứng dụng đã cài được ký bằng chứng chỉ này.</string>
+    <string name="certificate_checked_once_installed">Sẽ được so sánh với ứng dụng sau khi cài đặt</string>
     <string name="certificate_mismatch_warning">Không khớp: ứng dụng đã cài được ký bằng chứng chỉ khác.</string>
     <string name="installed_signature_mismatch">Bản đã cài (%1$s, từ %2$s) không được ký bởi nguồn này. Khi đó Android không thể cập nhật trực tiếp: bạn cần gỡ cài đặt trước, rồi cài bản này.</string>
     <string name="installed_signature_mismatch_system">Bản đã cài (%1$s, từ %2$s) không được ký bởi nguồn này. Đây là ứng dụng hệ thống, nên không thể gỡ cài đặt hoặc thay thế bằng phiên bản này.</string>

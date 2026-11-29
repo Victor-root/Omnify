@@ -798,6 +798,7 @@
     <string name="installed_certificate_title">Certificato installato</string>
     <string name="expected_certificate_title">Certificato previsto</string>
     <string name="certificate_match_confirmed">Corrisponde: l\'app installata è stata firmata con questo certificato.</string>
+    <string name="certificate_checked_once_installed">Confrontato con l’app una volta installata</string>
     <string name="certificate_mismatch_warning">Non corrisponde: l\'app installata è stata firmata con un certificato diverso.</string>
     <string name="installed_signature_mismatch">La copia installata (%1$s, da %2$s) non è stata firmata da questa fonte. In questo caso Android non può aggiornarla direttamente: dovrai prima disinstallarla, poi installare questa.</string>
     <string name="installed_signature_mismatch_system">La copia installata (%1$s, da %2$s) non è stata firmata da questa fonte. È un\'app di sistema, quindi non può essere disinstallata né sostituita da questa versione.</string>

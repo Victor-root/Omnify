@@ -809,6 +809,7 @@
     <string name="installed_certificate_title">Установленный сертификат</string>
     <string name="expected_certificate_title">Ожидаемый сертификат</string>
     <string name="certificate_match_confirmed">Совпадает: установленное приложение подписано этим сертификатом.</string>
+    <string name="certificate_checked_once_installed">Будет сверен с приложением после установки</string>
     <string name="certificate_mismatch_warning">Не совпадает: установленное приложение подписано другим сертификатом.</string>
     <string name="installed_signature_mismatch">Установленная копия (%1$s, из %2$s) не была подписана этим источником. В этом случае Android не может обновить её напрямую: сначала нужно удалить её, затем установить эту.</string>
     <string name="installed_signature_mismatch_system">Установленная копия (%1$s, из %2$s) не была подписана этим источником. Это системное приложение, поэтому его нельзя удалить или заменить этой версией.</string>

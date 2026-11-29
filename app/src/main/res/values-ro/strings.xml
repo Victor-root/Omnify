@@ -784,6 +784,7 @@
     <string name="installed_certificate_title">Certificat instalat</string>
     <string name="expected_certificate_title">Certificat așteptat</string>
     <string name="certificate_match_confirmed">Corespunde: aplicația instalată a fost semnată cu acest certificat.</string>
+    <string name="certificate_checked_once_installed">Va fi comparat cu aplicația după instalare</string>
     <string name="certificate_mismatch_warning">Nu corespunde: aplicația instalată a fost semnată cu un certificat diferit.</string>
     <string name="installed_signature_mismatch">Copia instalată (%1$s, de la %2$s) nu a fost semnată de această sursă. În acest caz, Android nu o poate actualiza direct: va trebui să o dezinstalezi mai întâi, apoi să o instalezi pe aceasta.</string>
     <string name="installed_signature_mismatch_system">Copia instalată (%1$s, de la %2$s) nu a fost semnată de această sursă. Este o aplicație de sistem, așa că nu poate fi dezinstalată sau înlocuită de această versiune.</string>

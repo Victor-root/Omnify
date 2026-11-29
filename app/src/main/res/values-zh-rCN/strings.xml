@@ -776,6 +776,7 @@
     <string name="installed_certificate_title">已安装的证书</string>
     <string name="expected_certificate_title">预期证书</string>
     <string name="certificate_match_confirmed">匹配：已安装的应用使用此证书签名。</string>
+    <string name="certificate_checked_once_installed">安装后将与应用比对</string>
     <string name="certificate_mismatch_warning">不匹配：已安装的应用使用了不同的证书签名。</string>
     <string name="installed_signature_mismatch">已安装的副本（%1$s，来自 %2$s）并非由此来源签名。在这种情况下，Android 无法直接更新它：您需要先卸载它，然后再安装此版本。</string>
     <string name="installed_signature_mismatch_system">已安装的副本（%1$s，来自 %2$s）并非由此来源签名。它是系统应用，因此无法被卸载或被此版本替换。</string>

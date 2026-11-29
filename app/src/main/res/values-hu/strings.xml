@@ -775,6 +775,7 @@
     <string name="installed_certificate_title">Telepített tanúsítvány</string>
     <string name="expected_certificate_title">Várt tanúsítvány</string>
     <string name="certificate_match_confirmed">Egyezik: a telepített alkalmazás ezzel a tanúsítvánnyal lett aláírva.</string>
+    <string name="certificate_checked_once_installed">Telepítés után az alkalmazással lesz összevetve</string>
     <string name="certificate_mismatch_warning">Nem egyezik: a telepített alkalmazás más tanúsítvánnyal lett aláírva.</string>
     <string name="installed_signature_mismatch">A telepített példányt (%1$s, forrás: %2$s) nem ez a forrás írta alá. Az Android ilyenkor nem tudja közvetlenül frissíteni: előbb el kell távolítania, majd telepítenie ezt.</string>
     <string name="installed_signature_mismatch_system">A telepített példányt (%1$s, forrás: %2$s) nem ez a forrás írta alá. Mivel rendszeralkalmazás, ez a verzió nem távolíthatja el és nem cserélheti le.</string>

@@ -776,6 +776,7 @@
     <string name="installed_certificate_title">インストール済みの証明書</string>
     <string name="expected_certificate_title">期待される証明書</string>
     <string name="certificate_match_confirmed">一致: インストール済みのアプリはこの証明書で署名されています。</string>
+    <string name="certificate_checked_once_installed">インストール後にアプリと照合されます</string>
     <string name="certificate_mismatch_warning">不一致: インストール済みのアプリは別の証明書で署名されています。</string>
     <string name="installed_signature_mismatch">インストール済みのアプリ (%1$s、提供元: %2$s) はこのソースによって署名されていません。この場合、Androidは直接更新できないため、先にアンインストールしてからこちらをインストールする必要があります。</string>
     <string name="installed_signature_mismatch_system">インストール済みのアプリ (%1$s、提供元: %2$s) はこのソースによって署名されていません。システムアプリのため、アンインストールやこのバージョンへの置き換えはできません。</string>

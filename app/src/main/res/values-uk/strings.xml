@@ -789,6 +789,7 @@
     <string name="installed_certificate_title">Встановлений сертифікат</string>
     <string name="expected_certificate_title">Очікуваний сертифікат</string>
     <string name="certificate_match_confirmed">Збігається: встановлений застосунок підписано цим сертифікатом.</string>
+    <string name="certificate_checked_once_installed">Буде звірено із застосунком після встановлення</string>
     <string name="certificate_mismatch_warning">Не збігається: встановлений застосунок підписано іншим сертифікатом.</string>
     <string name="installed_signature_mismatch">Встановлену копію (%1$s, з %2$s) підписано не цим джерелом. У такому разі Android не може оновити її напряму: спершу потрібно її видалити, а потім встановити цю.</string>
     <string name="installed_signature_mismatch_system">Встановлену копію (%1$s, з %2$s) підписано не цим джерелом. Це системний застосунок, тому його не можна видалити або замінити цією версією.</string>

@@ -759,6 +759,7 @@
     <string name="installed_certificate_title">Asennettu varmenne</string>
     <string name="expected_certificate_title">Odotettu varmenne</string>
     <string name="certificate_match_confirmed">Täsmää: asennettu sovellus on allekirjoitettu tällä varmenteella.</string>
+    <string name="certificate_checked_once_installed">Verrataan sovellukseen, kun se on asennettu</string>
     <string name="certificate_mismatch_warning">Ei täsmää: asennettu sovellus on allekirjoitettu eri varmenteella.</string>
     <string name="installed_signature_mismatch">Asennettua kopiota (%1$s, lähteestä %2$s) ei ole allekirjoittanut tämä lähde. Android ei voi siinä tapauksessa päivittää sitä suoraan: sinun täytyy ensin poistaa se ja asentaa sitten tämä.</string>
     <string name="installed_signature_mismatch_system">Asennettua kopiota (%1$s, lähteestä %2$s) ei ole allekirjoittanut tämä lähde. Se on järjestelmäsovellus, joten sitä ei voi poistaa tai korvata tällä versiolla.</string>

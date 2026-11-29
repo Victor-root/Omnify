@@ -770,6 +770,7 @@
     <string name="installed_certificate_title">Installeret certifikat</string>
     <string name="expected_certificate_title">Forventet certifikat</string>
     <string name="certificate_match_confirmed">Matcher: Den installerede app blev signeret med dette certifikat.</string>
+    <string name="certificate_checked_once_installed">Sammenlignes med appen, når den er installeret</string>
     <string name="certificate_mismatch_warning">Matcher ikke: Den installerede app blev signeret med et andet certifikat.</string>
     <string name="installed_signature_mismatch">Den installerede kopi (%1$s, fra %2$s) er ikke signeret af denne kilde. Android kan i så fald ikke opdatere den direkte: Du skal først afinstallere den og derefter installere denne.</string>
     <string name="installed_signature_mismatch_system">Den installerede kopi (%1$s, fra %2$s) er ikke signeret af denne kilde. Det er en systemapp, så den kan ikke afinstalleres eller erstattes af denne version.</string>

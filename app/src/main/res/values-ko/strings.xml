@@ -741,6 +741,7 @@
     <string name="installed_certificate_title">설치된 인증서</string>
     <string name="expected_certificate_title">예상 인증서</string>
     <string name="certificate_match_confirmed">일치: 설치된 앱은 이 인증서로 서명되었습니다.</string>
+    <string name="certificate_checked_once_installed">설치 후 앱과 비교됩니다</string>
     <string name="certificate_mismatch_warning">불일치: 설치된 앱은 다른 인증서로 서명되었습니다.</string>
     <string name="installed_signature_mismatch">설치된 사본(%1$s, %2$s에서 설치)은 이 출처에서 서명하지 않았습니다. 이 경우 Android에서 바로 업데이트할 수 없으므로 먼저 제거한 후 이 버전을 설치해야 합니다.</string>
     <string name="installed_signature_mismatch_system">설치된 사본(%1$s, %2$s에서 설치)은 이 출처에서 서명하지 않았습니다. 시스템 앱이므로 제거하거나 이 버전으로 교체할 수 없습니다.</string>

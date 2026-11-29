@@ -765,6 +765,7 @@
     <string name="installed_certificate_title">已安裝的憑證</string>
     <string name="expected_certificate_title">預期的憑證</string>
     <string name="certificate_match_confirmed">相符：已安裝的應用程式是以此憑證簽署。</string>
+    <string name="certificate_checked_once_installed">安裝後將與應用程式比對</string>
     <string name="certificate_mismatch_warning">不相符：已安裝的應用程式是以不同的憑證簽署。</string>
     <string name="installed_signature_mismatch">已安裝的版本（%1$s，來自 %2$s）並非由此來源簽署。這種情況下 Android 無法直接更新它：你需要先解除安裝，再安裝這個版本。</string>
     <string name="installed_signature_mismatch_system">已安裝的版本（%1$s，來自 %2$s）並非由此來源簽署。它是系統應用程式，因此無法解除安裝，也無法被此版本取代。</string>

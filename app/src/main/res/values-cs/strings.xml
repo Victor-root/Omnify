@@ -786,6 +786,7 @@
     <string name="installed_certificate_title">Nainstalovaný certifikát</string>
     <string name="expected_certificate_title">Očekávaný certifikát</string>
     <string name="certificate_match_confirmed">Shoduje se: nainstalovaná aplikace byla podepsána tímto certifikátem.</string>
+    <string name="certificate_checked_once_installed">Po instalaci bude porovnán s aplikací</string>
     <string name="certificate_mismatch_warning">Neshoduje se: nainstalovaná aplikace byla podepsána jiným certifikátem.</string>
     <string name="installed_signature_mismatch">Nainstalovaná kopie (%1$s, z %2$s) nebyla podepsána tímto zdrojem. Android ji v takovém případě nemůže přímo aktualizovat: musíte ji nejdřív odinstalovat a pak nainstalovat tuto.</string>
     <string name="installed_signature_mismatch_system">Nainstalovaná kopie (%1$s, z %2$s) nebyla podepsána tímto zdrojem. Je to systémová aplikace, takže ji nelze odinstalovat ani nahradit touto verzí.</string>

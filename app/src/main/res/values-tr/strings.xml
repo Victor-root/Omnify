@@ -787,6 +787,7 @@
     <string name="installed_certificate_title">Kurulu sertifika</string>
     <string name="expected_certificate_title">Beklenen sertifika</string>
     <string name="certificate_match_confirmed">Eşleşiyor: kurulu uygulama bu sertifikayla imzalanmış.</string>
+    <string name="certificate_checked_once_installed">Uygulama yüklendiğinde onunla karşılaştırılır</string>
     <string name="certificate_mismatch_warning">Eşleşmiyor: kurulu uygulama farklı bir sertifikayla imzalanmış.</string>
     <string name="installed_signature_mismatch">Kurulu kopya (%1$s, %2$s\'den) bu kaynak tarafından imzalanmamış. Bu durumda Android onu doğrudan güncelleyemez: önce kaldırmanız, ardından bunu kurmanız gerekir.</string>
     <string name="installed_signature_mismatch_system">Kurulu kopya (%1$s, %2$s\'den) bu kaynak tarafından imzalanmamış. Bu bir sistem uygulaması, bu yüzden bu sürümle kaldırılamaz veya değiştirilemez.</string>

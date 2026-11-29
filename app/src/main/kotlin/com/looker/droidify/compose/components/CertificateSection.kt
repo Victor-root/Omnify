@@ -1,6 +1,7 @@
 package com.looker.droidify.compose.components
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,8 +27,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.looker.droidify.R
 import com.looker.droidify.data.model.Fingerprint
@@ -118,7 +121,22 @@ fun CertificateSection(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
-                    null -> {}
+                    // Not installed yet: what the line will say once it is, in the room the match takes,
+                    // so the section doesn't grow and push the page down the moment the install ends.
+                    null -> if (installedSigner == null && !expectedSigners.isNullOrEmpty()) {
+                        Box {
+                            Text(
+                                text = stringResource(R.string.certificate_match_confirmed),
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier.alpha(0f).clearAndSetSemantics {},
+                            )
+                            Text(
+                                text = stringResource(R.string.certificate_checked_once_installed),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.outline,
+                            )
+                        }
+                    }
                 }
             }
             CountBadge(entries.size)

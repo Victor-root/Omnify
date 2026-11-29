@@ -514,6 +514,7 @@
     <string name="installed_certificate_title">Certificat instal·lat</string>
     <string name="expected_certificate_title">Certificat esperat</string>
     <string name="certificate_match_confirmed">Coincideix: l\'aplicació instal·lada es va signar amb aquest certificat.</string>
+    <string name="certificate_checked_once_installed">Es compararà amb l’aplicació un cop instal·lada</string>
     <string name="certificate_mismatch_warning">No coincideix: l\'aplicació instal·lada es va signar amb un certificat diferent.</string>
     <string name="installed_signature_mismatch">La còpia instal·lada (%1$s, des de %2$s) no l\'ha signat aquesta font. En aquest cas Android no la pot actualitzar directament: primer cal desinstal·lar-la i després instal·lar aquesta.</string>
     <string name="installed_signature_mismatch_system">La còpia instal·lada (%1$s, des de %2$s) no l\'ha signat aquesta font. És una aplicació del sistema, així que aquesta versió no la pot desinstal·lar ni substituir.</string>

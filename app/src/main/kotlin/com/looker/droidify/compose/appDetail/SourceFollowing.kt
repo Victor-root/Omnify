@@ -299,11 +299,13 @@ internal fun SourcePicker(
         val segmentWidth = (maxWidth - VersionsCardHeaderPadding * 2 - SourceTrackPadding * 2) / SOURCES_PER_PAGE
         // Every source takes the height of the tallest, a name on two lines included: no page stands
         // taller than another, so the card doesn't jump while swiping, and a name on one line sits centred.
-        val segmentHeight = remember(tabs, updating, segmentWidth, nameStyle, versionStyle, density) {
+        // Each measured with the star beside it, whichever source has it: the star coming to a source as
+        // its app is installed, or moving to another one followed, can put its name on two lines, which
+        // grew the card and pushed the page down.
+        val segmentHeight = remember(tabs, segmentWidth, nameStyle, versionStyle, density) {
             with(density) {
                 val tallest = tabs.maxOfOrNull { tab ->
-                    val star = if (tab.source == updating) SourceStarRoom else 0.dp
-                    val room = (segmentWidth - SourceSegmentPadding * 2 - star).roundToPx().coerceAtLeast(0)
+                    val room = (segmentWidth - SourceSegmentPadding * 2 - SourceStarRoom).roundToPx().coerceAtLeast(0)
                     val name = textMeasurer.measure(
                         text = tab.name,
                         style = nameStyle,

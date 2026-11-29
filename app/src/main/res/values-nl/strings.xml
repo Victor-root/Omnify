@@ -787,6 +787,7 @@
     <string name="installed_certificate_title">Geïnstalleerd certificaat</string>
     <string name="expected_certificate_title">Verwacht certificaat</string>
     <string name="certificate_match_confirmed">Komt overeen: de geïnstalleerde app is ondertekend met dit certificaat.</string>
+    <string name="certificate_checked_once_installed">Wordt na installatie met de app vergeleken</string>
     <string name="certificate_mismatch_warning">Komt niet overeen: de geïnstalleerde app is ondertekend met een ander certificaat.</string>
     <string name="installed_signature_mismatch">De geïnstalleerde versie (%1$s, van %2$s) is niet door deze bron ondertekend. Android kan de app in dat geval niet rechtstreeks bijwerken: je moet deze eerst verwijderen en daarna deze installeren.</string>
     <string name="installed_signature_mismatch_system">De geïnstalleerde versie (%1$s, van %2$s) is niet door deze bron ondertekend. Dit is een systeemapp, dus kan deze niet worden verwijderd of vervangen door deze versie.</string>

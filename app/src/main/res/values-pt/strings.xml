@@ -787,6 +787,7 @@
     <string name="installed_certificate_title">Certificado instalado</string>
     <string name="expected_certificate_title">Certificado esperado</string>
     <string name="certificate_match_confirmed">Corresponde: a app instalada foi assinada com este certificado.</string>
+    <string name="certificate_checked_once_installed">Comparado com a aplicação depois de instalada</string>
     <string name="certificate_mismatch_warning">Não corresponde: a app instalada foi assinada com um certificado diferente.</string>
     <string name="installed_signature_mismatch">A cópia instalada (%1$s, de %2$s) não foi assinada por esta fonte. Nesse caso o Android não a consegue atualizar diretamente: terá de a desinstalar primeiro e depois instalar esta.</string>
     <string name="installed_signature_mismatch_system">A cópia instalada (%1$s, de %2$s) não foi assinada por esta fonte. É uma app de sistema, por isso não pode ser desinstalada nem substituída por esta versão.</string>

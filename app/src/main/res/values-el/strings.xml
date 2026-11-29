@@ -772,6 +772,7 @@
     <string name="installed_certificate_title">Εγκατεστημένο πιστοποιητικό</string>
     <string name="expected_certificate_title">Αναμενόμενο πιστοποιητικό</string>
     <string name="certificate_match_confirmed">Ταιριάζει: η εγκατεστημένη εφαρμογή υπογράφηκε με αυτό το πιστοποιητικό.</string>
+    <string name="certificate_checked_once_installed">Θα συγκριθεί με την εφαρμογή μόλις εγκατασταθεί</string>
     <string name="certificate_mismatch_warning">Δεν ταιριάζει: η εγκατεστημένη εφαρμογή υπογράφηκε με διαφορετικό πιστοποιητικό.</string>
     <string name="installed_signature_mismatch">Το εγκατεστημένο αντίγραφο (%1$s, από %2$s) δεν υπογράφηκε από αυτή την πηγή. Σε αυτή την περίπτωση το Android δεν μπορεί να το ενημερώσει απευθείας: θα πρέπει να το απεγκαταστήσετε πρώτα και μετά να εγκαταστήσετε αυτό.</string>
     <string name="installed_signature_mismatch_system">Το εγκατεστημένο αντίγραφο (%1$s, από %2$s) δεν υπογράφηκε από αυτή την πηγή. Είναι εφαρμογή συστήματος, οπότε δεν μπορεί να απεγκατασταθεί ή να αντικατασταθεί από αυτή την έκδοση.</string>
