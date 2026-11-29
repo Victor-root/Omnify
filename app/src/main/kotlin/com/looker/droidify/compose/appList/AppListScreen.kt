@@ -1251,6 +1251,11 @@ fun AppListScreen(
                 // says. It counted and updated only the catalogue half before, which showed up as a
                 // "(3)" sitting above four apps.
                 if (tab == AppTab.UPDATES && (tabApps.isNotEmpty() || searchedExternalUpdates.isNotEmpty())) {
+                    // Read here, not in the item, so the button fading out with the last update keeps the
+                    // state it had then: read inside, it took up the batch's end while still showing the
+                    // count from before it, a "Update all (1)" for a moment on a list already up to date.
+                    val updating = isUpdatingAll
+                    val batch = batchUpdate
                     item(span = { GridItemSpan(maxLineSpan) }, key = "update-all") {
                         // Fades out with the last update rather than vanishing ahead of its tile, and comes in
                         // with the first one once the state standing in for an empty list has faded out.
@@ -1263,8 +1268,8 @@ fun AppListScreen(
                         ) {
                             UpdateAllButton(
                                 count = tabApps.size + searchedExternalUpdates.size,
-                                isUpdating = isUpdatingAll,
-                                batch = batchUpdate,
+                                isUpdating = updating,
+                                batch = batch,
                                 onClick = { viewModel.updateAll(searchedExternalUpdates.map { it.key }) },
                                 onCancel = viewModel::cancelUpdateAll,
                             )

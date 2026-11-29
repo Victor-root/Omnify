@@ -33,6 +33,7 @@ import com.looker.droidify.external.ExternalInstaller
 import com.looker.droidify.installer.InstallManager
 import com.looker.droidify.installer.UNATTENDED_INSTALL_TIMEOUT_MS
 import com.looker.droidify.installer.model.InstallItem
+import com.looker.droidify.installer.model.InstallState
 import com.looker.droidify.installer.model.isInProgress
 import com.looker.droidify.network.ApkFileDownloader
 import com.looker.droidify.network.NetworkResponse
@@ -135,6 +136,7 @@ class UpdateAllWorker @AssistedInject constructor(
             // In a finally so a cancelled batch (the user leaving, the system stopping the work)
             // doesn't leave a download frozen on screen at whatever percentage it had reached.
             batchProgress.clear()
+            if (BuildConfig.DIAGNOSTICS) DiagnosticLog.log("Update all: batch over")
         }
         Result.success()
     }
@@ -224,6 +226,9 @@ class UpdateAllWorker @AssistedInject constructor(
             stillWanted = { pendingUpdates.externalApps().any { it.key == app.key } },
         )
         batchProgress.finishDownload(app.key)
+        // Over by now unless it waited too long on a confirmation (see ExternalInstaller.installLatest).
+        val installed = app.packageName?.let { installManager.state.value[PackageName(it)] } == InstallState.Installed
+        if (outcome == ExternalInstallOutcome.STARTED && installed) batchProgress.installedTag(app.key, app.latestTag)
         if (outcome == ExternalInstallOutcome.UP_TO_DATE) logSkippedAsUpToDate()
         if (outcome != ExternalInstallOutcome.STARTED) Log.i(TAG, "Skipped ${app.key}: $outcome")
     }
@@ -274,8 +279,12 @@ class UpdateAllWorker @AssistedInject constructor(
             // "Update all" button showing it, would otherwise end while its last installs still run.
             // Bounded as an external source's install is (see ExternalInstaller.installLatest), for one
             // waiting on a confirmation nobody answers.
-            withTimeoutOrNull(UNATTENDED_INSTALL_TIMEOUT_MS) {
+            val ended = withTimeoutOrNull(UNATTENDED_INSTALL_TIMEOUT_MS) {
                 installManager.installAndAwait(InstallItem(PackageName(packageName), cacheFileName))
+            }
+            if (ended == InstallState.Installed) batchProgress.installed(packageName, pkg.manifest.versionCode)
+            if (BuildConfig.DIAGNOSTICS) {
+                DiagnosticLog.log("Update all: install of $packageName ${ended ?: "not over in time, moving on"}")
             }
         }
     }

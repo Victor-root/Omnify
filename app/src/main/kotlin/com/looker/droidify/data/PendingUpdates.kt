@@ -26,11 +26,15 @@ import javax.inject.Singleton
 private const val TAG = "PendingUpdates"
 
 /** Everything with an update waiting at one moment: the catalogue half as package names (the rows to
- *  show are read for them where they are shown), the external half as the sources themselves. */
+ *  show are read for them where they are shown) with the version each has installed, the external half
+ *  as the sources themselves. */
 data class PendingUpdateSet(
-    val cataloguePackages: Set<String>,
+    /** Each package with an update waiting, with the version code installed when that was worked out. */
+    val catalogue: Map<String, Long>,
     val external: List<ExternalApp>,
 ) {
+    val cataloguePackages: Set<String> get() = catalogue.keys
+
     /** How many apps are waiting, whatever a screen's own search or filter happens to show of them. */
     val count: Int get() = cataloguePackages.size + external.size
 }
@@ -79,7 +83,7 @@ class PendingUpdates @Inject constructor(
         followedSources.stored,
     ) { _, _, _, _, _ -> }
         .mapLatest {
-            PendingUpdateSet(cataloguePackages(), externalApps()).also { pending ->
+            PendingUpdateSet(catalogueUpdates(), externalApps()).also { pending ->
                 if (BuildConfig.TRACES) {
                     Log.d(TAG, "pending: ${pending.cataloguePackages} + ${pending.external.map { it.key }}")
                 }
@@ -104,7 +108,10 @@ class PendingUpdates @Inject constructor(
     }
 
     /** The package names [catalogueApps] lists: the catalogue half of everything waiting. */
-    suspend fun cataloguePackages(): Set<String> {
+    suspend fun cataloguePackages(): Set<String> = catalogueUpdates().keys
+
+    /** [cataloguePackages], each with the version code installed. */
+    private suspend fun catalogueUpdates(): Map<String, Long> {
         val hidden = settingsRepository.get { hiddenApps }.first()
         val followed = followedSources.current()
         val installedApps = installedRepository.getAllStream().first()
@@ -129,7 +136,7 @@ class PendingUpdates @Inject constructor(
                         suggested = suggested[installed.packageName],
                     )
             }
-            .mapTo(mutableSetOf()) { it.packageName }
+            .associate { it.packageName to it.versionCode }
     }
 
     /**

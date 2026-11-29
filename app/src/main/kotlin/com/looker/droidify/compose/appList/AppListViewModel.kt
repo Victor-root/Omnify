@@ -112,7 +112,20 @@ data class UpdatesState(
     val catalogue: List<AppMinimal>,
     val external: List<ExternalApp>,
     val count: Int,
-)
+    /** The installed version code each listed catalogue app was found behind with. */
+    val installedVersionCodes: Map<String, Long> = emptyMap(),
+) {
+    /**
+     * Whether this was worked out before Android installed some of what a batch [installed]: a list
+     * still offering an app at a version below the one now installed, or a source at a tag other than
+     * the one now installed. It catches up a moment after the batch ends, once the installs have gone
+     * through the installed apps, the updates waiting and the rows to show.
+     */
+    fun isBehind(installed: BatchUpdateProgress.Installed): Boolean =
+        installedVersionCodes.any { (packageName, versionCode) ->
+            installed.versionCodes[packageName]?.let { versionCode < it } == true
+        } || external.any { app -> app.key in installed.tags && app.installedTag != installed.tags[app.key] }
+}
 
 /**
  * One entry of [RECOMMENDED_BY_VICTOR]. [externalKey] is tried first: an app tracked as an external
@@ -535,6 +548,7 @@ class AppListViewModel @Inject constructor(
                 catalogue = rows,
                 external = pending.external,
                 count = pending.count,
+                installedVersionCodes = pending.catalogue,
             )
         }
         .distinctUntilChanged()
@@ -708,8 +722,18 @@ class AppListViewModel @Inject constructor(
         _backgroundActivityMissing.value = false
     }
 
-    /** True while a batch "update all" is downloading its apps — locks the button and shows progress. */
-    val isUpdatingAll: StateFlow<Boolean> = UpdateAllWorker.isUpdating(context).asHomeState(false)
+    /**
+     * True while a batch "update all" runs, which locks the button and shows its progress, and still
+     * for the moment the Updates tab takes to catch up with its last installs: until then the list still
+     * offers the app last installed, and the button, back to "Update all (1)", offered it again.
+     */
+    val isUpdatingAll: StateFlow<Boolean> = combine(
+        UpdateAllWorker.isUpdating(context),
+        updates,
+        batchProgress.installed,
+    ) { running, updates, installed -> running || updates?.isBehind(installed) == true }
+        .distinctUntilChanged()
+        .asHomeState(false)
 
     /** The packages a running "update all" batch is updating right now (empty when idle), so the
      *  Updates tab shows a live spinner on those apps and moves on in real time. */

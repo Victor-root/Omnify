@@ -66,6 +66,21 @@ class BatchUpdateProgress @Inject constructor() {
         val overallPercent: Int get() = (overallFraction * 100).toInt()
     }
 
+    /**
+     * What the last batch installed: each catalogue package's version code and each external source's
+     * tag, keyed as [State.items] is. Kept once the batch is over, until the next one starts, so the
+     * Updates tab can tell a list not yet worked out again since (see UpdatesState.isBehind).
+     */
+    data class Installed(
+        val versionCodes: Map<String, Long> = emptyMap(),
+        val tags: Map<String, String?> = emptyMap(),
+    )
+
+    private val _installed = MutableStateFlow(Installed())
+
+    /** See [Installed]. */
+    val installed: StateFlow<Installed> = _installed.asStateFlow()
+
     private val _state = MutableStateFlow<State?>(null)
 
     /** The packages being updated right now and how far along they are, or null when no batch runs. */
@@ -75,7 +90,18 @@ class BatchUpdateProgress @Inject constructor() {
 
     fun start(count: Int) {
         synchronized(meters) { meters.clear() }
+        _installed.value = Installed()
         _state.value = State(count)
+    }
+
+    /** Android installed [versionCode] of the catalogue package [key]. */
+    fun installed(key: String, versionCode: Long) {
+        _installed.update { it.copy(versionCodes = it.versionCodes + (key to versionCode)) }
+    }
+
+    /** Android installed the release tagged [tag] of the external source [key]. */
+    fun installedTag(key: String, tag: String?) {
+        _installed.update { it.copy(tags = it.tags + (key to tag)) }
     }
 
     fun startPackage(key: String) {
