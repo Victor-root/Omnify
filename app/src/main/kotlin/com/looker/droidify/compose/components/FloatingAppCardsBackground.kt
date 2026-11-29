@@ -15,7 +15,6 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -85,7 +84,10 @@ fun FloatingAppCardsBackground(
             .fillMaxSize()
             // The glows are larger than the screen on purpose, and drawing is not clipped by default:
             // without this they spill over whatever sits beside the backdrop (the TV's side rail).
-            .clipToBounds()
+            // Drawn into a texture of its own and kept there: between two drift steps, and through every
+            // frame of a scroll or a screen transition, the GPU lays that texture down once instead of
+            // drawing every gradient, wave and grain again. The base is opaque, so the result is the same.
+            .graphicsLayer(clip = true, compositingStrategy = CompositingStrategy.Offscreen)
             .drawWithCache {
                 val backdrop = Backdrop(style, tones, size, density)
                 onDrawBehind {

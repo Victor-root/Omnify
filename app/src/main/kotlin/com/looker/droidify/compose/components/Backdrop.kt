@@ -1,11 +1,15 @@
 package com.looker.droidify.compose.components
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Matrix
+import android.graphics.Shader
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PointMode
@@ -20,9 +24,12 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import com.looker.droidify.datastore.model.BackgroundStyle
 import kotlin.math.PI
+import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.pow
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -131,6 +138,13 @@ internal class Backdrop(
     private val dunesGlow by fixed {
         glowAt(w * 0.3f, 0f, w * 1.2f, tones.tone(-10f, tones.pick(0.35f, 0.82f), tones.pick(0.55f, 0.6f)))
     }
+    private val duneWaves by fixed { duneWavesFor(w, h, density) }
+    private val duneColors by fixed {
+        List(DuneCount) { k ->
+            tones.tone(-16f + 8 * k, tones.pick(0.12f + 0.035f * k, 0.92f - 0.04f * k), tones.pick(0.6f, 0.55f))
+        }
+    }
+    private val duneTints by fixed { duneColors.map { ColorFilter.tint(it) } }
     private val bokehGlow by fixed {
         glowAt(w * 0.5f, h * 0.3f, w * 1.1f, tones.tone(0f, tones.pick(0.3f, 0.85f), tones.pick(0.5f, 0.55f)))
     }
@@ -247,25 +261,9 @@ internal class Backdrop(
 
     private fun DrawScope.dunes(phase: Float) {
         drawGlow(dunesGlow)
-        val step = 8 * density
-        repeat(5) { k ->
+        duneWaves.forEachIndexed { k, wave ->
             val direction = if (k % 2 == 0) 1 else -1
-            path.rewind()
-            var x = 0f
-            while (true) {
-                val y = h * (0.5f + 0.1f * k) +
-                    0.04f * h * sin(2 * PI.toFloat() * 0.8f * x / w + 1.3f * k + phase * direction)
-                if (x == 0f) path.moveTo(x, y) else path.lineTo(x, y)
-                if (x >= w) break
-                x = (x + step).coerceAtMost(w)
-            }
-            path.lineTo(w, h)
-            path.lineTo(0f, h)
-            path.close()
-            drawPath(
-                path,
-                tones.tone(-16f + 8 * k, tones.pick(0.12f + 0.035f * k, 0.92f - 0.04f * k), tones.pick(0.6f, 0.55f)),
-            )
+            with(wave) { draw(phase * direction, duneColors[k], duneTints[k]) }
         }
     }
 
@@ -379,6 +377,65 @@ internal class Backdrop(
 
 /** Built on first use only, by the style that draws it; drawing stays on the main thread. */
 private fun <T> fixed(initializer: () -> T): Lazy<T> = lazy(LazyThreadSafetyMode.NONE, initializer)
+
+private const val DuneCount = 5
+
+/**
+ * One of the dunes: the screen below a sine wave, whose drift only ever slides the wave sideways. So the
+ * wave's crest is drawn once, as a band of coverage one wavelength wide, and every frame lays that band
+ * down shifted and repeated, with a plain rectangle under it: rasterising the whole shape again on every
+ * drift step meant a large software-drawn mask uploaded to the GPU per dune and per frame, the bulk of
+ * what a backdrop cost on a slow phone. The band starts and ends on whole pixel rows, so the rectangle
+ * meets it without a seam.
+ */
+private class DuneWave(width: Float, private val height: Float, k: Int, step: Float) {
+    private val wavelength = (width / 0.8f).roundToInt()
+    private val baseline = height * (0.5f + 0.1f * k)
+    private val amplitude = 0.04f * height
+    private val top = floor(baseline - amplitude - 1f)
+    private val bottom = ceil(baseline + amplitude + 1f)
+    private val bandSize = Size(width, bottom - top)
+    private val below = Offset(0f, bottom)
+    private val belowSize = Size(width, height - bottom)
+    private val shift = Matrix()
+    private val shader: BitmapShader
+    private val brush: ShaderBrush
+
+    init {
+        val band = Bitmap.createBitmap(wavelength, (bottom - top).toInt(), Bitmap.Config.ALPHA_8)
+        val crest = android.graphics.Path()
+        var x = 0f
+        while (true) {
+            val y = baseline - top + amplitude * sin(2 * PI.toFloat() * x / wavelength + 1.3f * k)
+            if (x == 0f) crest.moveTo(x, y) else crest.lineTo(x, y)
+            if (x >= wavelength) break
+            x = (x + step).coerceAtMost(wavelength.toFloat())
+        }
+        crest.lineTo(wavelength.toFloat(), bottom - top)
+        crest.lineTo(0f, bottom - top)
+        crest.close()
+        android.graphics.Canvas(band).drawPath(crest, android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG))
+        shader = BitmapShader(band, Shader.TileMode.REPEAT, Shader.TileMode.CLAMP)
+        brush = ShaderBrush(shader)
+    }
+
+    /** Draws this dune in [color] ([tint] being that colour as a filter), its wave moved on by [phase] radians. */
+    fun DrawScope.draw(phase: Float, color: Color, tint: ColorFilter) {
+        shift.setTranslate(-phase / (2 * PI.toFloat()) * wavelength, top)
+        shader.setLocalMatrix(shift)
+        drawRect(brush, Offset(0f, top), bandSize, colorFilter = tint)
+        drawRect(color, below, belowSize)
+    }
+}
+
+/** The dunes for one screen size, shared by every screen's backdrop: each builds its bands once. */
+private var lastDuneWaves: Pair<Triple<Float, Float, Float>, List<DuneWave>>? = null
+
+private fun duneWavesFor(width: Float, height: Float, density: Float): List<DuneWave> {
+    val key = Triple(width, height, density)
+    lastDuneWaves?.let { (cachedKey, waves) -> if (cachedKey == key) return waves }
+    return List(DuneCount) { k -> DuneWave(width, height, k, 8 * density) }.also { lastDuneWaves = key to it }
+}
 
 /** A glow's gradient with where it is drawn. */
 private class Glow(val center: Offset, val radius: Float, val brush: Brush)
