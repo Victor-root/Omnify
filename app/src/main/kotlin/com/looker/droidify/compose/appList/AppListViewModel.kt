@@ -7,7 +7,6 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.work.ExistingPeriodicWorkPolicy
 import com.looker.droidify.BuildConfig
 import com.looker.droidify.R
 import com.looker.droidify.compose.deviceApp.DeviceApp
@@ -1255,17 +1254,7 @@ class AppListViewModel @Inject constructor(
     /** Stops the sync running now (the header's sync bar, tapped twice). A scheduled run stopped this
      *  way goes back on the schedule. */
     fun cancelSync() {
-        viewModelScope.launch {
-            if (SyncWorker.cancelRunning(context)) {
-                val settings = settingsRepository.getInitial()
-                SyncWorker.schedulePeriodicSync(
-                    context = context,
-                    repeatInterval = settings.syncInterval,
-                    autoSync = settings.autoSync,
-                    existing = ExistingPeriodicWorkPolicy.KEEP,
-                )
-            }
-        }
+        viewModelScope.launch { SyncWorker.cancelRunning(context, settingsRepository) }
     }
 
     fun sync() {

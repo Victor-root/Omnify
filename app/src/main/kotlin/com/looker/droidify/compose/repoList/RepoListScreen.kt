@@ -104,6 +104,7 @@ import com.looker.droidify.compose.components.AccentTabs
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
 import com.looker.droidify.compose.components.HeaderBadge
+import com.looker.droidify.compose.components.HeaderTitleOrSync
 import com.looker.droidify.compose.components.LazySectionCardScope
 import com.looker.droidify.compose.components.accentDialogBackground
 import com.looker.droidify.compose.components.forFloatingBackground
@@ -149,6 +150,7 @@ fun RepoListScreen(
 ) {
     val repos by viewModel.stream.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
+    val syncFraction by viewModel.syncFraction.collectAsStateWithLifecycle()
     val syncingRepoIds by viewModel.syncingRepoIds.collectAsStateWithLifecycle()
     val homeTabsStyle by viewModel.homeTabsStyle.collectAsStateWithLifecycle()
 
@@ -160,6 +162,7 @@ fun RepoListScreen(
     val externalAccounts by externalViewModel.accounts.collectAsStateWithLifecycle()
     val scanningAccounts by externalViewModel.scanningAccounts.collectAsStateWithLifecycle()
     val externalInstalledKeys by externalViewModel.installedKeys.collectAsStateWithLifecycle()
+    val isRefreshingExternal by externalViewModel.isRefreshing.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         externalViewModel.refreshInstalled()
         externalViewModel.reconcileInstalledLabels()
@@ -293,10 +296,21 @@ fun RepoListScreen(
                     colors = accentTopAppBarColors(),
                     expandedHeight = AccentBarHeight,
                     title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        // As on the home: the page's name hands its place to the sync bar while a sync runs.
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                             RepositoriesBadge()
                             Spacer(Modifier.width(12.dp))
-                            Text(text = stringResource(R.string.repositories))
+                            HeaderTitleOrSync(
+                                syncing = isSyncing || isRefreshingExternal,
+                                syncFraction = syncFraction,
+                                onCancel = {
+                                    viewModel.cancelSync()
+                                    externalViewModel.cancelRefresh()
+                                },
+                                modifier = Modifier.weight(1f),
+                            ) { clip ->
+                                Text(text = stringResource(R.string.repositories), modifier = clip)
+                            }
                         }
                     },
                     navigationIcon = { BackButton(onBackClick) },
@@ -335,24 +349,6 @@ fun RepoListScreen(
                     .focusRequester(contentFocusRequester)
                     .focusGroup(),
             ) {
-                // A thin wavy progress line + label, right at the top of the scrolling content (not pinned
-                // under the header): it scrolls away with the rest of the list instead of permanently
-                // occupying a reserved slot under the top bar, so the whole header stays about a sync as
-                // briefly as the sync itself does.
-                if (isSyncing) {
-                    item(key = "sync-banner", contentType = "sync-banner") {
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                            Text(
-                                text = stringResource(R.string.syncing),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(bottom = 4.dp),
-                            )
-                            // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
-                            LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().graphicsLayer())
-                        }
-                    }
-                }
                 when (selectedTab) {
                     RepoTab.EXTERNAL -> repoTab(
                         tab = RepoTab.EXTERNAL,

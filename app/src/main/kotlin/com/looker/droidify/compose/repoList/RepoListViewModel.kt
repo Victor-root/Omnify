@@ -9,6 +9,7 @@ import com.looker.droidify.data.model.Repo
 import com.looker.droidify.datastore.SettingsRepository
 import com.looker.droidify.datastore.get
 import com.looker.droidify.datastore.model.HomeTabsStyle
+import com.looker.droidify.sync.SyncProgress
 import com.looker.droidify.utility.common.extension.asStateFlow
 import com.looker.droidify.work.SyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -32,6 +33,7 @@ class RepoListViewModel @Inject constructor(
     private val repository: RepoRepository,
     private val appRepository: AppRepository,
     private val settingsRepository: SettingsRepository,
+    syncProgress: SyncProgress,
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -71,8 +73,16 @@ class RepoListViewModel @Inject constructor(
         }
     }.flowOn(Dispatchers.Default).asStateFlow(emptyList())
 
-    /** True while a sync runs — e.g. right after enabling a repo here. Drives the progress bar. */
+    /** True while a sync runs, e.g. right after enabling a repo here. Drives the header's sync bar. */
     val isSyncing: StateFlow<Boolean> = SyncWorker.isSyncing(context).asStateFlow(false)
+
+    /** How far a synchronisation has come, repositories and external sources together (SyncProgress). */
+    val syncFraction: StateFlow<Float?> = syncProgress.fraction
+
+    /** Stops the sync running now (the header's sync bar, tapped twice). */
+    fun cancelSync() {
+        viewModelScope.launch { SyncWorker.cancelRunning(context, settingsRepository) }
+    }
 
     /** Repo ids whose own sync is currently enqueued/running — set optimistically the moment their
      *  toggle is tapped, cleared once [SyncWorker.isSyncingRepo] reports that repo's sync is done. Lets

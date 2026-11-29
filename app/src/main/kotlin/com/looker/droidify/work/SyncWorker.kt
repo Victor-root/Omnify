@@ -374,17 +374,25 @@ class SyncWorker @AssistedInject constructor(
         }
 
         /**
-         * Stops the sync running now, whichever started it: the user's, a catch-up or the scheduled one.
-         * Returns whether the scheduled one was among them: stopping a periodic work takes it off the
-         * schedule too, so the caller puts it back.
+         * Stops the sync running now, whichever started it: the user's, a catch-up or the scheduled one
+         * (a header's sync bar, tapped twice). Stopping a periodic work takes it off the schedule too, so
+         * the scheduled one, when among them, goes back on the schedule [settingsRepository] sets.
          */
-        suspend fun cancelRunning(context: Context): Boolean {
+        suspend fun cancelRunning(context: Context, settingsRepository: SettingsRepository) {
             val workManager = WorkManager.getInstance(context)
             val running = workManager.getWorkInfosByTagFlow(TAG).first()
                 .filter { it.state == WorkInfo.State.RUNNING }
             running.forEach { workManager.cancelWorkById(it.id) }
             DiagnosticLog.log("sync stopped by the user: ${running.size} running")
-            return running.any { it.periodicityInfo != null }
+            if (running.any { it.periodicityInfo != null }) {
+                val settings = settingsRepository.getInitial()
+                schedulePeriodicSync(
+                    context = context,
+                    repeatInterval = settings.syncInterval,
+                    autoSync = settings.autoSync,
+                    existing = ExistingPeriodicWorkPolicy.KEEP,
+                )
+            }
         }
 
         fun cancelAll(context: Context) {
