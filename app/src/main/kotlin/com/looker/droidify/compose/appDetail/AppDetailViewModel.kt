@@ -1069,7 +1069,7 @@ class AppDetailViewModel @Inject constructor(
             // makes the button do what it says. It stops the whole run, not just this app: see
             // UpdateAllWorker.cancel.
             batchProgress.state.value?.items?.containsKey(packageName) == true ->
-                UpdateAllWorker.cancel(context)
+                UpdateAllWorker.cancel(context, batchProgress)
 
             else -> installManager.cancel(PackageName(packageName))
         }

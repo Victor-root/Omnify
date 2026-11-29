@@ -27,6 +27,7 @@ import com.looker.droidify.data.takesUpdates
 import com.looker.droidify.data.model.AppMinimal
 import com.looker.droidify.data.model.CatalogCategory
 import com.looker.droidify.data.model.MadeForTv
+import com.looker.droidify.data.model.PackageName
 import com.looker.droidify.data.model.Repo
 import com.looker.droidify.data.model.excludingHidden
 import com.looker.droidify.datastore.model.HomeTabsStyle
@@ -182,7 +183,7 @@ class AppListViewModel @Inject constructor(
     installedIdentityRepository: InstalledIdentityRepository,
     externalAppRepository: ExternalAppRepository,
     private val settingsRepository: SettingsRepository,
-    batchProgress: BatchUpdateProgress,
+    private val batchProgress: BatchUpdateProgress,
     syncProgress: SyncProgress,
     private val installManager: InstallManager,
     private val networkMonitor: NetworkMonitor,
@@ -725,13 +726,17 @@ class AppListViewModel @Inject constructor(
     /**
      * True while a batch "update all" runs, which locks the button and shows its progress, and still
      * for the moment the Updates tab takes to catch up with its last installs: until then the list still
-     * offers the app last installed, and the button, back to "Update all (1)", offered it again.
+     * offers the app last installed, and the button, back to "Update all (1)", offered it again. And
+     * while Omnify installs itself, which the batch hands over last and doesn't wait for.
      */
     val isUpdatingAll: StateFlow<Boolean> = combine(
         UpdateAllWorker.isUpdating(context),
         updates,
         batchProgress.installed,
-    ) { running, updates, installed -> running || updates?.isBehind(installed) == true }
+        installManager.state.map { states -> states[PackageName(context.packageName)]?.isInProgress == true },
+    ) { running, updates, installed, updatingItself ->
+        running || updates?.isBehind(installed) == true || updatingItself
+    }
         .distinctUntilChanged()
         .asHomeState(false)
 
@@ -768,6 +773,9 @@ class AppListViewModel @Inject constructor(
     fun updateAll(externalKeys: List<String>) {
         if (isUpdatingAll.value) return
         val packages = updatableApps.value.map { it.packageName.name }
+        // The last batch's figures stay until a new one starts (see BatchUpdateProgress.state): gone
+        // now, or the button showed them for the moment before this one does.
+        batchProgress.reset()
         UpdateAllWorker.updateAll(context, packages, externalKeys)
     }
 
@@ -781,7 +789,7 @@ class AppListViewModel @Inject constructor(
      * is exactly what this offers a way out of.
      */
     fun cancelUpdateAll() {
-        UpdateAllWorker.cancel(context)
+        UpdateAllWorker.cancel(context, batchProgress)
         installManager.cancelAll()
     }
 

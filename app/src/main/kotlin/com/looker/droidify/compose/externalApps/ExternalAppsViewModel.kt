@@ -1471,7 +1471,7 @@ class ExternalAppsViewModel @Inject constructor(
             // is no local job to cancel, and cancelling the install queue does nothing for a download
             // that hasn't reached it. Stopping the batch is what makes the button do what it says. It
             // stops the whole run, not just this source: see UpdateAllWorker.cancel.
-            batchProgress.state.value?.items?.containsKey(app.key) == true -> UpdateAllWorker.cancel(context)
+            batchProgress.state.value?.items?.containsKey(app.key) == true -> UpdateAllWorker.cancel(context, batchProgress)
             else -> (app.packageName ?: externalInstaller.pendingInstalls.value[app.key])
                 ?.let { installManager.cancel(PackageName(it)) }
         }

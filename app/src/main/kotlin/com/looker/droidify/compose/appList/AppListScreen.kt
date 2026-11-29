@@ -2089,12 +2089,14 @@ private fun UpdateAllButton(
         Spacer(Modifier.width(8.dp))
         Text(
             text = when {
-                // "Updating 2/7 · 34 % · Cancel": which app of how many, how far the whole batch has
-                // come, and that tapping stops it. Built from labels already translated for these
-                // states plus plain numbers, so no new string has to be written for every locale.
+                // "Updating 2/7 · 34 % · Cancel": how many apps are done of how many, how far the whole
+                // batch has come, and that tapping stops it. Done rather than the one it is on: several
+                // download at once, and "1/3 · 89 %" read as going nowhere. Built from labels already
+                // translated for these states plus plain numbers, so no new string has to be written for
+                // every locale.
                 isUpdating && batch != null ->
                     "${stringResource(R.string.updating_all)}  " +
-                        "${batch.position}/${batch.count}  ·  ${batch.overallPercent} %  ·  " +
+                        "${batch.finished}/${batch.count}  ·  ${batch.overallPercent} %  ·  " +
                         stringResource(R.string.cancel)
 
                 isUpdating ->

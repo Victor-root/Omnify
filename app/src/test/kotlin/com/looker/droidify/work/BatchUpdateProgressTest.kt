@@ -4,6 +4,7 @@ import com.looker.droidify.compose.appDetail.DownloadStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class BatchUpdateProgressTest {
 
@@ -19,7 +20,7 @@ class BatchUpdateProgressTest {
             ),
         )
 
-        assertEquals(1.75f / 4, state.overallFraction)
+        assertEquals((1f + 0.9f * 0.75f) / 4, state.overallFraction, 1e-6f)
         assertEquals(2, state.position)
     }
 
@@ -50,5 +51,43 @@ class BatchUpdateProgressTest {
         progress.setTargetVersion("unknown", 1)
 
         assertNull(progress.state.value?.items?.get("unknown"))
+    }
+
+    @Test
+    fun `the batch never goes back as its last package downloads, installs and finishes`() {
+        val progress = BatchUpdateProgress()
+        progress.start(3)
+        progress.startPackage("a")
+        progress.startPackage("b")
+        progress.finishPackage("a")
+        progress.finishPackage("b")
+        progress.startPackage("c")
+        val fractions = mutableListOf(progress.state.value!!.overallFraction)
+        progress.reportDownload("c", read = 100, total = 100)
+        fractions += progress.state.value!!.overallFraction
+        progress.finishDownload("c")
+        fractions += progress.state.value!!.overallFraction
+        progress.finishPackage("c")
+        fractions += progress.state.value!!.overallFraction
+
+        assertEquals(fractions.sorted(), fractions)
+        assertEquals(1f, fractions.last())
+    }
+
+    @Test
+    fun `an ended batch keeps how far it came, with nothing in flight, until the next one`() {
+        val progress = BatchUpdateProgress()
+        progress.start(2)
+        progress.startPackage("a")
+        progress.finishPackage("a")
+        progress.startPackage("b")
+        progress.end()
+
+        val state = progress.state.value!!
+        assertEquals(1, state.finished)
+        assertTrue(state.items.isEmpty())
+
+        progress.reset()
+        assertNull(progress.state.value)
     }
 }

@@ -125,7 +125,7 @@ class UpdateAllWorker @AssistedInject constructor(
         // Omnify itself last, once every other app is installed: updating it ends this process, and the
         // batch with it, so the apps after it in the list were left as they were.
         val (own, others) = steps.partition { it.isOmnify }
-        batchProgress.start(total)
+        batch = batchProgress.start(total)
         try {
             carryOut(others)
             if (own.isNotEmpty()) {
@@ -135,11 +135,17 @@ class UpdateAllWorker @AssistedInject constructor(
         } finally {
             // In a finally so a cancelled batch (the user leaving, the system stopping the work)
             // doesn't leave a download frozen on screen at whatever percentage it had reached.
-            batchProgress.clear()
+            batchProgress.end()
             if (BuildConfig.DIAGNOSTICS) DiagnosticLog.log("Update all: batch over")
         }
         Result.success()
     }
+
+    /** This run's batch, as [BatchUpdateProgress.start] named it. */
+    private var batch = 0
+
+    /** Whether the batch may still install: not once it was cancelled, even before the work stops. */
+    private fun stillGoing(): Boolean = !batchProgress.isStopped(batch)
 
     /** One package of the batch: [key] names it on screen, [isOmnify] when it is this app itself. */
     private class Step(val key: String, val isOmnify: Boolean, val update: suspend () -> Unit)
@@ -222,8 +228,9 @@ class UpdateAllWorker @AssistedInject constructor(
         val outcome = externalInstaller.installLatest(
             app = app,
             onDownload = { read, total -> batchProgress.reportDownload(app.key, read.value, total?.value) },
-            // Asked again once downloaded: the app may have been updated by hand during the download.
-            stillWanted = { pendingUpdates.externalApps().any { it.key == app.key } },
+            // Asked again once downloaded: the batch may have been cancelled, or the app updated by hand,
+            // during the download.
+            stillWanted = { stillGoing() && pendingUpdates.externalApps().any { it.key == app.key } },
         )
         batchProgress.finishDownload(app.key)
         // Over by now unless it waited too long on a confirmation (see ExternalInstaller.installLatest).
@@ -268,12 +275,21 @@ class UpdateAllWorker @AssistedInject constructor(
             return
         }
 
+        // Cancelled during the download: nothing more of the batch is installed.
+        if (!stillGoing()) return
+
         if (installedWithDifferentSignature(packageName, pkg)) {
             // Android can't update across signers in place. Rather than skip (leaving the user to do
             // it by hand), do the same uninstall-then-reinstall the app page offers: the system asks
             // to confirm the uninstall, then the new version installs automatically.
             Log.i(TAG, "Reinstalling $packageName across a signature change")
             installManager.reinstall(PackageName(packageName), cacheFileName)
+        } else if (packageName == applicationContext.packageName) {
+            // Omnify itself, last of the batch: handed over and left to it. Its install ends this process,
+            // the batch with it if it were still waiting, and WorkManager then ran the whole batch again
+            // once Omnify was opened, the button back on it for nothing. The Updates tab stays on the batch
+            // while this install runs (see AppListViewModel.isUpdatingAll).
+            installManager.install(InstallItem(PackageName(packageName), cacheFileName))
         } else {
             // Done once Android has installed it, not as soon as it is handed over: the batch, and the
             // "Update all" button showing it, would otherwise end while its last installs still run.
@@ -388,23 +404,29 @@ class UpdateAllWorker @AssistedInject constructor(
 
         /**
          * Stops a running batch. Cancelling the work cancels the coroutine it runs in, so the
-         * download in flight is abandoned and [doWork]'s finally clears the on-screen progress.
+         * download in flight is abandoned and [doWork]'s finally clears the on-screen progress. [progress]
+         * is told first, as the work only stops a moment later and must not install anything meanwhile.
          *
          * The whole batch, not one app: the run is a single piece of work, so there is no per-app
          * handle to pull. Cancel on an app's page therefore means "stop
          * updating", not "skip this one", which is the plain reading of the button given that the
          * page shows the batch's download as its own.
          */
-        fun cancel(context: Context) {
+        fun cancel(context: Context, progress: BatchUpdateProgress) {
+            progress.stop()
             WorkManager.getInstance(context).cancelUniqueWork(TAG)
             Log.i(TAG, "Update-all cancelled")
         }
 
-        /** Emits `true` while a batch update is downloading, so the button can show progress and lock. */
+        /** Emits `true` from the moment a batch update is asked for until it is over, so the button can
+         *  show progress and lock: queued as well as running, or the button went back to "Update all"
+         *  for the moment between the tap and the batch starting. */
         fun isUpdating(context: Context): Flow<Boolean> =
             WorkManager.getInstance(context)
                 .getWorkInfosByTagFlow(TAG)
-                .map { infos -> infos.any { it.state == WorkInfo.State.RUNNING } }
+                .map { infos ->
+                    infos.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
+                }
 
         /** The packages the running batch is updating right now (empty when idle), so the Updates tab
          *  can show a live spinner on those apps' tiles. */

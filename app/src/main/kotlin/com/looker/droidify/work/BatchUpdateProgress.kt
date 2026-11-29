@@ -35,8 +35,18 @@ class BatchUpdateProgress @Inject constructor() {
      * @param versionCode versionCode of the release being fetched, known only once the batch has
      *   resolved which one this device can take, so an app's version list can mark the row actually
      *   being downloaded rather than only showing progress at the top of the page.
+     * @param downloaded its download is over, its install next.
      */
-    data class Item(val download: DownloadStatus? = null, val versionCode: Long? = null)
+    data class Item(
+        val download: DownloadStatus? = null,
+        val versionCode: Long? = null,
+        val downloaded: Boolean = false,
+    ) {
+        /** How far this package has come, 0f..1f of its share of the batch: its download makes up
+         *  [DOWNLOAD_SHARE] of it, and the install the rest, which only counts once it is over. */
+        val progress: Float
+            get() = if (downloaded) DOWNLOAD_SHARE else (download?.fraction ?: 0f) * DOWNLOAD_SHARE
+    }
 
     /**
      * @param count packages in the whole batch.
@@ -53,13 +63,15 @@ class BatchUpdateProgress @Inject constructor() {
 
         /**
          * How far the whole batch has come, 0f..1f: the packages already finished, plus how far the
-         * ones in flight have downloaded. Counting the downloads in makes the bar move continuously
-         * instead of standing still through a large APK and then jumping a whole step.
+         * ones in flight have come. Counting the downloads in makes the bar move continuously instead
+         * of standing still through a large APK and then jumping a whole step; counting a finished
+         * download until its install is over keeps it from going back, as it did to the share of the
+         * packages finished while the last one installed.
          */
         val overallFraction: Float
             get() {
                 if (count <= 0) return 0f
-                val inFlight = items.values.sumOf { (it.download?.fraction ?: 0f).toDouble() }.toFloat()
+                val inFlight = items.values.sumOf { it.progress.toDouble() }.toFloat()
                 return ((finished + inFlight) / count).coerceIn(0f, 1f)
             }
 
@@ -83,16 +95,39 @@ class BatchUpdateProgress @Inject constructor() {
 
     private val _state = MutableStateFlow<State?>(null)
 
-    /** The packages being updated right now and how far along they are, or null when no batch runs. */
+    /**
+     * The packages being updated right now and how far along they are: null until a batch starts, and
+     * once it is over, how far it came with nothing left in flight, for the "update all" button to keep
+     * showing for the moment it stays on the batch after it (see AppListViewModel.isUpdatingAll).
+     */
     val state: StateFlow<State?> = _state.asStateFlow()
 
     private val meters = mutableMapOf<String, DownloadMeter>()
 
-    fun start(count: Int) {
+    /** The batches started so far, and the last one of them stopped: a batch is named by its turn. */
+    private var started = 0
+
+    @Volatile
+    private var stoppedThrough = 0
+
+    /** A new batch of [count] packages, named by the number returned (see [isStopped]). */
+    fun start(count: Int): Int {
         synchronized(meters) { meters.clear() }
         _installed.value = Installed()
         _state.value = State(count)
+        return synchronized(this) { ++started }
     }
+
+    /**
+     * Stops every batch started so far, at once: WorkManager only stops the work a moment after it is
+     * asked to, and an APK that finished downloading meanwhile went on to install, after "Cancel".
+     */
+    fun stop() {
+        stoppedThrough = synchronized(this) { started }
+    }
+
+    /** Whether [batch] was stopped, so nothing more of it may be installed. */
+    fun isStopped(batch: Int): Boolean = batch <= stoppedThrough
 
     /** Android installed [versionCode] of the catalogue package [key]. */
     fun installed(key: String, versionCode: Long) {
@@ -123,7 +158,7 @@ class BatchUpdateProgress @Inject constructor() {
 
     /** [key]'s download is done and its install is next: keep it on screen, drop the byte counts. */
     fun finishDownload(key: String) {
-        updateItem(key) { it.copy(download = null) }
+        updateItem(key) { it.copy(download = null, downloaded = true) }
     }
 
     fun finishPackage(key: String) {
@@ -131,8 +166,16 @@ class BatchUpdateProgress @Inject constructor() {
         _state.update { current -> current?.copy(finished = current.finished + 1, items = current.items - key) }
     }
 
-    fun clear() {
+    /** The batch is over: nothing is in flight any more, whatever was left of it. */
+    fun end() {
         synchronized(meters) { meters.clear() }
+        _state.update { it?.copy(items = emptyMap()) }
+    }
+
+    /** Forgets the last batch, for a new one about to start. */
+    fun reset() {
+        synchronized(meters) { meters.clear() }
+        _installed.value = Installed()
         _state.value = null
     }
 
@@ -143,3 +186,6 @@ class BatchUpdateProgress @Inject constructor() {
         }
     }
 }
+
+/** The share of a package of the batch its download makes up, the install being the rest. */
+private const val DOWNLOAD_SHARE = 0.9f
