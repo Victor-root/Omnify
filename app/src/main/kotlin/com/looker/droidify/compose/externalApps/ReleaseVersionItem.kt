@@ -54,6 +54,7 @@ import com.looker.droidify.compose.components.CompactInstallProgressRow
 import com.looker.droidify.compose.components.premiumCardBorder
 import com.looker.droidify.compose.components.tvFocusFill
 import com.looker.droidify.compose.components.tvFocusOutline
+import com.looker.droidify.compose.components.unfoldingHeight
 import com.looker.droidify.compose.components.versionRowColor
 import com.looker.droidify.external.ApkVariant
 import com.looker.droidify.external.Release
@@ -201,6 +202,10 @@ fun ReleaseVersionItem(
                 // The version itself is what a tap installs; the files below it are chosen on their own.
                 Row(
                     modifier = Modifier
+                        // Grows and shrinks smoothly as the release turns into a download and back, and gains
+                        // or loses its "installed" chip: at the bottom of the page, a release shrinking at
+                        // once dropped the whole page.
+                        .unfoldingHeight(unfolded = true)
                         .clickable(onClick = onClick, role = Role.Button)
                         .padding(horizontal = 16.dp, vertical = 18.dp),
                 ) {

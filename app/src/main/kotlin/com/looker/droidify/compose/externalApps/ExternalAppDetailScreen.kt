@@ -107,6 +107,8 @@ import com.looker.droidify.compose.appDetail.isGoogleServicesProviderPackage
 import com.looker.droidify.compose.components.CertificateSection
 import com.looker.droidify.compose.components.DescriptionTranslation
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
+import com.looker.droidify.compose.components.ScrollAnchor
+import com.looker.droidify.compose.components.keepsScrollPlace
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.aroundScroll
 import com.looker.droidify.compose.components.forFloatingBackground
@@ -121,6 +123,8 @@ import com.looker.droidify.compose.components.LinkRow
 import com.looker.droidify.compose.components.LoadingBar
 import com.looker.droidify.compose.components.LoadingSpinner
 import com.looker.droidify.compose.components.CapabilityBadges
+import com.looker.droidify.compose.components.rememberScrollAnchor
+import com.looker.droidify.compose.components.scrollAnchoring
 import com.looker.droidify.compose.components.ScrollToTopFab
 import com.looker.droidify.compose.components.unfoldingHeight
 import com.looker.droidify.compose.components.rememberBelowTheFoldStage
@@ -680,6 +684,10 @@ fun ExternalAppDetailScreen(
         // own "see all versions" anchor, parallel to versionsAnchorY above.
         val leftPaneScrollState = rememberScrollState()
         var leftPaneVersionsAnchorY by remember { mutableStateOf(0) }
+        // The hero card's actions change height as an install goes (buttons, a download bar, then
+        // "Open"), which moved the whole page while its version list was on screen.
+        val scrollAnchor = rememberScrollAnchor(scrollState)
+        val leftPaneScrollAnchor = rememberScrollAnchor(leftPaneScrollState)
 
         // The hero card content is identical in both layouts below (nothing moved out of it) — kept as
         // one lambda so the single-column and split-view branches can never drift apart on it.
@@ -796,6 +804,7 @@ fun ExternalAppDetailScreen(
                         // No WebView in this pane, so no crash risk here — but the right pane next to
                         // it has its overscroll disabled (see below), and one pane stretching while
                         // its neighbour doesn't reads as a glitch, so both go without.
+                        .scrollAnchoring(leftPaneScrollAnchor)
                         .verticalScroll(leftPaneScrollState, overscrollEffect = null)
                         .padding(bottom = contentPadding.calculateBottomPadding()),
                 ) {
@@ -809,7 +818,7 @@ fun ExternalAppDetailScreen(
                             onClick = onFixGithubToken,
                         )
                     }
-                    headerCard()
+                    Box(Modifier.keepsScrollPlace(leftPaneScrollAnchor)) { headerCard() }
                     ExternalLinksSection(
                         websiteLink = websiteLink,
                         issueTrackerLink = issueTrackerLink,
@@ -855,6 +864,7 @@ fun ExternalAppDetailScreen(
                 ) {
                     ExternalAppDetailBody(
                         app = app,
+                        scrollAnchor = null,
                         isInstalled = isInstalled,
                         readmeHtml = readmeHtml,
                         readmeOfRepository = readme?.ofRepository == true,
@@ -940,6 +950,7 @@ fun ExternalAppDetailScreen(
                         // AOSP source (never fixed there, Android 12 through current) and the exact
                         // same crash react-native-webview hit at scale (their issue #2364 / PR #2874).
                         // Losing the stretch visual on this one screen is the documented tradeoff.
+                        .scrollAnchoring(scrollAnchor)
                         .verticalScroll(scrollState, overscrollEffect = null)
                         // So the last version card isn't glued to the bottom of the screen.
                         .padding(bottom = contentPadding.calculateBottomPadding() + 24.dp),
@@ -955,7 +966,7 @@ fun ExternalAppDetailScreen(
                         )
                     }
                     Column(
-                        modifier = if (isTelevision) {
+                        modifier = Modifier.keepsScrollPlace(scrollAnchor) then if (isTelevision) {
                             Modifier.focusGroup().onFocusChanged {
                                 if (it.hasFocus != heroCardHasFocus) {
                                     tvFocusDebugLog {
@@ -974,6 +985,7 @@ fun ExternalAppDetailScreen(
                     }
                     ExternalAppDetailBody(
                         app = app,
+                        scrollAnchor = scrollAnchor,
                         isInstalled = isInstalled,
                         readmeHtml = readmeHtml,
                         readmeOfRepository = readme?.ofRepository == true,
@@ -1052,6 +1064,9 @@ internal fun rememberInstalledSigner(packageName: String?): String? {
 @Composable
 private fun ExternalAppDetailBody(
     app: ExternalApp,
+    // The page's, for the README, which fills the screen below the hero card and so changes height with
+    // it; null in the split view's right pane, where it is never collapsed.
+    scrollAnchor: ScrollAnchor?,
     isInstalled: Boolean,
     readmeHtml: String?,
     // The README shown presents the repository this app is one of several in, not the app itself.
@@ -1145,6 +1160,7 @@ private fun ExternalAppDetailBody(
             modifier = Modifier
                 .fillMaxWidth()
                 .onGloballyPositioned { readmeTopY = it.positionInParent().y.toInt() }
+                .keepsScrollPlace(scrollAnchor)
                 // Unfolds on "Show more" rather than jumping to its full height.
                 .unfoldingHeight(readmeExpanded && showSidebarSections)
                 .heightIn(max = if (readmeExpanded || !readmeCanCollapse) fullReadmeHeight else collapsedReadmeHeight)

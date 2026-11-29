@@ -28,6 +28,7 @@ import com.looker.droidify.compose.appDetail.DownloadStatus
 import com.looker.droidify.compose.components.CompactInstallProgressRow
 import com.looker.droidify.compose.components.premiumCardBorder
 import com.looker.droidify.compose.components.tvFocusOutline
+import com.looker.droidify.compose.components.unfoldingHeight
 import com.looker.droidify.compose.components.versionRowColor
 import com.looker.droidify.data.model.Package
 import com.looker.droidify.data.model.Repo
@@ -95,7 +96,9 @@ fun PackageItem(
                     role = Role.Button,
                 ),
         ) {
-            Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 18.dp)) {
+            // Grows and shrinks smoothly as the row turns into a download and back, and gains or loses its
+            // "installed" chip: at the bottom of the page, a row shrinking at once dropped the whole page.
+            Row(modifier = Modifier.unfoldingHeight(unfolded = true).padding(horizontal = 16.dp, vertical = 18.dp)) {
             Column(Modifier.weight(1F)) {
                 Text(
                     text = stringResource(R.string.version_FORMAT, item.manifest.versionName).uppercase(),

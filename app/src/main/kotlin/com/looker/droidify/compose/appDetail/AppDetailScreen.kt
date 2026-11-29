@@ -4,7 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -116,6 +120,7 @@ import com.looker.droidify.compose.appDetail.components.PackageItem
 import com.looker.droidify.compose.appList.AppMinimalIcon
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.CertificateSection
+import com.looker.droidify.compose.components.keepsScrollPlace
 import com.looker.droidify.compose.components.MutedButton
 import com.looker.droidify.compose.components.CountBadge
 import com.looker.droidify.compose.components.DescriptionTranslation
@@ -123,6 +128,9 @@ import com.looker.droidify.compose.components.ActionStage
 import com.looker.droidify.compose.components.ActionStages
 import com.looker.droidify.compose.components.DownloadProgressRow
 import com.looker.droidify.compose.components.ExpandableText
+import com.looker.droidify.compose.components.rememberScrollAnchor
+import com.looker.droidify.compose.components.scrollAnchoring
+import com.looker.droidify.compose.components.ScrollAnchor
 import com.looker.droidify.compose.components.SectionHeading
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
@@ -930,6 +938,10 @@ private fun AppDetail(
     // "see all versions" anchor, parallel to versionsAnchorY above.
     val leftPaneScrollState = rememberScrollState()
     var leftPaneVersionsAnchorY by remember { mutableStateOf(0) }
+    // The hero card's actions change height as an install goes (buttons, a download bar, then "Open"),
+    // which moved the whole page while its version list was on screen.
+    val scrollAnchor = rememberScrollAnchor(scrollState)
+    val leftPaneScrollAnchor = rememberScrollAnchor(leftPaneScrollState)
     // The visible height of whichever column the description sits in, so the description can collapse
     // to fill exactly the space left below it down to the bottom of the screen (see AppDetailBody).
     var viewportPx by remember { mutableStateOf(0) }
@@ -1018,10 +1030,11 @@ private fun AppDetail(
                 modifier = Modifier
                     .weight(0.4f)
                     .fillMaxHeight()
+                    .scrollAnchoring(leftPaneScrollAnchor)
                     .verticalScroll(leftPaneScrollState)
                     .padding(top = 16.dp, bottom = contentPadding.calculateBottomPadding()),
             ) {
-                headerCard()
+                Box(Modifier.keepsScrollPlace(leftPaneScrollAnchor)) { headerCard() }
                 if (app.hasLinks()) {
                     Spacer(modifier = Modifier.height(8.dp))
                     LinksSection(app = app, onChangelogClick = onChangelogClick)
@@ -1073,6 +1086,7 @@ private fun AppDetail(
             ) {
                 AppDetailBody(
                     app = app,
+                    scrollAnchor = null,
                     installablePackage = installablePackage,
                     packages = packages,
                     customButtons = customButtons,
@@ -1142,6 +1156,7 @@ private fun AppDetail(
                 modifier = Modifier
                     .fillMaxSize()
                     .onSizeChanged { viewportPx = it.height }
+                    .scrollAnchoring(scrollAnchor)
                     .verticalScroll(scrollState)
                     // A focus group so D-pad navigation stays scoped to the content (the action button itself is
                     // the explicit focus target, see primaryActionFocusRequester).
@@ -1152,7 +1167,7 @@ private fun AppDetail(
                     .padding(top = 16.dp, bottom = 24.dp),
             ) {
                 Column(
-                    modifier = if (isTelevision) {
+                    modifier = Modifier.keepsScrollPlace(scrollAnchor) then if (isTelevision) {
                         Modifier.focusGroup().onFocusChanged {
                             if (it.hasFocus != heroCardHasFocus) {
                                 tvFocusDebugLog {
@@ -1170,6 +1185,7 @@ private fun AppDetail(
                 }
                 AppDetailBody(
                     app = app,
+                    scrollAnchor = scrollAnchor,
                     installablePackage = installablePackage,
                     packages = packages,
                     customButtons = customButtons,
@@ -1214,6 +1230,9 @@ private fun AppDetail(
 @Composable
 private fun AppDetailBody(
     app: App,
+    // The page's, for the description, which fills the screen below the hero card and so changes
+    // height with it; null in the split view's right pane, where it is never collapsed.
+    scrollAnchor: ScrollAnchor?,
     installablePackage: Package?,
     packages: List<Pair<Package, Repo>>,
     customButtons: List<CustomButton>,
@@ -1292,6 +1311,7 @@ private fun AppDetailBody(
             modifier = Modifier
                 .padding(horizontal = 16.dp)
                 .onGloballyPositioned { descriptionTopY = it.positionInParent().y.toInt() }
+                .keepsScrollPlace(scrollAnchor)
                 .tvReadable(debugLabel = "description"),
         )
     }
@@ -1935,10 +1955,16 @@ private fun RepositoryVersions(
     var versionsExpanded by remember(repoId) { mutableStateOf(false) }
     val visibleCount = if (versionsExpanded) MAX_VERSIONS_SHOWN else VERSIONS_COLLAPSED_COUNT
     // A pre-release choice changing which versions are listed, and which one is suggested, fades the new
-    // list in rather than swapping it in one frame.
-    Crossfade(
+    // list in rather than swapping it in one frame. Only then: a version becoming the installed one
+    // updates its row in place, where fading in a whole new list dropped the page by the height the old
+    // one's chip took once it was gone.
+    AnimatedContent(
         targetState = shownPackages to suggestedVersion,
-        animationSpec = tween(durationMillis = VERSION_LIST_SWAP_MS),
+        transitionSpec = {
+            fadeIn(tween(durationMillis = VERSION_LIST_SWAP_MS)) togetherWith
+                fadeOut(tween(durationMillis = VERSION_LIST_SWAP_MS)) using SizeTransform(clip = false)
+        },
+        contentKey = { (rows, suggested) -> rows.map { (pkg, _) -> pkg.manifest.versionCode } to suggested },
         label = "versionsSwap",
     ) { (rows, suggested) ->
         Column {
