@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -81,12 +84,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -316,10 +320,17 @@ fun RepoListScreen(
         },
     ) { contentPadding ->
         FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
+        val direction = LocalLayoutDirection.current
         key(selectedTab) {
             LazyColumn(
                 state = listStates[selectedTab.ordinal],
-                contentPadding = contentPadding,
+                contentPadding = PaddingValues(
+                    start = contentPadding.calculateStartPadding(direction),
+                    top = contentPadding.calculateTopPadding(),
+                    end = contentPadding.calculateEndPadding(direction),
+                    // The card's end kept clear of the navigation bar, as its top is of the header.
+                    bottom = contentPadding.calculateBottomPadding() + 16.dp,
+                ),
                 modifier = Modifier
                     .focusRequester(contentFocusRequester)
                     .focusGroup(),
@@ -739,33 +750,29 @@ internal fun OmnifyLogoIcon(modifier: Modifier = Modifier) {
     }
 }
 
-/** The page's tabs, named and drawn as the home's ([label], [icon]), each with the [title] above its list
- *  and what it counts there: its sources or repositories ([count]), and how many are on ([enabledCount]). */
+/** The page's tabs, named and drawn as the home's ([label], [icon]), each counting above its list its
+ *  sources or repositories ([count]) and how many are on ([enabledCount]). */
 private enum class RepoTab(
     @param:StringRes val label: Int,
     @param:DrawableRes val icon: Int,
-    @param:StringRes val title: Int,
     @param:PluralsRes val count: Int,
     @param:PluralsRes val enabledCount: Int,
 ) {
     EXTERNAL(
         label = R.string.tab_external,
         icon = R.drawable.ic_home_tab_external,
-        title = R.string.repo_section_external,
         count = R.plurals.repo_tab_sources_COUNT,
         enabledCount = R.plurals.repo_tab_enabled_sources_COUNT,
     ),
     FDROID(
         label = R.string.fdroid_name,
         icon = R.drawable.ic_fdroid,
-        title = R.string.repo_section_fdroid,
         count = R.plurals.repo_tab_repositories_COUNT,
         enabledCount = R.plurals.repo_tab_enabled_repositories_COUNT,
     ),
     OMNIFY(
         label = R.string.installer_self_name,
         icon = R.drawable.ic_omnify_logo,
-        title = R.string.repo_section_omnify_picks,
         count = R.plurals.repo_tab_sources_COUNT,
         enabledCount = R.plurals.repo_tab_enabled_sources_COUNT,
     ),
@@ -784,8 +791,8 @@ private fun RepositoriesBadge() {
     }
 }
 
-/** [tab]'s list: its title and counts ([total], [enabled] of them on), then its rows ([build]) in a card
- *  like the settings' ([lazySectionCard]). */
+/** [tab]'s list: its counts ([total], [enabled] of them on), then its rows ([build]) in a card like the
+ *  settings' ([lazySectionCard]). */
 private fun LazyListScope.repoTab(
     tab: RepoTab,
     total: Int,
@@ -796,34 +803,20 @@ private fun LazyListScope.repoTab(
     lazySectionCard(build)
 }
 
-/** A tab's title above its list, with how many sources or repositories it holds and how many are on. */
+/** How many sources or repositories a tab holds and how many are on, above its list. */
 @Composable
 private fun RepoTabCaption(tab: RepoTab, total: Int, enabled: Int) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Text(
+        text = pluralStringResource(tab.count, total, total) + " · " +
+            pluralStringResource(tab.enabledCount, enabled, enabled),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
-    ) {
-        Text(
-            text = stringResource(tab.title),
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.primary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .alignByBaseline(),
-        )
-        Text(
-            text = pluralStringResource(tab.count, total, total) + " · " +
-                pluralStringResource(tab.enabledCount, enabled, enabled),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            modifier = Modifier.alignByBaseline(),
-        )
-    }
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
