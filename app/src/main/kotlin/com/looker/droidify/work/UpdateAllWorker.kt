@@ -32,6 +32,7 @@ import com.looker.droidify.external.ExternalInstallOutcome
 import com.looker.droidify.external.ExternalInstaller
 import com.looker.droidify.installer.InstallManager
 import com.looker.droidify.installer.model.InstallItem
+import com.looker.droidify.installer.model.isInProgress
 import com.looker.droidify.network.ApkFileDownloader
 import com.looker.droidify.network.NetworkResponse
 import com.looker.droidify.utility.common.cache.Cache
@@ -67,7 +68,8 @@ import java.util.concurrent.TimeUnit
  *
  * Up to [MAX_PARALLEL] packages are worked on at once, taken in the order asked for: a slow server
  * holds up only its own download, the next package starting as soon as any one is through, and
- * whichever download finishes first is installed first.
+ * whichever download finishes first is installed first. Omnify itself waits for every other install to be
+ * done, as its own ends the batch.
  *
  * What to update is decided by the caller (the Updates tab already computes exactly what it lists);
  * this worker just carries it out. For a catalogue package it resolves the best release this device
@@ -114,30 +116,18 @@ class UpdateAllWorker @AssistedInject constructor(
         // The source's own key for an external source, never the package id it installs under: the
         // tiles this marks are keyed that way, and a catalogue tile must not light up for a source that
         // happens to install the same package.
-        val steps = packages.map { name -> name to suspend { updateCatalogueApp(name) } } +
-            external.map { app -> app.key to suspend { updateExternalApp(app) } }
+        val ownPackage = applicationContext.packageName
+        val steps = packages.map { name -> Step(name, name == ownPackage) { updateCatalogueApp(name) } } +
+            external.map { app -> Step(app.key, app.packageName == ownPackage) { updateExternalApp(app) } }
+        // Omnify itself last, once every other app is installed: updating it ends this process, and the
+        // batch with it, so the apps after it in the list were left as they were.
+        val (own, others) = steps.partition { it.isOmnify }
         batchProgress.start(total)
         try {
-            val slots = Semaphore(MAX_PARALLEL)
-            coroutineScope {
-                steps.forEach { (key, update) ->
-                    launch {
-                        slots.withPermit {
-                            batchProgress.startPackage(key)
-                            logStep("started", key)
-                            publishStep()
-                            try {
-                                update()
-                            } catch (e: Exception) {
-                                e.exceptCancellation()
-                                Log.w(TAG, "Update failed for $key", e)
-                            }
-                            batchProgress.finishPackage(key)
-                            logStep("done with", key)
-                            publishStep()
-                        }
-                    }
-                }
+            carryOut(others)
+            if (own.isNotEmpty()) {
+                installManager.state.first { states -> states.values.none { it.isInProgress } }
+                carryOut(own)
             }
         } finally {
             // In a finally so a cancelled batch (the user leaving, the system stopping the work)
@@ -145,6 +135,34 @@ class UpdateAllWorker @AssistedInject constructor(
             batchProgress.clear()
         }
         Result.success()
+    }
+
+    /** One package of the batch: [key] names it on screen, [isOmnify] when it is this app itself. */
+    private class Step(val key: String, val isOmnify: Boolean, val update: suspend () -> Unit)
+
+    /** Carries out [steps], up to [MAX_PARALLEL] at once in the order given, a failure stopping only its own. */
+    private suspend fun carryOut(steps: List<Step>) {
+        val slots = Semaphore(MAX_PARALLEL)
+        coroutineScope {
+            steps.forEach { step ->
+                launch {
+                    slots.withPermit {
+                        batchProgress.startPackage(step.key)
+                        logStep("started", step.key)
+                        publishStep()
+                        try {
+                            step.update()
+                        } catch (e: Exception) {
+                            e.exceptCancellation()
+                            Log.w(TAG, "Update failed for ${step.key}", e)
+                        }
+                        batchProgress.finishPackage(step.key)
+                        logStep("done with", step.key)
+                        publishStep()
+                    }
+                }
+            }
+        }
     }
 
     /**
