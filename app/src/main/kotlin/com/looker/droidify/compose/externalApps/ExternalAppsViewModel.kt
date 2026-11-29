@@ -68,6 +68,7 @@ import com.looker.droidify.installer.model.InstallState
 import com.looker.droidify.datastore.SettingsRepository
 import com.looker.droidify.datastore.get
 import com.looker.droidify.datastore.installSourceChoice
+import com.looker.droidify.datastore.model.HomeTabsStyle
 import com.looker.droidify.datastore.model.TranslationEngine
 import com.looker.droidify.network.ApkFileDownloader
 import com.looker.droidify.network.Downloader
@@ -139,6 +140,10 @@ class ExternalAppsViewModel @Inject constructor(
      *  catalogue's own hidden apps use ([SettingsRepository.toggleHidden]/`hiddenApps`), keyed by
      *  [ExternalApp.key] for the same reason [favourites] is. */
     val hidden: StateFlow<Set<String>> = settingsRepository.get { hiddenApps }.asStateFlow(emptySet())
+
+    /** How the home tabs show which is which (see [HomeTabsStyle]), an account's page's tabs looking the same. */
+    val homeTabsStyle: StateFlow<HomeTabsStyle> =
+        settingsRepository.get { homeTabsStyle }.asStateFlow(HomeTabsStyle.ICONS_AND_TEXT)
 
     /** Enabled external apps whose latest release is recent (last [RECENT_WINDOW_DAYS] days), newest
      *  first — so they can join the catalogue's "recently updated" discovery row (same on phone and TV).

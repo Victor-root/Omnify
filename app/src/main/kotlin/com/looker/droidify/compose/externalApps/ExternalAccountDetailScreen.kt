@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
-import com.looker.droidify.compose.components.AccentTabs
+import com.looker.droidify.compose.repoDetail.InfoAndAppsTabs
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
 import com.looker.droidify.compose.components.forFloatingBackground
@@ -83,6 +83,7 @@ fun ExternalAccountDetailScreen(
     val accounts by viewModel.accounts.collectAsStateWithLifecycle()
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val hiddenApps by viewModel.hidden.collectAsStateWithLifecycle()
+    val homeTabsStyle by viewModel.homeTabsStyle.collectAsStateWithLifecycle()
     val installedKeys by viewModel.installedKeys.collectAsStateWithLifecycle()
 
     // Keep release tags / install state current on entry, exactly like the app detail screen.
@@ -125,10 +126,11 @@ fun ExternalAccountDetailScreen(
                     navigationIcon = { BackButton(onBackClick) },
                 )
                 if (account != null) {
-                    AccountDetailTabRow(
-                        selectedTab = selectedTab,
+                    InfoAndAppsTabs(
+                        selectedIndex = selectedTab.ordinal,
                         appCount = accountApps.size,
-                        onSelectTab = { selectedTab = it },
+                        style = homeTabsStyle,
+                        onSelect = { selectedTab = AccountDetailTab.entries[it] },
                     )
                 }
             }
@@ -183,22 +185,6 @@ fun ExternalAccountDetailScreen(
 }
 
 private enum class AccountDetailTab { INFO, APPS }
-
-@Composable
-private fun AccountDetailTabRow(
-    selectedTab: AccountDetailTab,
-    appCount: Int,
-    onSelectTab: (AccountDetailTab) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val apps = stringResource(R.string.repo_tab_apps)
-    AccentTabs(
-        labels = listOf(stringResource(R.string.repo_tab_info), if (appCount > 0) "$apps ($appCount)" else apps),
-        selectedIndex = selectedTab.ordinal,
-        onSelect = { onSelectTab(AccountDetailTab.entries[it]) },
-        modifier = modifier,
-    )
-}
 
 @Composable
 private fun AccountInfoTab(

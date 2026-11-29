@@ -14,6 +14,7 @@ import com.looker.droidify.data.model.AppMinimal
 import com.looker.droidify.data.model.excludingHidden
 import com.looker.droidify.datastore.SettingsRepository
 import com.looker.droidify.datastore.get
+import com.looker.droidify.datastore.model.HomeTabsStyle
 import com.looker.droidify.datastore.model.SortOrder
 import com.looker.droidify.utility.common.extension.asStateFlow
 import com.looker.droidify.work.InstallAllWorker
@@ -74,6 +75,10 @@ class RepoDetailViewModel @Inject constructor(
         .map { it.keys }
         .flowOn(Dispatchers.Default)
         .asStateFlow(emptySet())
+
+    /** How the home tabs show which is which (see [HomeTabsStyle]), this page's own tabs looking the same. */
+    val homeTabsStyle: StateFlow<HomeTabsStyle> =
+        settingsRepository.get { homeTabsStyle }.asStateFlow(HomeTabsStyle.ICONS_AND_TEXT)
 
     /** True while any sync is running, so the Apps tab can show a spinner (rather than an empty or
      *  misleading state) while this repo's catalogue is still loading. */

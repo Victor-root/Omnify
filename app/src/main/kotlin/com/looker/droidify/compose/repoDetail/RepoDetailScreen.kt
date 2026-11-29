@@ -74,6 +74,7 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.appList.CatalogAppTile
 import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.AccentTabs
+import com.looker.droidify.datastore.model.HomeTabsStyle
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.errorButtonColors
 import com.looker.droidify.compose.components.FingerprintCard
@@ -116,6 +117,7 @@ fun RepoDetailScreen(
     viewModel: RepoDetailViewModel = hiltViewModel(),
 ) {
     val repo by viewModel.repo.collectAsState()
+    val homeTabsStyle by viewModel.homeTabsStyle.collectAsState()
     val apps by viewModel.apps.collectAsState()
     val installedPackages by viewModel.installedPackages.collectAsState()
     val notInstalledCount by viewModel.notInstalledCount.collectAsState()
@@ -204,10 +206,11 @@ fun RepoDetailScreen(
                     },
                 )
                 if (repo != null) {
-                    RepoDetailTabRow(
-                        selectedTab = selectedTab,
+                    InfoAndAppsTabs(
+                        selectedIndex = selectedTab.ordinal,
                         appCount = apps.size,
-                        onSelectTab = { selectedTab = it },
+                        style = homeTabsStyle,
+                        onSelect = { selectedTab = RepoDetailTab.entries[it] },
                         modifier = if (isTelevision) {
                             Modifier
                                 .focusRequester(tabsFocusRequester)
@@ -301,19 +304,24 @@ fun RepoDetailScreen(
 
 private enum class RepoDetailTab { INFO, APPS }
 
+/** The Info and Apps tabs of a repository's page, or an account's, drawn as the home's ([style]), with
+ *  [appCount] beside Apps when there are any. */
 @Composable
-private fun RepoDetailTabRow(
-    selectedTab: RepoDetailTab,
+internal fun InfoAndAppsTabs(
+    selectedIndex: Int,
     appCount: Int,
-    onSelectTab: (RepoDetailTab) -> Unit,
+    style: HomeTabsStyle,
+    onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val apps = stringResource(R.string.repo_tab_apps)
     AccentTabs(
         labels = listOf(stringResource(R.string.repo_tab_info), if (appCount > 0) "$apps ($appCount)" else apps),
-        selectedIndex = selectedTab.ordinal,
-        onSelect = { onSelectTab(RepoDetailTab.entries[it]) },
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
         modifier = modifier,
+        icons = listOf(R.drawable.ic_tv_info, R.drawable.ic_tabler_apps),
+        style = style,
     )
 }
 
