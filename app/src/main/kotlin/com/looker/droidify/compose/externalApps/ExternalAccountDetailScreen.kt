@@ -41,6 +41,9 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.repoDetail.InfoAndAppsTabs
 import com.looker.droidify.compose.repoDetail.SourceInfoTab
 import com.looker.droidify.compose.components.BackButton
+import com.looker.droidify.compose.components.DescriptionTranslation
+import com.looker.droidify.compose.components.TranslateAction
+import com.looker.droidify.compose.components.htmlPlainText
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
 import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.TvOverscan
@@ -76,6 +79,8 @@ fun ExternalAccountDetailScreen(
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val hiddenApps by viewModel.hidden.collectAsStateWithLifecycle()
     val homeTabsStyle by viewModel.homeTabsStyle.collectAsStateWithLifecycle()
+    val translationEnabled by viewModel.translationEnabled.collectAsStateWithLifecycle()
+    val descriptionTranslation by viewModel.accountDescriptionTranslation.collectAsStateWithLifecycle()
     val installedKeys by viewModel.installedKeys.collectAsStateWithLifecycle()
 
     // Keep release tags / install state current on entry, exactly like the app detail screen.
@@ -85,6 +90,8 @@ fun ExternalAccountDetailScreen(
     }
 
     val account = accounts.firstOrNull { it.key == accountKey }
+    val description = account?.description.orEmpty()
+    LaunchedEffect(accountKey, description) { viewModel.openAccountDescription(accountKey, description) }
     val accountApps = remember(apps, accountKey, hiddenApps) {
         apps.filter { it.accountKey == accountKey && it.key !in hiddenApps }
             .sortedBy { it.label.trim().lowercase() }
@@ -116,6 +123,16 @@ fun ExternalAccountDetailScreen(
                         )
                     },
                     navigationIcon = { BackButton(onBackClick) },
+                    actions = {
+                        // On the Info tab, where the description is, once there is one and an engine is set.
+                        if (translationEnabled && description.isNotEmpty() && selectedTab == AccountDetailTab.INFO) {
+                            TranslateAction(
+                                translation = descriptionTranslation,
+                                onTranslate = { viewModel.translateAccountDescription(description) },
+                                onShowOriginal = viewModel::showOriginalAccountDescription,
+                            )
+                        }
+                    },
                 )
                 if (account != null) {
                     InfoAndAppsTabs(
@@ -155,6 +172,7 @@ fun ExternalAccountDetailScreen(
                     when (selectedTab) {
                         AccountDetailTab.INFO -> AccountInfoTab(
                             account = currentAccount,
+                            translation = descriptionTranslation,
                             appCount = accountApps.size,
                             onToggle = { enabled ->
                                 viewModel.setAccountEnabled(currentAccount, enabled)
@@ -181,6 +199,7 @@ private enum class AccountDetailTab { INFO, APPS }
 @Composable
 private fun AccountInfoTab(
     account: ExternalAccount,
+    translation: DescriptionTranslation,
     appCount: Int,
     onToggle: (Boolean) -> Unit,
     bottomInset: Dp,
@@ -205,7 +224,11 @@ private fun AccountInfoTab(
         },
         enabled = account.enabled,
         onToggle = onToggle,
-        description = account.description.takeIf { it.isNotEmpty() }?.let(::AnnotatedString),
+        // The translation while there is one: a translation comes back as HTML, the original is plain.
+        description = remember(translation, account.description) {
+            ((translation as? DescriptionTranslation.Translated)?.description?.let(::htmlPlainText) ?: account.description)
+                .takeIf { it.isNotEmpty() }?.let(::AnnotatedString)
+        },
         address = account.webUrl,
         bottomInset = bottomInset,
     )

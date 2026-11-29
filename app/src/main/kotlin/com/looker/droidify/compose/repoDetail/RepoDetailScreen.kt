@@ -74,6 +74,8 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.appList.CatalogAppTile
 import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.AccentTabs
+import com.looker.droidify.compose.components.DescriptionTranslation
+import com.looker.droidify.compose.components.TranslateAction
 import com.looker.droidify.datastore.model.HomeTabsStyle
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.errorButtonColors
@@ -104,6 +106,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.text.font.FontWeight
 import com.looker.droidify.data.model.AppMinimal
+import com.looker.droidify.data.model.Html
 import com.looker.droidify.data.model.Repo
 import com.looker.droidify.data.trailRepoIcon
 import com.looker.droidify.utility.text.toAnnotatedString
@@ -120,6 +123,10 @@ fun RepoDetailScreen(
 ) {
     val repo by viewModel.repo.collectAsState()
     val homeTabsStyle by viewModel.homeTabsStyle.collectAsState()
+    val translationEnabled by viewModel.translationEnabled.collectAsState()
+    val descriptionTranslation by viewModel.descriptionTranslation.collectAsState()
+    val description = repo?.description?.raw.orEmpty()
+    LaunchedEffect(description) { viewModel.autoTranslateDescription(description) }
     val apps by viewModel.apps.collectAsState()
     val installedPackages by viewModel.installedPackages.collectAsState()
     val notInstalledCount by viewModel.notInstalledCount.collectAsState()
@@ -187,6 +194,14 @@ fun RepoDetailScreen(
                     },
                     navigationIcon = { BackButton(onBackClick) },
                     actions = {
+                        // On the Info tab, where the description is, once there is one and an engine is set.
+                        if (translationEnabled && description.isNotEmpty() && selectedTab == RepoDetailTab.INFO) {
+                            TranslateAction(
+                                translation = descriptionTranslation,
+                                onTranslate = { viewModel.translateDescription(description) },
+                                onShowOriginal = viewModel::showOriginalDescription,
+                            )
+                        }
                         IconButton(
                             onClick = { onEditClick(viewModel.repoId) },
                             modifier = Modifier.tvFocusScale(),
@@ -278,6 +293,7 @@ fun RepoDetailScreen(
                     when (selectedTab) {
                         RepoDetailTab.INFO -> RepoInfoTab(
                             repo = infoRepo,
+                            translation = descriptionTranslation,
                             appCount = apps.size,
                             onToggle = viewModel::enableRepository,
                             bottomInset = bottomInset,
@@ -331,17 +347,18 @@ internal fun InfoAndAppsTabs(
 @Composable
 private fun RepoInfoTab(
     repo: Repo,
+    translation: DescriptionTranslation,
     appCount: Int,
     onToggle: (Boolean) -> Unit,
     bottomInset: Dp,
 ) {
     val context = LocalContext.current
     val handler = LocalUriHandler.current
-    // Parsing the HTML description is expensive; do it once per description instead of on every
-    // recomposition.
-    val description = remember(repo.description) {
-        repo.description.takeIf { it.isNotEmpty() }
-            ?.toAnnotatedString(onUrlClick = { runCatching { handler.openUri(it) } })
+    // The translation while there is one. Parsing the HTML description is expensive; do it once per
+    // description instead of on every recomposition.
+    val html = (translation as? DescriptionTranslation.Translated)?.description?.let(::Html) ?: repo.description
+    val description = remember(html) {
+        html.takeIf { it.isNotEmpty() }?.toAnnotatedString(onUrlClick = { runCatching { handler.openUri(it) } })
     }
     // Only while on and synced: a repository never synced has no date, and one turned off lists no apps, its
     // count reading 0.

@@ -5,6 +5,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.looker.droidify.compose.components.DescriptionTranslation
+import com.looker.droidify.compose.components.PageTranslation
 import com.looker.droidify.compose.repoDetail.navigation.RepoDetail
 import com.looker.droidify.compose.repoList.defaultRepoName
 import com.looker.droidify.data.AppRepository
@@ -16,6 +18,8 @@ import com.looker.droidify.datastore.SettingsRepository
 import com.looker.droidify.datastore.get
 import com.looker.droidify.datastore.model.HomeTabsStyle
 import com.looker.droidify.datastore.model.SortOrder
+import com.looker.droidify.datastore.model.TranslationEngine
+import com.looker.droidify.translation.TranslationManager
 import com.looker.droidify.utility.common.extension.asStateFlow
 import com.looker.droidify.work.InstallAllWorker
 import com.looker.droidify.work.SyncWorker
@@ -39,6 +43,7 @@ class RepoDetailViewModel @Inject constructor(
     private val appRepository: AppRepository,
     installedIdentityRepository: InstalledIdentityRepository,
     settingsRepository: SettingsRepository,
+    translationManager: TranslationManager,
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -75,6 +80,23 @@ class RepoDetailViewModel @Inject constructor(
         .map { it.keys }
         .flowOn(Dispatchers.Default)
         .asStateFlow(emptySet())
+
+    /** Whether the user picked a translation engine. The Translate button is hidden when off. */
+    val translationEnabled: StateFlow<Boolean> = settingsRepository.data
+        .map { it.translationEngine != TranslationEngine.NONE }
+        .asStateFlow(false)
+
+    /** The description's "Translate" toggle. */
+    private val descriptionTranslator =
+        PageTranslation(viewModelScope, translationManager, settingsRepository, context, "Repository description")
+    val descriptionTranslation: StateFlow<DescriptionTranslation> = descriptionTranslator.state
+
+    fun translateDescription(html: String) = descriptionTranslator.translate(html)
+
+    /** With "Translate automatically" on, translates [html] when it isn't in the device's language. */
+    fun autoTranslateDescription(html: String) = descriptionTranslator.autoTranslate(html)
+
+    fun showOriginalDescription() = descriptionTranslator.showOriginal()
 
     /** How the home tabs show which is which (see [HomeTabsStyle]), this page's own tabs looking the same. */
     val homeTabsStyle: StateFlow<HomeTabsStyle> =

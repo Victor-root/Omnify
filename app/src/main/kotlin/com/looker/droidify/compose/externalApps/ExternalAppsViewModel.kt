@@ -484,6 +484,28 @@ class ExternalAppsViewModel @Inject constructor(
     private val readmeTranslator = pageTranslation("README")
     val readmeTranslation: StateFlow<DescriptionTranslation> = readmeTranslator.state
 
+    /** The "Translate" toggle of an account's description, on its page. */
+    private val accountDescriptionTranslator = pageTranslation("Account description")
+    val accountDescriptionTranslation: StateFlow<DescriptionTranslation> = accountDescriptionTranslator.state
+
+    /** The account whose description [accountDescriptionTranslation] is about. */
+    private var accountDescriptionKey: String? = null
+
+    /** An account's page opening on [key]'s [description]: a translation left on another account's is
+     *  dropped, and with "Translate automatically" on, this one is translated when it isn't in the
+     *  device's language. */
+    fun openAccountDescription(key: String, description: String) {
+        if (key != accountDescriptionKey) {
+            accountDescriptionKey = key
+            accountDescriptionTranslator.showOriginal()
+        }
+        accountDescriptionTranslator.autoTranslate(description)
+    }
+
+    fun translateAccountDescription(description: String) = accountDescriptionTranslator.translate(description)
+
+    fun showOriginalAccountDescription() = accountDescriptionTranslator.showOriginal()
+
     private fun pageTranslation(label: String) =
         PageTranslation(viewModelScope, translationManager, settingsRepository, context, label)
 
