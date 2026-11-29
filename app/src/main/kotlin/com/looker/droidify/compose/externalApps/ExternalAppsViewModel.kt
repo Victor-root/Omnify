@@ -766,11 +766,6 @@ class ExternalAppsViewModel @Inject constructor(
     private val _supportedLanguages = MutableStateFlow<SupportedLanguages?>(null)
     val supportedLanguages: StateFlow<SupportedLanguages?> = _supportedLanguages
 
-    /** Per-app (elapsedRealtime fetched-at, locales) cache for [ExternalApi.fetchSourceLocales], so
-     *  re-opening the same app's detail screen doesn't burn a fresh repo-tree API call every time
-     *  (mirrors [issueTrackerCache]'s freshness window). */
-    private val sourceLocalesCache = mutableMapOf<String, Pair<Long, List<String>>>()
-
     /** The check running for this page, replaced when the install state it was asked with changes. */
     private var supportedLanguagesJob: Job? = null
 
@@ -786,8 +781,7 @@ class ExternalAppsViewModel @Inject constructor(
             // the identical known weakness as one read remotely (see ApkResourceLocales' own doc comment
             // on saf_stream) and was previously returned outright here, never reaching it.
             // Both APK reads below run on Dispatchers.Default (opening and scanning the installed APK,
-            // inflating and parsing the release's resources.arsc); sourceLocalesCache stays on the main
-            // thread.
+            // inflating and parsing the release's resources.arsc).
             val installedLocales = if (isInstalled) {
                 withContext(Dispatchers.Default) { installedApkLocales(app.packageName) }
             } else {
@@ -840,16 +834,7 @@ class ExternalAppsViewModel @Inject constructor(
             // a large repo's tree can cost dozens of requests (see ExternalApi.fetchGithubTreePaths) and
             // most apps never need this second opinion at all.
             val sourceLocales = if (apkLocales.isNullOrEmpty() || onlyDefaultEnglish) {
-                val cachedSource = sourceLocalesCache[app.key]
-                if (cachedSource != null &&
-                    SystemClock.elapsedRealtime() - cachedSource.first < README_FRESHNESS_MS
-                ) {
-                    cachedSource.second
-                } else {
-                    externalApi.fetchSourceLocales(app)?.also {
-                        sourceLocalesCache[app.key] = SystemClock.elapsedRealtime() to it
-                    }
-                }
+                externalApi.fetchSourceLocales(app)
             } else {
                 null
             }

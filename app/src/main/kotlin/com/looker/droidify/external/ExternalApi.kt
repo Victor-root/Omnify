@@ -335,6 +335,7 @@ class ExternalApi @Inject constructor(
      * can't see). Never throws.
      */
     suspend fun fetchSourceLocales(app: ExternalApp): List<String>? = withContext(Dispatchers.IO) {
+        sourceLocalesCache.fresh(app.treeKey)?.let { return@withContext it }
         val paths = fetchTreePaths(app)
         if (paths.isEmpty()) return@withContext null
         val androidLocales = paths.mapNotNull { localeFromResValuesPath(it) }
@@ -344,7 +345,7 @@ class ExternalApi @Inject constructor(
         // never showed up at all, only the translations on top of it.
         // Strings, not just any file there: a Flutter or web app's Android shell has res/values/styles.xml
         // from the template, with the whole of its UI somewhere else, in whatever language it's in.
-        val hasDefaultValues = paths.any { RES_DEFAULT_STRINGS_REGEX.containsMatchIn(it) }
+        val hasDefaultValues = paths.any { "/values/" in it && RES_DEFAULT_STRINGS_REGEX.containsMatchIn(it) }
         // A cross-platform (Flutter, React Native, …) app has no res/values-xx/ at all — its UI strings
         // are its own asset files, not Android resources — so this is tried too, whether or not the
         // first found anything, and the two are merged (a project can plausibly use both for different
@@ -359,6 +360,7 @@ class ExternalApi @Inject constructor(
         (androidLocales + i18nLocales + mokoLocales + listOfNotNull("en".takeIf { hasDefaultValues }))
             .distinct()
             .sorted()
+            .also { sourceLocalesCache.putFresh(app.treeKey, it) }
     }
 
     /**
@@ -372,15 +374,25 @@ class ExternalApi @Inject constructor(
      * be read, aren't in `res/values/`, or the language can't be told confidently. Never throws.
      */
     suspend fun detectBaseLanguage(app: ExternalApp): String? = withContext(Dispatchers.IO) {
+        baseLanguageCache[app.key]?.let { (fetchedAt, language) ->
+            if (SystemClock.elapsedRealtime() - fetchedAt < TREE_CACHE_TTL_MS) return@withContext language
+        }
         val paths = fetchTreePaths(app)
         if (paths.isEmpty()) return@withContext null
         // The classic case first: base strings declared in res/values/ XML. When that carries nothing
         // detectable (a Compose-first app whose only res/values/ string is its app name, a Flutter or
         // web app with an Android shell around it), fall back to the app's own UI source, where such an
         // app writes its visible text instead.
-        detectLanguageFromValuesXml(app, paths)
-            ?: detectLanguageFromUiSource(app, paths)
+        (detectLanguageFromValuesXml(app, paths) ?: detectLanguageFromUiSource(app, paths))
+            .also { baseLanguageCache.putFresh(app.key, it) }
     }
+
+    /** What [fetchSourceLocales] found for a repository, and [detectBaseLanguage] for an app, bounded like
+     *  [treeCache]. Both read every path of the tree, tens of thousands in a repository holding several
+     *  apps (ente-io/ente), which took the best part of a second of a slow phone's time on every visit
+     *  of the page. A tree that couldn't be read is never remembered, so the next visit tries again. */
+    private val sourceLocalesCache = ConcurrentHashMap<String, Pair<Long, List<String>>>()
+    private val baseLanguageCache = ConcurrentHashMap<String, Pair<Long, String?>>()
 
     /**
      * Language of the base strings declared in the app's unqualified `res/values/` (or
@@ -390,7 +402,9 @@ class ExternalApi @Inject constructor(
      */
     private suspend fun detectLanguageFromValuesXml(app: ExternalApp, paths: List<String>): String? {
         val baseFiles = paths
-            .filter { RES_DEFAULT_VALUES_REGEX.containsMatchIn(it) && it.endsWith(".xml", ignoreCase = true) }
+            .filter {
+                "/values/" in it && it.endsWith(".xml", ignoreCase = true) && RES_DEFAULT_VALUES_REGEX.containsMatchIn(it)
+            }
             .sortedBy { valueFileOrder(it) }
             .take(MAX_BASE_STRING_FILES)
         if (baseFiles.isEmpty()) return null
@@ -478,10 +492,8 @@ class ExternalApi @Inject constructor(
      *  recursive tree API; GitHub and Gitea/Forgejo share the same `{tree:[…]}` shape, GitLab returns a
      *  paged array. See [treeCache]. */
     private suspend fun fetchTreePaths(app: ExternalApp): List<String> {
-        val cacheKey = "${app.provider}|${app.effectiveHost}|${app.owner}|${app.repo}"
-        treeCache[cacheKey]?.let { (fetchedAt, paths) ->
-            if (SystemClock.elapsedRealtime() - fetchedAt < TREE_CACHE_TTL_MS) return paths
-        }
+        val cacheKey = app.treeKey
+        treeCache.fresh(cacheKey)?.let { return it }
         val paths = when (app.provider) {
             SourceProvider.GITHUB -> fetchGithubTreePaths(app)
 
@@ -1344,6 +1356,13 @@ private const val TREE_CACHE_TTL_MS = 15 * 60 * 1000L
  *  than [TREE_CACHE_TTL_MS]. Reads already ignore those, so they would otherwise only keep their memory
  *  (a whole repo tree each) for the life of the process. The two-argument remove leaves alone an entry
  *  another thread has refreshed in the meantime. */
+/** The value stored under [key] by [putFresh], unless it is older than [TREE_CACHE_TTL_MS]. */
+private fun <V : Any> ConcurrentHashMap<String, Pair<Long, V>>.fresh(key: String): V? =
+    this[key]?.takeIf { (fetchedAt, _) -> SystemClock.elapsedRealtime() - fetchedAt < TREE_CACHE_TTL_MS }?.second
+
+/** One repository, whichever of its apps is asked about: the key of [ExternalApi]'s caches of its tree. */
+private val ExternalApp.treeKey: String get() = "$provider|$effectiveHost|$owner|$repo"
+
 private fun <V> ConcurrentHashMap<String, Pair<Long, V>>.putFresh(key: String, value: V) {
     val now = SystemClock.elapsedRealtime()
     for ((cachedKey, cached) in this) {
@@ -1516,6 +1535,8 @@ private fun localeCodeFromQualifier(qualifier: String): String? {
 /** Locale from a `res/values-*`/`composeResources/values-*` path, or null when it isn't inside a
  *  locale-qualified directory at all (the default `values/`, or a non-locale qualifier). */
 private fun localeFromResValuesPath(path: String): String? {
+    // Most paths of a large tree are no resource at all: this spares them the regex.
+    if ("/values-" !in path) return null
     val qualifier = RES_VALUES_DIR_REGEX.find(path)?.groupValues?.get(1) ?: return null
     return localeCodeFromQualifier(qualifier)?.takeIf { it != ApkResourceLocales.TRANSLATOR_NOTES_LOCALE }
 }
@@ -1533,6 +1554,7 @@ private val MOKO_RESOURCES_DIR_REGEX = Regex("""(?:^|/)moko-resources/([^/]+)/[^
  *  is parsed the same way a `res/values-<qualifier>` directory name would be. Null when the qualifier
  *  matches neither. */
 private fun localeFromMokoResourcesPath(path: String): String? {
+    if ("moko-resources/" !in path) return null
     val qualifier = MOKO_RESOURCES_DIR_REGEX.find(path)?.groupValues?.get(1) ?: return null
     if (qualifier == "base") return "en"
     return localeCodeFromQualifier(qualifier)
@@ -1571,6 +1593,8 @@ private val I18N_FILE_LOCALE_REGEX = Regex(
  *  against every .json/.yaml in the repo) to avoid matching unrelated config files. Returns a BCP47 code
  *  ("fr", "pt-BR") or null when [path] doesn't look like one of these translation files. */
 internal fun localeFromI18nAssetPath(path: String): String? {
+    // The one test that settles most paths, ahead of the regexes: only these extensions can match below.
+    if (path.substringAfterLast('.') !in I18N_FILE_EXTENSIONS) return null
     if (!I18N_DIR_HINT_REGEX.containsMatchIn(path.substringBeforeLast('/'))) return null
     val fileName = path.substringAfterLast('/')
     // Rust's own reserved module-file names ("mod.rs" declares the directory as a module, "lib.rs"/
@@ -1592,6 +1616,9 @@ internal fun localeFromI18nAssetPath(path: String): String? {
 }
 
 private val RUST_RESERVED_FILE_NAMES = setOf("mod", "lib", "main")
+
+/** The extensions [I18N_FILE_LOCALE_REGEX] ends on, matched the same way, case included. */
+private val I18N_FILE_EXTENSIONS = setOf("arb", "json", "yml", "yaml", "rs", "dart", "properties", "po")
 
 /** How many 100-item pages of GitLab's tree API to walk while looking for the manifest / icons. */
 private const val GITLAB_TREE_MAX_PAGES = 50
