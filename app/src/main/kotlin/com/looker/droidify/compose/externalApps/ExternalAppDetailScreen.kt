@@ -123,7 +123,7 @@ import com.looker.droidify.compose.components.LoadingSpinner
 import com.looker.droidify.compose.components.CapabilityBadges
 import com.looker.droidify.compose.components.ScrollToTopFab
 import com.looker.droidify.compose.components.unfoldingHeight
-import com.looker.droidify.compose.components.rememberBelowTheFoldReady
+import com.looker.droidify.compose.components.rememberBelowTheFoldStage
 import com.looker.droidify.compose.components.SectionSeparator
 import com.looker.droidify.compose.components.ShowMoreRow
 import com.looker.droidify.compose.components.SplitViewToggleAction
@@ -1236,9 +1236,10 @@ private fun ExternalAppDetailBody(
         }
     }
 
-    // The README (or its spinner) reaches down past the bottom of the screen: everything after it waits
-    // for the next frame.
-    if (!rememberBelowTheFoldReady()) return
+    // The README (or its spinner) reaches down past the bottom of the screen: everything after it comes
+    // over the next frames, the version list last.
+    val belowTheFold = rememberBelowTheFoldStage(stages = 2)
+    if (belowTheFold < 1) return
 
     if (showSidebarSections) {
         Spacer(Modifier.height(16.dp))
@@ -1276,6 +1277,8 @@ private fun ExternalAppDetailBody(
             expectedSigners = expectedSigners,
         )
     }
+
+    if (belowTheFold < 2) return
 
     if (showSidebarSections) versions()
 }

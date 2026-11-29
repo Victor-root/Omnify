@@ -683,8 +683,9 @@ private fun TvNavRail(
                 val syncLabel = stringResource(R.string.sync)
                 Crossfade(targetState = syncing, label = "tvSyncLabel") { isSyncing ->
                     if (isSyncing) {
+                        // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
                         LinearWavyProgressIndicator(
-                            modifier = Modifier.width(80.dp),
+                            modifier = Modifier.width(80.dp).graphicsLayer(),
                             color = RailNeutralContent,
                             trackColor = RailNeutralContent.copy(alpha = 0.24f),
                         )

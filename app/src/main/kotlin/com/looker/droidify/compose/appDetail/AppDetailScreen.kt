@@ -142,7 +142,7 @@ import com.looker.droidify.compose.components.premiumCardBorder
 import com.looker.droidify.compose.components.CapabilityBadges
 import com.looker.droidify.compose.components.ScrollToTopFab
 import com.looker.droidify.compose.components.Unfolding
-import com.looker.droidify.compose.components.rememberBelowTheFoldReady
+import com.looker.droidify.compose.components.rememberBelowTheFoldStage
 import com.looker.droidify.compose.components.SectionSeparator
 import com.looker.droidify.compose.components.SectionTitle
 import com.looker.droidify.compose.components.ShowMoreRow
@@ -1292,8 +1292,9 @@ private fun AppDetailBody(
     }
 
     // The description fills the screen down to its bottom (see ExpandableText's availableHeightPx):
-    // everything after it waits for the next frame.
-    if (!rememberBelowTheFoldReady()) return
+    // everything after it comes over the next frames, a few sections at a time.
+    val belowTheFold = rememberBelowTheFoldStage(stages = 3)
+    if (belowTheFold < 1) return
 
     // Detect exactly which Google Play services capabilities this build depends on (push, maps,
     // billing, ...) from its manifest, so we can say precisely what may not work on a de-Googled
@@ -1367,6 +1368,8 @@ private fun AppDetailBody(
         WhatsNewSection(whatsNew = translatedWhatsNew ?: whatsNew)
     }
 
+    if (belowTheFold < 2) return
+
     if (showSidebarSections && app.hasLinks()) {
         Spacer(modifier = Modifier.height(8.dp))
         LinksSection(app = app, onChangelogClick = onChangelogClick)
@@ -1396,6 +1399,8 @@ private fun AppDetailBody(
             expectedSigners = expectedSigners,
         )
     }
+
+    if (belowTheFold < 3) return
 
     if (showSidebarSections) {
         Spacer(modifier = Modifier.height(16.dp))

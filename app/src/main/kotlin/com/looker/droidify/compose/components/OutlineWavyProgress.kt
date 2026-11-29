@@ -1,5 +1,6 @@
 package com.looker.droidify.compose.components
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -87,6 +88,8 @@ fun OutlineWavyProgressIndicator(
     Spacer(
         modifier = modifier
             .fillMaxSize()
+            // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
+            .graphicsLayer()
             .drawWithCache {
                 val strokePx = RingStroke.toPx()
                 val amplitudePx = WaveAmplitude.toPx()

@@ -1875,8 +1875,10 @@ private fun TitleOrSyncIndicator(
                     // narrow one.
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         LinearWavyProgressIndicator(
+                            // Its own layer: its every frame drew the whole header again (see LoadingBar).
                             modifier = Modifier
                                 .weight(1f)
+                                .graphicsLayer()
                                 .semantics { contentDescription = syncingLabel },
                             color = LocalOnAccentBarColor.current,
                             trackColor = LocalOnAccentBarColor.current.copy(alpha = 0.24f),
@@ -2068,13 +2070,14 @@ private fun UpdateAllButton(
                     progress = { batch.overallFraction },
                     color = onAccent,
                     trackColor = trackColor,
-                    modifier = Modifier.size(20.dp),
+                    // Its own layer, so its every frame doesn't draw the button again (see LoadingBar).
+                    modifier = Modifier.size(20.dp).graphicsLayer(),
                 )
             } else {
                 CircularWavyProgressIndicator(
                     color = onAccent,
                     trackColor = trackColor,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(20.dp).graphicsLayer(),
                 )
             }
         } else {

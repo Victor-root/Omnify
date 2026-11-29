@@ -1,5 +1,6 @@
 package com.looker.droidify.compose.tv
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -241,7 +242,8 @@ fun TvRepoListScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 4.dp),
                         )
-                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
+                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().graphicsLayer())
                     }
                 }
             }
@@ -635,11 +637,13 @@ private fun TvRepoRow(
         },
         progress = if (isSyncing) {
             {
+                // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
                 LinearWavyProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp)
-                        .padding(top = 2.dp, bottom = 8.dp),
+                        .padding(top = 2.dp, bottom = 8.dp)
+                        .graphicsLayer(),
                 )
             }
         } else {
@@ -742,7 +746,7 @@ private fun TvAccountRow(
             val isFirstScan = account.enabled && appCount == 0 && account.lastScan == 0L
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (isFirstScan || isScanning) {
-                    CircularWavyProgressIndicator(modifier = Modifier.size(12.dp))
+                    CircularWavyProgressIndicator(modifier = Modifier.size(12.dp).graphicsLayer())
                     Spacer(Modifier.size(6.dp))
                 }
                 val status = when {

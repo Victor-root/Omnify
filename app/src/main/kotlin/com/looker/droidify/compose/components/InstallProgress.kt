@@ -1,5 +1,6 @@
 package com.looker.droidify.compose.components
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -197,9 +198,10 @@ fun CompactInstallProgressRow(
 @Composable
 private fun DownloadWavyProgressIndicator(modifier: Modifier = Modifier, progress: (() -> Float)? = null) {
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
     if (progress != null) {
-        LinearWavyProgressIndicator(progress = progress, trackColor = trackColor, modifier = modifier)
+        LinearWavyProgressIndicator(progress = progress, trackColor = trackColor, modifier = modifier.graphicsLayer())
     } else {
-        LinearWavyProgressIndicator(trackColor = trackColor, modifier = modifier)
+        LoadingBar(modifier = modifier)
     }
 }

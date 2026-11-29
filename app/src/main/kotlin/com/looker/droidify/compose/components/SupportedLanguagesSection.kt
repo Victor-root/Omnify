@@ -14,9 +14,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,7 +64,6 @@ data class SupportedLanguages(
  * approximation) it shows a caveat instead of asserting anything, so it can never wrongly claim a
  * language isn't translated. The full list expands below, device language first and ticked.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SupportedLanguagesSection(languages: SupportedLanguages) {
     var expanded by remember { mutableStateOf(false) }
@@ -126,14 +123,7 @@ fun SupportedLanguagesSection(languages: SupportedLanguages) {
                     // resolved in the background (see SupportedLanguages' own doc comment on
                     // isLoading) — a loading bar instead of that in-between text, so nothing shown
                     // here ever has to be walked back once the real answer comes in.
-                    LinearWavyProgressIndicator(
-                        // Explicit, neutral track: the default trackColor is a container role, which
-                        // ScopedAccentColor's icon-matching mode (see Theme.kt's withVividAccent) raw-
-                        // accents to the same vivid colour as the indicator itself, so the two became
-                        // indistinguishable. A plain surface tone keeps the track visible against the
-                        // indicator in every mode and scope, matching how it already looks when icon-
-                        // matching is off.
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    LoadingBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 4.dp),

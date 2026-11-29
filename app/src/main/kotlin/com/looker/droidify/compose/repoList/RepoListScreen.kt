@@ -1,5 +1,6 @@
 package com.looker.droidify.compose.repoList
 
+import androidx.compose.ui.graphics.graphicsLayer
 import android.content.Context
 import android.content.res.Configuration
 import androidx.annotation.StringRes
@@ -302,7 +303,8 @@ fun RepoListScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(bottom = 4.dp),
                         )
-                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
+                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().graphicsLayer())
                     }
                 }
             }
@@ -820,11 +822,13 @@ private fun RepoItem(
         // This repo's own sync progress — shown right on its row instead of only the screen-wide
         // banner, so enabling several repos in quick succession shows each one's own status.
         if (isSyncing) {
+            // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
             LinearWavyProgressIndicator(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .padding(top = 4.dp, bottom = 12.dp),
+                    .padding(top = 4.dp, bottom = 12.dp)
+                    .graphicsLayer(),
             )
         }
     }
@@ -1021,7 +1025,7 @@ private fun ExternalAccountItem(
                 val isFirstScan = account.enabled && appCount == 0 && account.lastScan == 0L
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (isFirstScan || isScanning) {
-                        CircularWavyProgressIndicator(modifier = Modifier.size(12.dp))
+                        CircularWavyProgressIndicator(modifier = Modifier.size(12.dp).graphicsLayer())
                         Spacer(modifier = Modifier.size(6.dp))
                     }
                     val status = when {

@@ -6,6 +6,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 
 /**
@@ -20,7 +21,8 @@ import androidx.compose.ui.graphics.Color
 @Composable
 fun LoadingSpinner(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
     CircularWavyProgressIndicator(
-        modifier = modifier,
+        // A layer of its own, see LoadingBar.
+        modifier = modifier.graphicsLayer(),
         color = color,
         trackColor = MaterialTheme.colorScheme.surfaceVariant,
     )
@@ -39,7 +41,9 @@ fun LoadingSpinner(modifier: Modifier = Modifier, color: Color = MaterialTheme.c
 @Composable
 fun LoadingBar(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
     LinearWavyProgressIndicator(
-        modifier = modifier,
+        // A layer of its own: its wave moves on every frame, and without one, each frame drew again the
+        // whole of whatever it sits in, the whole of an app page's column for the spinner under its card.
+        modifier = modifier.graphicsLayer(),
         color = color,
         trackColor = MaterialTheme.colorScheme.surfaceVariant,
     )
