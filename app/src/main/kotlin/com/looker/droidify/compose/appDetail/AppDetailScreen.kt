@@ -565,7 +565,7 @@ fun AppDetailScreen(
                 },
             )
         },
-        floatingActionButton = { ScrollToTopFab(scrollState) },
+        floatingActionButton = { ScrollToTopFab(scrollState, header) },
     ) { padding ->
         FloatingAppCardsBackground(Modifier.padding(padding.forFloatingBackground()))
         when (state) {

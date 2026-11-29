@@ -533,7 +533,7 @@ fun ExternalAppDetailScreen(
                 },
             )
         },
-        floatingActionButton = { ScrollToTopFab(scrollState) },
+        floatingActionButton = { ScrollToTopFab(scrollState, header) },
     ) { contentPadding ->
         FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
         if (app == null) {

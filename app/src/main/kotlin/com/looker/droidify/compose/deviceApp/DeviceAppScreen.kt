@@ -81,7 +81,7 @@ fun DeviceAppScreen(
                 navigationIcon = { BackButton(onBackClick) },
             )
         },
-        floatingActionButton = { ScrollToTopFab(scrollState) },
+        floatingActionButton = { ScrollToTopFab(scrollState, header) },
     ) { contentPadding ->
         FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
         if (details == null) return@Scaffold

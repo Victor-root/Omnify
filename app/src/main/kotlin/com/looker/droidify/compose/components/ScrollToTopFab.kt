@@ -24,12 +24,14 @@ import kotlinx.coroutines.launch
 
 /**
  * A FAB that appears once [scrollState] has scrolled a fair distance down and smooth-scrolls it
- * back to the top on tap. Shared by the F-Droid and external app detail screens: both are a single
+ * back to the top on tap, bringing back the screen's [header] with it: a scroll made in code doesn't
+ * pass through the header the way a finger's does, so it would otherwise stay slid away, the top of
+ * the page hidden under where it was. Shared by the F-Droid and external app detail screens: both are a single
  * long column (a tall header card, then a description/README below it) where jumping back to the
  * header without a manual long swipe is worth offering.
  */
 @Composable
-fun ScrollToTopFab(scrollState: ScrollState) {
+fun ScrollToTopFab(scrollState: ScrollState, header: CollapsibleHeader) {
     val coroutineScope = rememberCoroutineScope()
     // Derived, so scrolling only recomposes this when the threshold is crossed, not on every pixel.
     val scrolledFar by remember(scrollState) { derivedStateOf { scrollState.value > 800 } }
@@ -39,7 +41,10 @@ fun ScrollToTopFab(scrollState: ScrollState) {
         exit = fadeOut() + scaleOut(),
     ) {
         FloatingActionButton(
-            onClick = { coroutineScope.launch { scrollState.animateScrollTo(0) } },
+            onClick = {
+                coroutineScope.launch { header.reveal() }
+                coroutineScope.launch { scrollState.animateScrollTo(0) }
+            },
             modifier = Modifier.tvFocusScale(),
         ) {
             Icon(
@@ -67,7 +72,7 @@ private const val SCROLL_UP_PX_PER_SECOND = 30_000f
  * with no per-item snapping and no instant jump.
  */
 @Composable
-fun ScrollToTopFab(gridState: LazyGridState) {
+fun ScrollToTopFab(gridState: LazyGridState, header: CollapsibleHeader) {
     val coroutineScope = rememberCoroutineScope()
     AnimatedVisibility(
         visible = gridState.canScrollBackward,
@@ -76,6 +81,7 @@ fun ScrollToTopFab(gridState: LazyGridState) {
     ) {
         FloatingActionButton(
             onClick = {
+                coroutineScope.launch { header.reveal() }
                 coroutineScope.launch {
                     gridState.scroll {
                         var lastFrameNanos = 0L

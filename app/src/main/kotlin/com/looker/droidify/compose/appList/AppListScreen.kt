@@ -742,7 +742,7 @@ fun AppListScreen(
                     Modifier
                 },
             ),
-            floatingActionButton = { ScrollToTopFab(gridStateOf(selectedTab)) },
+            floatingActionButton = { ScrollToTopFab(gridStateOf(selectedTab), header) },
             topBar = {
                 Column(
                     modifier = header.headerModifier,
