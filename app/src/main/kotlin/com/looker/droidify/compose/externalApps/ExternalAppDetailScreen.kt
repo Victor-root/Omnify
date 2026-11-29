@@ -142,6 +142,7 @@ import com.looker.droidify.compose.theme.AccentBarHeight
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.compose.theme.ScopedAccentColor
 import com.looker.droidify.compose.theme.accentTopAppBarColors
+import com.looker.droidify.compose.theme.rememberScreenAppeared
 import com.looker.droidify.external.ExternalApp
 import com.looker.droidify.external.PrereleaseMode
 import com.looker.droidify.external.RELEASE_HISTORY_TARGET
@@ -1106,13 +1107,16 @@ private fun ExternalAppDetailBody(
     // README — sized to its content (it doesn't scroll itself) so it scrolls with the rest.
     // GitHub leaves repo-relative image paths un-rewritten, so the WebView resolves them
     // against the raw content host. While it loads, show a spinner instead of empty space.
-    if (readmeHtml != null && readmeOfRepository) {
+    // Not while the page is still fading in: building the WebView took a frame of its own there, and the
+    // first of a run started the whole web engine. The spinner below stands in for it meanwhile.
+    val readmeMayShow = rememberScreenAppeared()
+    if (readmeHtml != null && readmeOfRepository && readmeMayShow) {
         RepositoryReadmeNote(
             repoPath = app.path,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
     }
-    if (readmeHtml != null && !readmeRendererGone) {
+    if (readmeHtml != null && !readmeRendererGone && readmeMayShow) {
         // Collapsed to a multiple of the space left below it down to the bottom of the screen (see
         // README_COLLAPSED_VIEWPORTS), so the preview scales with the device the way the F-Droid
         // catalogue's description does. A WebView has no line count to cap, so a pixel height is

@@ -26,13 +26,18 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +56,7 @@ import com.looker.droidify.utility.common.device.isTelevision
 import com.looker.droidify.utility.common.wallpaperAccentColor
 import com.materialkolor.hct.Hct
 import com.materialkolor.scheme.SchemeFidelity
+import kotlinx.coroutines.flow.first
 
 /** Android TV's default density (matched to the same dp-based layouts phones use, plus this app's own
  *  10-foot-UI size bumps — bigger tiles, bigger buttons, bigger focus scale) rendered noticeably larger
@@ -339,6 +345,27 @@ private val LocalScreenTransition = staticCompositionLocalOf<Transition<EnterExi
 @Composable
 fun AnimatedContentScope.AccentScreen(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalScreenTransition provides transition, content = content)
+}
+
+/**
+ * Whether the screen composed under [AccentScreen] has finished appearing: false while it fades in, true
+ * from then on, and always outside one. Saved with the screen, so one coming back holds at once what it
+ * held when it was left. For what is heavy to build and can wait: a README's WebView, whose first one of a
+ * run starts the whole web engine, stopped the fade for a tenth of a second on a slow phone.
+ */
+@Composable
+fun rememberScreenAppeared(): Boolean {
+    val transition = LocalScreenTransition.current
+    var appeared by rememberSaveable { mutableStateOf(transition == null) }
+    if (!appeared && transition != null) {
+        LaunchedEffect(transition) {
+            snapshotFlow {
+                transition.currentState == EnterExitState.Visible && transition.targetState == EnterExitState.Visible
+            }.first { it }
+            appeared = true
+        }
+    }
+    return appeared
 }
 
 /**
