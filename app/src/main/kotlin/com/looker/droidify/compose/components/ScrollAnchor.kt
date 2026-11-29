@@ -42,8 +42,8 @@ fun rememberScrollAnchor(scrollState: ScrollState): ScrollAnchor = remember(scro
  */
 fun Modifier.scrollAnchoring(anchor: ScrollAnchor): Modifier = this then ScrollAnchoringElement(anchor)
 
-/** A part of [anchor]'s page whose change of height, while wholly above the screen, is scrolled by; as
- *  it was without an [anchor]. */
+/** A part of [anchor]'s page whose change of height, while it starts above the screen, is scrolled by,
+ *  its bottom kept where it was on screen; as it was without an [anchor]. */
 fun Modifier.keepsScrollPlace(anchor: ScrollAnchor?): Modifier =
     if (anchor == null) this else this then KeepsScrollPlaceElement(anchor)
 
@@ -97,19 +97,22 @@ private class KeepsScrollPlaceNode(var anchor: ScrollAnchor) :
 
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
-        if (placeable.height != height && height >= 0 && isAboveScreen()) {
+        if (placeable.height != height && height >= 0 && startsAboveScreen()) {
             anchor.pendingPx += placeable.height - height
         }
         height = placeable.height
         return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 
-    /** Whether it stood wholly above the screen: whatever it grows or shrinks by then moves everything on
-     *  screen by as much. */
-    private fun isAboveScreen(): Boolean {
+    /**
+     * Whether it started above the screen: whatever it grows or shrinks by then moves everything below it
+     * by as much, its own end still on screen included. Only once wholly above it, as before, missed the
+     * end of a page whose last part above the version list still showed at the top of a tall screen.
+     */
+    private fun startsAboveScreen(): Boolean {
         val viewport = anchor.viewport?.takeIf { it.isAttached } ?: return false
         val part = coordinates?.takeIf { it.isAttached } ?: return false
-        return viewport.localPositionOf(part, Offset.Zero).y + height <= 0f
+        return viewport.localPositionOf(part, Offset.Zero).y < 0f
     }
 
     override fun onPlaced(coordinates: LayoutCoordinates) {
