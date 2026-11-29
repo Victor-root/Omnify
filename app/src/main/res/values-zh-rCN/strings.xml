@@ -146,7 +146,7 @@
     <string name="sync_repositories">同步存储库</string>
     <string name="sync_repositories_automatically">自动同步存储库</string>
     <plurals name="up_to_date_apps">
-        <item quantity="other">您的 %d 个应用都已是最新版本。</item>
+        <item quantity="other">您的 %d 个应用已是最新版本。</item>
     </plurals>
     <string name="up_to_date_checked">已检查</string>
     <string name="up_to_date_not_checked_yet">尚未检查</string>
@@ -335,7 +335,7 @@
     <string name="welcome_subtitle">您的应用，来自您选择的来源。只需几个简单步骤，Omnify 即可就绪。</string>
     <string name="welcome_sources_title">来源</string>
     <string name="welcome_select_all">全选</string>
-    <string name="welcome_deselect_all">全部取消</string>
+    <string name="welcome_deselect_all">取消全选</string>
     <string name="welcome_continue">继续</string>
     <string name="welcome_continue_without_sources">不选来源继续</string>
     <string name="welcome_install_hint">安装应用需要此权限。授权时 Android 可能会关闭 Omnify：重新打开即可。</string>
@@ -508,7 +508,7 @@
     <string name="release_file_universal">通用</string>
     <string name="release_file_plain">标准</string>
     <string name="release_file_for_device">适用于您的处理器</string>
-    <string name="release_file_any_processor">适用于任何处理器</string>
+    <string name="release_file_any_processor">可在任何处理器上运行</string>
     <string name="release_file_compatible">也可在这台手机上运行</string>
     <string name="release_file_incompatible">无法在这台手机上运行</string>
     <string name="install_variant_FORMAT">安装 %1$s？</string>
@@ -802,7 +802,7 @@
     <string name="confirm_install_DESC">点按以完成安装 %1$s</string>
     <string name="confirm_update_DESC">点按以完成更新 %1$s</string>
     <string name="show_device_apps_title">显示所有已安装的应用</string>
-    <string name="show_device_apps_DESC">“已安装”标签也会列出这台设备上 Omnify 未提供或未跟随的应用，每个应用都有页面可以打开、卸载或管理它</string>
+    <string name="show_device_apps_DESC">“已安装”标签也会列出这台设备上 Omnify 未提供或未跟随的应用，每个应用都有一个页面，可用于打开、卸载或管理</string>
     <string name="device_apps">其他应用</string>
     <string name="device_apps_system">系统应用</string>
     <string name="device_app_details">详细信息</string>
