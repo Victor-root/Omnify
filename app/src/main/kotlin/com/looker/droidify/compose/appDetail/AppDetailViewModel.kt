@@ -28,6 +28,7 @@ import com.looker.droidify.data.preferringInstalledKey
 import com.looker.droidify.data.presentingRepository
 import com.looker.droidify.data.takesUpdates
 import com.looker.droidify.data.model.App
+import com.looker.droidify.data.model.Html
 import com.looker.droidify.data.signerMismatch
 import com.looker.droidify.compose.components.DescriptionTranslation
 import com.looker.droidify.compose.components.SupportedLanguages
@@ -76,6 +77,8 @@ import com.looker.droidify.utility.common.extension.installerSourceLabel
 import com.looker.droidify.utility.common.extension.isInstalledFromGooglePlay
 import com.looker.droidify.utility.common.extension.singleSignature
 import com.looker.droidify.utility.common.extension.versionCodeCompat
+import com.looker.droidify.utility.text.StyledHtml
+import com.looker.droidify.utility.text.toStyledHtml
 import com.looker.droidify.work.BatchUpdateProgress
 import com.looker.droidify.work.UpdateAllWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -254,6 +257,17 @@ class AppDetailViewModel @Inject constructor(
     // Diagnostics only: when the page was asked for, to time each step of opening it.
     private val openedAt = if (BuildConfig.DIAGNOSTICS) SystemClock.elapsedRealtime() else 0L
 
+    /** The last description read by [styledDescription], with what it read: a sync emits the same app
+     *  again and again, and reading it costs tens of milliseconds on a slow phone. */
+    private var lastDescription: Pair<Html, StyledHtml?>? = null
+
+    /** [description] read into styled text, here on the flow's thread rather than on the main thread
+     *  while the page is first drawn, where it took the best part of that frame. */
+    private fun styledDescription(description: Html): StyledHtml? {
+        lastDescription?.let { (html, styled) -> if (html == description) return styled }
+        return description.takeIf { it.isNotBlank() }?.toStyledHtml().also { lastDescription = description to it }
+    }
+
     val state: StateFlow<AppDetailState> = combine(
         appRepository.getApp(PackageName(packageName)),
         settingsRepository.get { cataloguePrereleasesOf(packageName) }.distinctUntilChanged(),
@@ -305,6 +319,7 @@ class AppDetailViewModel @Inject constructor(
                     }
                     AppDetailState.Success(
                         app = app,
+                        description = styledDescription(app.metadata.description),
                         // The versions the pre-release choice shows: betas hidden leave the list too.
                         packages = allPackages.listedUnder(prereleases),
                         prereleases = prereleases,
@@ -1366,6 +1381,8 @@ sealed interface AppDetailState {
     data class NotFound(val packageName: String) : AppDetailState
     data class Success(
         val app: App,
+        // The app's description read off the main thread (see StyledHtml), null when it has none.
+        val description: StyledHtml?,
         val packages: List<Pair<Package, Repo>>,
         // What the app's betas do (see Settings.cataloguePrereleases), and whether it publishes betas
         // and stable releases both, the only case where that choice changes anything.

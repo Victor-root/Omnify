@@ -34,51 +34,76 @@ import com.looker.droidify.data.model.Html
  * optionally: a + href
  *
  * */
-@Suppress("DEPRECATION")
 fun Html.toAnnotatedString(
     style: SpanStyle = SpanStyle(),
     linkStyle: SpanStyle = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline),
     onUrlClick: (url: String) -> Unit = {},
     onEmailClick: (email: String) -> Unit = {},
-): AnnotatedString {
+): AnnotatedString = toStyledHtml(style).withLinks(linkStyle, onUrlClick, onEmailClick)
+
+/**
+ * An HTML text read into its styled text and the places its links sit: everything slow about
+ * [toAnnotatedString] (the HTML parser, then Linkify looking through the whole text for addresses,
+ * emails and phone numbers), and nothing that needs the screen, so it can be worked out away from the
+ * main thread and the links made clickable once there ([withLinks]).
+ */
+data class StyledHtml(val text: AnnotatedString, val links: List<HtmlLink>)
+
+/** A link of a [StyledHtml], from [start] to [end] in its text. */
+data class HtmlLink(val start: Int, val end: Int, val url: String)
+
+@Suppress("DEPRECATION")
+fun Html.toStyledHtml(style: SpanStyle = SpanStyle()): StyledHtml {
     val spanned = HtmlCompat.fromHtml(raw, HtmlCompat.FROM_HTML_MODE_COMPACT) as Spannable
     LinkifyCompat.addLinks(spanned, Linkify.ALL)
 
     val spans = spanned.getSpans(0, spanned.length, CharacterStyle::class.java)
 
     val builder = AnnotatedString.Builder(spanned.toString())
+    val links = mutableListOf<HtmlLink>()
+    for (span in spans) {
+        val start = spanned.getSpanStart(span)
+        if (start == -1) continue
+        val end = spanned.getSpanEnd(span)
+        if (end == -1) continue
+        if (span !is URLSpan) {
+            builder.addStyle(span.toSpanStyle(style), start, end)
+        } else {
+            links += HtmlLink(start, end, span.url)
+        }
+    }
+    return StyledHtml(builder.toAnnotatedString(), links)
+}
 
-    return with(builder) {
-        for (span in spans) {
-            val start = spanned.getSpanStart(span)
-            if (start == -1) continue
-            val end = spanned.getSpanEnd(span)
-            if (end == -1) continue
-            if (span !is URLSpan) {
-                addStyle(span.toSpanStyle(style), start, end)
+/** The text of this [StyledHtml], its links calling [onUrlClick], or [onEmailClick] for an email. */
+fun StyledHtml.withLinks(
+    linkStyle: SpanStyle = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline),
+    onUrlClick: (url: String) -> Unit = {},
+    onEmailClick: (email: String) -> Unit = {},
+): AnnotatedString {
+    if (links.isEmpty()) return text
+    return with(AnnotatedString.Builder(text)) {
+        for ((start, end, url) in links) {
+            if (url.startsWith("mailto:")) {
+                addLink(
+                    start = start,
+                    end = end,
+                    clickable = LinkAnnotation.Clickable(
+                        styles = TextLinkStyles(style = linkStyle),
+                        tag = url,
+                        linkInteractionListener = { onEmailClick(url.removePrefix("mailto:")) },
+                    ),
+                )
             } else {
-                val url = span.url
-                if (url.startsWith("mailto:")) {
-                    addLink(
-                        start = start,
-                        end = end,
-                        clickable = LinkAnnotation.Clickable(
-                            styles = TextLinkStyles(style = linkStyle),
-                            tag = url,
-                            linkInteractionListener = { onEmailClick(url.removePrefix("mailto:")) },
-                        ),
-                    )
-                } else {
-                    addLink(
-                        start = start,
-                        end = end,
-                        url = LinkAnnotation.Url(
-                            styles = TextLinkStyles(style = linkStyle),
-                            url = url,
-                            linkInteractionListener = { onUrlClick(url) },
-                        ),
-                    )
-                }
+                addLink(
+                    start = start,
+                    end = end,
+                    url = LinkAnnotation.Url(
+                        styles = TextLinkStyles(style = linkStyle),
+                        url = url,
+                        linkInteractionListener = { onUrlClick(url) },
+                    ),
+                )
             }
         }
         toAnnotatedString()

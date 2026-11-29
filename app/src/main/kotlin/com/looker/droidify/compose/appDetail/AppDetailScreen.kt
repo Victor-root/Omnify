@@ -191,7 +191,9 @@ import com.looker.droidify.utility.common.rememberIconAccent
 import com.looker.droidify.utility.common.extension.openAppInfo
 import com.looker.droidify.utility.common.extension.toSafeBitmap
 import com.looker.droidify.utility.common.repoShareUrl
+import com.looker.droidify.utility.text.StyledHtml
 import com.looker.droidify.utility.text.toAnnotatedString
+import com.looker.droidify.utility.text.withLinks
 import com.looker.droidify.compose.theme.AccentBarHeight
 import com.looker.droidify.compose.theme.accentTopAppBarColors
 import com.looker.droidify.compose.theme.ScopedAccentColor
@@ -623,6 +625,7 @@ fun AppDetailScreen(
                         showChangelog = linked
                         viewModel.openChangelog(linked)
                     },
+                    description = (state as AppDetailState.Success).description,
                     descriptionTranslation = descriptionTranslation,
                     supportedLanguages = supportedLanguages,
                     primaryActionFocusRequester = primaryActionFocusRequester,
@@ -820,6 +823,7 @@ private fun AppDetail(
     onCustomButtonClick: (url: String) -> Unit,
     // Opens the changelog in the app, for a link that allows it (see linkedChangelog).
     onChangelogClick: (LinkedChangelog) -> Unit,
+    description: StyledHtml?,
     descriptionTranslation: DescriptionTranslation,
     supportedLanguages: SupportedLanguages,
     primaryActionFocusRequester: FocusRequester,
@@ -1068,6 +1072,7 @@ private fun AppDetail(
                     pushCapabilityConfirmedAbsent = pushCapabilityConfirmedAbsent,
                     onCustomButtonClick = onCustomButtonClick,
                     onChangelogClick = onChangelogClick,
+                    description = description,
                     descriptionTranslation = descriptionTranslation,
                     supportedLanguages = supportedLanguages,
                     sources = listSources,
@@ -1164,6 +1169,7 @@ private fun AppDetail(
                     pushCapabilityConfirmedAbsent = pushCapabilityConfirmedAbsent,
                     onCustomButtonClick = onCustomButtonClick,
                     onChangelogClick = onChangelogClick,
+                    description = description,
                     descriptionTranslation = descriptionTranslation,
                     supportedLanguages = supportedLanguages,
                     sources = listSources,
@@ -1208,6 +1214,7 @@ private fun AppDetailBody(
     onCustomButtonClick: (url: String) -> Unit,
     // Opens the changelog in the app, for a link that allows it (see linkedChangelog).
     onChangelogClick: (LinkedChangelog) -> Unit,
+    description: StyledHtml?,
     descriptionTranslation: DescriptionTranslation,
     supportedLanguages: SupportedLanguages,
     sources: VersionSources,
@@ -1239,18 +1246,16 @@ private fun AppDetailBody(
 ) {
     // The description comes first, right after the hero card, before anything else.
     Spacer(modifier = Modifier.height(8.dp))
-    if (app.metadata.description.isNotBlank()) {
+    if (description != null) {
         SectionHeading(
             title = stringResource(R.string.description),
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp),
         )
         val handler = LocalUriHandler.current
-        // Parsing the HTML description is expensive; do it once per description instead of on
-        // every recomposition (the detail screen recomposes repeatedly while data loads).
+        // Read off the main thread with the page's data (see AppDetailState.Success.description): only its
+        // links are made clickable here, once per description.
         val openUrl: (String) -> Unit = { runCatching { handler.openUri(it) } }
-        val description = remember(app.metadata.description) {
-            app.metadata.description.toAnnotatedString(onUrlClick = openUrl)
-        }
+        val linkedDescription = remember(description) { description.withLinks(onUrlClick = openUrl) }
         // Show the translation when one is ready (the toggle lives in the top bar); otherwise the
         // original formatted text.
         val translated = descriptionTranslation as? DescriptionTranslation.Translated
@@ -1258,7 +1263,7 @@ private fun AppDetailBody(
             translated?.description?.takeIf { it.isNotBlank() }
                 ?.let { Html(it).toAnnotatedString(onUrlClick = openUrl) }
         }
-        val shownDescription = translatedDescription ?: description
+        val shownDescription = translatedDescription ?: linkedDescription
         // How much room is left below the description down to the bottom of the visible screen, so it
         // can collapse to fill exactly that instead of an arbitrary fixed line count.
         var descriptionTopY by remember { mutableStateOf(0) }
