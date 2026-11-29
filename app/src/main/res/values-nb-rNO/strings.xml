@@ -470,6 +470,22 @@
     <string name="repo_section_fdroid">F-Droid-pakkebrønner</string>
     <string name="test_repository_name">Omnify-testversjoner</string>
     <string name="repo_section_omnify_picks">Omnifys utvalg</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d kilde</item>
+        <item quantity="other">%d kilder</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d aktiv</item>
+        <item quantity="other">%d aktive</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d pakkebrønn</item>
+        <item quantity="other">%d pakkebrønner</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d aktiv</item>
+        <item quantity="other">%d aktive</item>
+    </plurals>
     <string name="repo_tab_info">Info</string>
     <string name="repo_tab_apps">Apper</string>
     <string name="repo_enabled_title">Aktivert</string>

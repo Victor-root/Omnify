@@ -36,12 +36,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
@@ -107,13 +105,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
@@ -125,7 +119,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -134,7 +127,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -153,9 +145,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.looker.droidify.BuildConfig
 import com.looker.droidify.R
-import com.looker.droidify.compose.components.AccentPillFace
-import com.looker.droidify.compose.components.AccentPillLabel
-import com.looker.droidify.compose.components.AccentPillTab
+import com.looker.droidify.compose.components.AccentIconPillTab
 import com.looker.droidify.compose.components.AccentPillTabRow
 import com.looker.droidify.compose.components.SyncPercent
 import com.looker.droidify.compose.components.accentFill
@@ -169,7 +159,6 @@ import com.looker.droidify.compose.components.rememberEmptyStateExit
 import com.looker.droidify.compose.components.updateDeparture
 import com.looker.droidify.compose.theme.EmphasizedAccelerate
 import com.looker.droidify.compose.theme.EmphasizedDecelerate
-import com.looker.droidify.compose.theme.LocalAccentBarColor
 import com.looker.droidify.compose.trailUpdatesNav
 import com.looker.droidify.compose.externalApps.ExternalAppTile
 import com.looker.droidify.compose.externalApps.ExternalAppsViewModel
@@ -182,6 +171,7 @@ import com.looker.droidify.data.model.AppMinimal
 import com.looker.droidify.compose.components.AccentTabRow
 import com.looker.droidify.compose.components.CatalogOfflineState
 import com.looker.droidify.compose.components.DiagnosticLogDialog
+import com.looker.droidify.compose.components.HeaderBadge
 import com.looker.droidify.compose.components.NoSourcesState
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
@@ -1571,10 +1561,6 @@ private val AppTab.icon: Int
         AppTab.EXTERNAL -> R.drawable.ic_home_tab_external
     }
 
-/** The updates count on its tab: amber, so it stands out on any accent and on a picked tab's white. */
-private val TabCountColor = Color(0xFFF59E0B)
-private val OnTabCountColor = Color(0xFF1F1300)
-
 /**
  * The home tabs on a touch screen, as pills (see [AccentPillTabRow]), each showing its name, its icon or
  * both, as the user chose ([HomeTabsStyle]). While the pages are dragged, the two tabs they lie between
@@ -1590,110 +1576,18 @@ private fun HomeTabRow(
     // without recomposing them.
     position: () -> Float,
 ) {
-    val accent = LocalAccentBarColor.current
-    val onAccent = LocalOnAccentBarColor.current
     AccentPillTabRow {
         AppTab.entries.forEach { tab ->
-            val name = tabName(tab)
-            val count = if (tab == AppTab.UPDATES) updatesCount else 0
-            AccentPillTab(
+            AccentIconPillTab(
+                style = style,
                 selected = tab == selectedTab,
                 onClick = { onSelectTab(tab) },
-                description = if (count > 0) "$name ($count)" else name,
+                name = tabName(tab),
+                icon = tab.icon,
                 shown = { (1f - abs(position() - tab.ordinal)).coerceIn(0f, 1f) },
-                height = when (style) {
-                    HomeTabsStyle.TEXT -> 44.dp
-                    HomeTabsStyle.ICONS -> 48.dp
-                    HomeTabsStyle.ICONS_AND_TEXT -> 62.dp
-                },
-                shape = if (style == HomeTabsStyle.ICONS_AND_TEXT) RoundedCornerShape(20.dp) else CircleShape,
-            ) { shown ->
-                if (style == HomeTabsStyle.TEXT) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp)) {
-                        Box(Modifier.weight(1f, fill = false)) {
-                            AccentPillFace(shown) { color, modifier -> AccentPillLabel(name, color, modifier) }
-                        }
-                        if (count > 0) {
-                            Spacer(Modifier.width(6.dp))
-                            TabCount(count)
-                        }
-                    }
-                } else {
-                    AccentPillFace(shown) { color, modifier -> TabFace(tab, name, style, color, modifier) }
-                    if (count > 0) {
-                        TabCount(
-                            count = count,
-                            ring = { lerp(accent, onAccent, shown()) },
-                            modifier = Modifier
-                                .align(Alignment.TopCenter)
-                                .offset(x = 15.dp, y = if (style == HomeTabsStyle.ICONS) 5.dp else 4.dp),
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** A home tab's icon, alone or above its name. */
-@Composable
-private fun TabFace(tab: AppTab, name: String, style: HomeTabsStyle, color: Color, modifier: Modifier) {
-    if (style == HomeTabsStyle.ICONS) {
-        Icon(
-            painter = painterResource(tab.icon),
-            contentDescription = null,
-            tint = color,
-            modifier = modifier.size(24.dp),
-        )
-    } else {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = modifier.padding(horizontal = 6.dp),
-        ) {
-            Icon(
-                painter = painterResource(tab.icon),
-                contentDescription = null,
-                tint = color,
-                modifier = Modifier.size(22.dp),
+                count = if (tab == AppTab.UPDATES) updatesCount else 0,
             )
-            AccentPillLabel(name, color, size = 12.5.sp)
         }
-    }
-}
-
-/** The updates count on its tab, ringed in the tab's own colour ([ring]) when it sits on the icon. */
-@Composable
-private fun TabCount(count: Int, modifier: Modifier = Modifier, ring: (() -> Color)? = null) {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = modifier
-            .then(
-                if (ring != null) {
-                    Modifier.drawBehind {
-                        val width = 2.dp.toPx()
-                        drawRoundRect(
-                            color = ring(),
-                            topLeft = Offset(-width, -width),
-                            size = Size(size.width + 2 * width, size.height + 2 * width),
-                            cornerRadius = CornerRadius(size.height / 2 + width),
-                        )
-                    }
-                } else {
-                    Modifier
-                },
-            )
-            .defaultMinSize(minWidth = 19.dp, minHeight = 19.dp)
-            .background(TabCountColor, CircleShape)
-            .padding(horizontal = 5.dp),
-    ) {
-        Text(
-            text = if (count > 99) "99+" else count.toString(),
-            color = OnTabCountColor,
-            fontSize = 11.sp,
-            lineHeight = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
-        )
     }
 }
 
@@ -1701,14 +1595,7 @@ private fun TabCount(count: Int, modifier: Modifier = Modifier, ring: (() -> Col
  *  in a rounded square matching the home tabs below it. */
 @Composable
 private fun OmnifyLogoBadge() {
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .size(42.dp)
-            .background(LocalOnAccentBarColor.current.copy(alpha = 0.22f), RoundedCornerShape(14.dp))
-            .padding(2.dp)
-            .background(colorResource(R.color.ic_launcher_background), RoundedCornerShape(12.dp)),
-    ) {
+    HeaderBadge {
         Image(
             painter = painterResource(R.drawable.ic_omnify_logo),
             contentDescription = null,

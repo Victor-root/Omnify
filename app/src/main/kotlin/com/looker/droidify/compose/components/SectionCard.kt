@@ -2,12 +2,10 @@ package com.looker.droidify.compose.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,9 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.ZeroCornerSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,22 +37,18 @@ import com.looker.droidify.compose.theme.LocalOnAccentBarColor
 
 /**
  * A section of a page as one card like the app page's own ([PremiumCard]), its [title], when it has one,
- * on a band in the accent across its top, with [icon]: the settings' sections, and the repositories'. A
- * tap on the band runs [onBandClick] when given, [bandEnd] closing the band (a chevron folding the
- * section away, say).
+ * on a band in the accent across its top, with [icon]: the settings' sections.
  */
 @Composable
 fun SectionCard(
     title: String?,
     @DrawableRes icon: Int?,
     modifier: Modifier = Modifier,
-    onBandClick: (() -> Unit)? = null,
-    bandEnd: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     PremiumCard(modifier = modifier.padding(start = 8.dp, end = 8.dp, top = 14.dp)) {
         Column {
-            if (title != null) SectionCardBand(title, icon, onBandClick, bandEnd)
+            if (title != null) SectionCardBand(title, icon)
             Column(modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp), content = content)
         }
     }
@@ -65,12 +56,7 @@ fun SectionCard(
 
 /** A section card's name, on a band in the accent across its top. */
 @Composable
-private fun SectionCardBand(
-    title: String,
-    @DrawableRes icon: Int?,
-    onClick: (() -> Unit)?,
-    end: (@Composable RowScope.() -> Unit)?,
-) {
+private fun SectionCardBand(title: String, @DrawableRes icon: Int?) {
     val onAccent = LocalOnAccentBarColor.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -78,7 +64,6 @@ private fun SectionCardBand(
         modifier = Modifier
             .fillMaxWidth()
             .background(LocalAccentBarColor.current)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 20.dp, vertical = 12.dp),
     ) {
         if (icon != null) {
@@ -95,7 +80,6 @@ private fun SectionCardBand(
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
             modifier = Modifier.weight(1f),
         )
-        end?.invoke(this)
     }
 }
 
@@ -109,43 +93,19 @@ class LazySectionCardScope {
 }
 
 /**
- * A [SectionCard] whose rows are items of the list it is in, only built as they come on screen: a card
- * of many rows built in one go held a page's opening for a third of a second on a modest phone. Drawn
- * piece by piece, its band, each row and its end, the frame's colours carried from each piece to the
- * next as they run down the card. The band folds the rows away and back ([collapsed], [onToggle]).
+ * A card like [SectionCard]'s, without its band, whose rows are items of the list it is in, only built as
+ * they come on screen: a card of many rows built in one go held a page's opening for a third of a second
+ * on a modest phone. Drawn piece by piece, a row each, the frame's colours carried from each piece to the
+ * next as they run down the card.
  */
-fun LazyListScope.lazySectionCard(
-    key: String,
-    title: @Composable () -> String,
-    @DrawableRes icon: Int?,
-    collapsed: Boolean,
-    onToggle: () -> Unit,
-    build: LazySectionCardScope.() -> Unit,
-) {
-    val rows = if (collapsed) emptyList() else LazySectionCardScope().apply(build).rows
-    // The band, then each row, the last of them ending the card: a piece of its own for the end was
-    // shorter than the card's rounded corners, which then came out notched.
-    val pieces = rows.size + 1
-    item(key = "$key-band", contentType = "section-band") {
-        SectionCardPiece(index = 0, pieces = pieces, modifier = Modifier.padding(top = 14.dp)) {
-            SectionCardBand(
-                title = title(),
-                icon = icon,
-                onClick = onToggle,
-                end = {
-                    Icon(
-                        imageVector = if (collapsed) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
-                        contentDescription = null,
-                        tint = LocalOnAccentBarColor.current,
-                    )
-                },
-            )
-            Spacer(Modifier.height(if (rows.isEmpty()) 16.dp else 8.dp))
-        }
-    }
+fun LazyListScope.lazySectionCard(build: LazySectionCardScope.() -> Unit) {
+    val rows = LazySectionCardScope().apply(build).rows
+    // The first and last rows open and end the card: a piece of its own for either was shorter than the
+    // card's rounded corners, which then came out notched.
     rows.forEachIndexed { index, (rowKey, content) ->
         item(key = rowKey, contentType = "section-row") {
-            SectionCardPiece(index = index + 1, pieces = pieces, modifier = Modifier.animateItem()) {
+            SectionCardPiece(index = index, pieces = rows.size, modifier = Modifier.animateItem()) {
+                if (index == 0) Spacer(Modifier.height(8.dp))
                 Column(Modifier.padding(horizontal = 4.dp)) { content() }
                 if (index == rows.lastIndex) Spacer(Modifier.height(8.dp))
             }
@@ -197,7 +157,7 @@ private fun SectionCardPiece(
                     }
                 }
             }
-            // The band's accent kept within the card's rounded top.
+            // The first row's touch feedback kept within the card's rounded top.
             .then(if (first) Modifier.clip(card.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize)) else Modifier),
         content = content,
     )

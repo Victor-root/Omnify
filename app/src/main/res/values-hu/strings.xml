@@ -265,6 +265,22 @@
     <string name="repo_section_fdroid">F-Droid-tárolók</string>
     <string name="test_repository_name">Omnify tesztverziók</string>
     <string name="repo_section_omnify_picks">Az Omnify válogatása</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d forrás</item>
+        <item quantity="other">%d forrás</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d bekapcsolva</item>
+        <item quantity="other">%d bekapcsolva</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d tároló</item>
+        <item quantity="other">%d tároló</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d bekapcsolva</item>
+        <item quantity="other">%d bekapcsolva</item>
+    </plurals>
     <string name="repo_tab_info">Információ</string>
     <string name="repo_tab_apps">Alkalmazások</string>
     <string name="repo_enabled_title">Engedélyezve</string>

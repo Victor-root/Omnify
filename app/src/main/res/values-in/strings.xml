@@ -585,6 +585,18 @@
     <string name="repo_section_fdroid">Repositori F-Droid</string>
     <string name="test_repository_name">Build uji Omnify</string>
     <string name="repo_section_omnify_picks">Pilihan Omnify</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="other">%d sumber</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="other">%d aktif</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="other">%d repositori</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="other">%d aktif</item>
+    </plurals>
     <string name="repo_tab_info">Info</string>
     <string name="repo_tab_apps">Aplikasi</string>
     <string name="repo_enabled_title">Aktif</string>

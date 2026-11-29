@@ -287,6 +287,18 @@
     <string name="repo_section_fdroid">Kho F-Droid</string>
     <string name="test_repository_name">Bản thử nghiệm Omnify</string>
     <string name="repo_section_omnify_picks">Lựa chọn của Omnify</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="other">%d nguồn</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="other">%d đang bật</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="other">%d kho</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="other">%d đang bật</item>
+    </plurals>
     <string name="repo_tab_info">Thông tin</string>
     <string name="repo_tab_apps">Ứng dụng</string>
     <string name="repo_enabled_title">Đã bật</string>

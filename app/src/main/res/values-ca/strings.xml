@@ -245,6 +245,26 @@
     <string name="repo_section_fdroid">Repositoris de F-Droid</string>
     <string name="test_repository_name">Compilacions de prova d\'Omnify</string>
     <string name="repo_section_omnify_picks">Seleccions d\'Omnify</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d font</item>
+        <item quantity="many">%d fonts</item>
+        <item quantity="other">%d fonts</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d activa</item>
+        <item quantity="many">%d actives</item>
+        <item quantity="other">%d actives</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d repositori</item>
+        <item quantity="many">%d repositoris</item>
+        <item quantity="other">%d repositoris</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d actiu</item>
+        <item quantity="many">%d actius</item>
+        <item quantity="other">%d actius</item>
+    </plurals>
     <string name="repo_tab_info">Informació</string>
     <string name="repo_tab_apps">Aplicacions</string>
     <string name="repo_enabled_title">Activat</string>

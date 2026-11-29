@@ -1,22 +1,28 @@
 package com.looker.droidify.compose.components
 
+import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabPosition
@@ -27,10 +33,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +57,7 @@ import kotlin.math.roundToInt
 import com.looker.droidify.compose.theme.LocalAccentBarColor
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.compose.theme.LocalOnAccentBarColor
+import com.looker.droidify.datastore.model.HomeTabsStyle
 
 // Material3's suggested replacements (PrimaryTabRow/SecondaryTabRow) don't just rename this: their
 // `indicator` lambda is scoped to a different receiver (TabIndicatorScope, not this custom indicator's
@@ -116,7 +127,8 @@ private fun AccentTabIndicator(position: () -> Float, tabPositions: List<TabPosi
 
 /**
  * Tabs named by [labels] under an accent header: pills on a touch screen ([AccentPillTabRow]), the header's
- * own tab row on a television ([AccentTabRow]).
+ * own tab row on a television ([AccentTabRow]). With [icons], one per label, the pills are the home tabs'
+ * own, shown as [style] has it ([AccentIconPillTab]).
  */
 @Composable
 fun AccentTabs(
@@ -124,6 +136,8 @@ fun AccentTabs(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    icons: List<Int>? = null,
+    style: HomeTabsStyle = HomeTabsStyle.ICONS_AND_TEXT,
 ) {
     if (LocalIsTelevision.current) {
         AccentTabRow(selectedTabIndex = selectedIndex, modifier = modifier) {
@@ -141,9 +155,19 @@ fun AccentTabs(
     } else {
         AccentPillTabRow(modifier) {
             labels.forEachIndexed { index, label ->
-                AccentPillTab(selected = index == selectedIndex, onClick = { onSelect(index) }, description = label) { shown ->
-                    AccentPillFace(shown) { color, faceModifier ->
-                        AccentPillLabel(label, color, faceModifier.padding(horizontal = 12.dp))
+                if (icons != null) {
+                    AccentIconPillTab(
+                        style = style,
+                        selected = index == selectedIndex,
+                        onClick = { onSelect(index) },
+                        name = label,
+                        icon = icons[index],
+                    )
+                } else {
+                    AccentPillTab(selected = index == selectedIndex, onClick = { onSelect(index) }, description = label) { shown ->
+                        AccentPillFace(shown) { color, faceModifier ->
+                            AccentPillLabel(label, color, faceModifier.padding(horizontal = 12.dp))
+                        }
                     }
                 }
             }
@@ -233,3 +257,122 @@ fun AccentPillLabel(text: String, color: Color, modifier: Modifier = Modifier, s
     )
 }
 
+/**
+ * A tab of an [AccentPillTabRow] shown as [style] has it: its [name], its [icon] or both. The home tabs,
+ * and the tabs made to look like them. A [count] above 0 is badged on it, the home's updates for one.
+ * [shown] as for [AccentPillTab].
+ */
+@Composable
+fun RowScope.AccentIconPillTab(
+    style: HomeTabsStyle,
+    selected: Boolean,
+    onClick: () -> Unit,
+    name: String,
+    @DrawableRes icon: Int,
+    shown: (() -> Float)? = null,
+    count: Int = 0,
+) {
+    val accent = LocalAccentBarColor.current
+    val onAccent = LocalOnAccentBarColor.current
+    AccentPillTab(
+        selected = selected,
+        onClick = onClick,
+        description = if (count > 0) "$name ($count)" else name,
+        shown = shown,
+        height = when (style) {
+            HomeTabsStyle.TEXT -> 44.dp
+            HomeTabsStyle.ICONS -> 48.dp
+            HomeTabsStyle.ICONS_AND_TEXT -> 62.dp
+        },
+        shape = if (style == HomeTabsStyle.ICONS_AND_TEXT) RoundedCornerShape(20.dp) else CircleShape,
+    ) { shownNow ->
+        if (style == HomeTabsStyle.TEXT) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 6.dp)) {
+                Box(Modifier.weight(1f, fill = false)) {
+                    AccentPillFace(shownNow) { color, modifier -> AccentPillLabel(name, color, modifier) }
+                }
+                if (count > 0) {
+                    Spacer(Modifier.width(6.dp))
+                    PillTabCount(count)
+                }
+            }
+        } else {
+            AccentPillFace(shownNow) { color, modifier -> PillIconFace(icon, name, style, color, modifier) }
+            if (count > 0) {
+                PillTabCount(
+                    count = count,
+                    ring = { lerp(accent, onAccent, shownNow()) },
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .offset(x = 15.dp, y = if (style == HomeTabsStyle.ICONS) 5.dp else 4.dp),
+                )
+            }
+        }
+    }
+}
+
+/** An [AccentIconPillTab]'s icon, alone or above its name. */
+@Composable
+private fun PillIconFace(@DrawableRes icon: Int, name: String, style: HomeTabsStyle, color: Color, modifier: Modifier) {
+    if (style == HomeTabsStyle.ICONS) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = color,
+            modifier = modifier.size(24.dp),
+        )
+    } else {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = modifier.padding(horizontal = 6.dp),
+        ) {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                tint = color,
+                modifier = Modifier.size(22.dp),
+            )
+            AccentPillLabel(name, color, size = 12.5.sp)
+        }
+    }
+}
+
+/** A tab's count: amber, so it stands out on any accent and on a picked tab's white. */
+private val PillTabCountColor = Color(0xFFF59E0B)
+private val OnPillTabCountColor = Color(0xFF1F1300)
+
+/** An [AccentIconPillTab]'s count, ringed in the tab's own colour ([ring]) when it sits on the icon. */
+@Composable
+private fun PillTabCount(count: Int, modifier: Modifier = Modifier, ring: (() -> Color)? = null) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .then(
+                if (ring != null) {
+                    Modifier.drawBehind {
+                        val width = 2.dp.toPx()
+                        drawRoundRect(
+                            color = ring(),
+                            topLeft = Offset(-width, -width),
+                            size = Size(size.width + 2 * width, size.height + 2 * width),
+                            cornerRadius = CornerRadius(size.height / 2 + width),
+                        )
+                    }
+                } else {
+                    Modifier
+                },
+            )
+            .defaultMinSize(minWidth = 19.dp, minHeight = 19.dp)
+            .background(PillTabCountColor, CircleShape)
+            .padding(horizontal = 5.dp),
+    ) {
+        Text(
+            text = if (count > 99) "99+" else count.toString(),
+            color = OnPillTabCountColor,
+            fontSize = 11.sp,
+            lineHeight = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+        )
+    }
+}

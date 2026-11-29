@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="application_name" translatable="false">Omnify</string>
-    <!-- Fixed brand name for the "installed via …" attribution, unlike application_name (overridden per
-         build flavour, e.g. "Omnify (D)" in debug): an app installed through Omnify should read the
-         same regardless of which build variant did the installing. -->
+    <!-- Fixed brand name, unlike application_name (overridden per build flavour, e.g. "Omnify (D)" in
+         debug), wherever it names Omnify itself rather than the build running: the "installed via …"
+         attribution, which should read the same regardless of which build variant did the installing,
+         and the Repositories page's tab for Omnify's picks. -->
     <string name="installer_self_name" translatable="false">Omnify</string>
     <string name="cleartext_allowed" translatable="false">false</string>
     <!-- Name shown in the app's header: the app name, except on the test build (see src/trial). -->
@@ -396,6 +397,7 @@
     <string name="play_store_install_source">Show Google Play as install source</string>
     <string name="play_store_install_source_summary">Apps installed with Shizuku or root appear as installed from Google Play instead of Omnify</string>
     <string name="google_play_name" translatable="false">Google Play</string>
+    <string name="fdroid_name" translatable="false">F-Droid</string>
     <string name="install_source_shown_as">Shown as: %1$s</string>
     <string name="unspecified">Unspecified</string>
     <string name="insufficient_storage">Insufficient space</string>
@@ -501,6 +503,22 @@
     <string name="repo_section_fdroid">F-Droid repositories</string>
     <string name="test_repository_name">Omnify test builds</string>
     <string name="repo_section_omnify_picks">Omnify\'s picks</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d enabled</item>
+        <item quantity="other">%d enabled</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d repository</item>
+        <item quantity="other">%d repositories</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d enabled</item>
+        <item quantity="other">%d enabled</item>
+    </plurals>
     <string name="repo_tab_info">Info</string>
     <string name="repo_tab_apps">Apps</string>
     <string name="repo_enabled_title">Enabled</string>

@@ -595,6 +595,22 @@
     <string name="repo_section_fdroid">F-Droid depoları</string>
     <string name="test_repository_name">Omnify test derlemeleri</string>
     <string name="repo_section_omnify_picks">Omnify\'nin seçimleri</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d kaynak</item>
+        <item quantity="other">%d kaynak</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d etkin</item>
+        <item quantity="other">%d etkin</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d depo</item>
+        <item quantity="other">%d depo</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d etkin</item>
+        <item quantity="other">%d etkin</item>
+    </plurals>
     <string name="repo_tab_info">Bilgi</string>
     <string name="repo_tab_apps">Uygulamalar</string>
     <string name="repo_enabled_title">Etkin</string>

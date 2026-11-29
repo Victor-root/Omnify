@@ -3,6 +3,7 @@ package com.looker.droidify.compose.repoList
 import android.content.Context
 import android.content.res.Configuration
 import androidx.annotation.DrawableRes
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -58,6 +60,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -80,8 +83,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
@@ -91,8 +96,10 @@ import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.AccentAlertDialog
+import com.looker.droidify.compose.components.AccentTabs
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
+import com.looker.droidify.compose.components.HeaderBadge
 import com.looker.droidify.compose.components.LazySectionCardScope
 import com.looker.droidify.compose.components.accentDialogBackground
 import com.looker.droidify.compose.components.forFloatingBackground
@@ -139,7 +146,7 @@ fun RepoListScreen(
     val repos by viewModel.stream.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val syncingRepoIds by viewModel.syncingRepoIds.collectAsStateWithLifecycle()
-    val collapsedSections by viewModel.collapsedSections.collectAsStateWithLifecycle()
+    val homeTabsStyle by viewModel.homeTabsStyle.collectAsStateWithLifecycle()
 
     // The External sources live alongside the F-Droid repos here: this screen is source management
     // (enable / disable / add / remove). The apps themselves (install, launch…) are on the External
@@ -207,7 +214,7 @@ fun RepoListScreen(
         PendingSharedSource.clear()
     }
 
-    // Each section lists its sources one after another, sorted alphabetically by display name. Now that
+    // Each tab lists its sources one after another, sorted alphabetically by display name. Now that
     // every repo has a real logo (or a letter monogram), the icons make scanning easy without grouping.
     // Account sources show as one row each; the apps they discovered are folded into that account, so the
     // flat list shows only standalone (single-repo) sources, with the accounts listed above them.
@@ -221,7 +228,7 @@ fun RepoListScreen(
         externalApps.filter { it.accountKey == null }.sortedBy { it.label.trim().lowercase() }
     }
     // Omnify's own suggestions (see ExternalApp.curated/ExternalAccount.curated) get their own
-    // "Omnify's picks" section further down, separate from whatever the user added themselves.
+    // tab, separate from whatever the user added themselves.
     val regularAccounts = remember(sortedAccounts) {
         sortedAccounts.filter { !it.curated }
     }
@@ -250,11 +257,18 @@ fun RepoListScreen(
         )
     }
 
-    // TV / D-pad: the top bar doesn't release focus downward on its own; this lets "down" drop from the
+    // Saved, so that coming back from a repository or a source opened from a tab lands on that tab again.
+    var selectedTab by rememberSaveable { mutableStateOf(RepoTab.EXTERNAL) }
+    // Each tab keeps where it was scrolled to.
+    val listStates = RepoTab.entries.map { rememberLazyListState() }
+
+    // TV / D-pad: the header doesn't release focus downward on its own; this lets "down" drop from the
     // header into the list. No effect on touch.
     val contentFocusRequester = remember { FocusRequester() }
     val isTelevision = LocalIsTelevision.current
-    val header = rememberCollapsibleHeader()
+    val header = rememberCollapsibleHeader(endsWithTabs = true)
+    // A tab too short to scroll would otherwise leave a hidden header no way back.
+    header.RevealOnChange(selectedTab)
     // Android TV must always land the D-pad focus somewhere on entry, or a remote press with nothing
     // focused times out input dispatch and kills the app. Retried briefly because the list isn't laid
     // out on the very first frame. No-op on touch.
@@ -270,152 +284,162 @@ fun RepoListScreen(
     Scaffold(
         modifier = header.scaffoldModifier,
         topBar = {
-            TopAppBar(
-                colors = accentTopAppBarColors(),
-                expandedHeight = AccentBarHeight,
-                modifier = header.headerModifier.tvDpadDownTo(contentFocusRequester),
-                title = { Text(text = stringResource(R.string.repositories)) },
-                navigationIcon = { BackButton(onBackClick) },
-                actions = {
-                    IconButton(onClick = { showAddChooser = true }) {
-                        Icon(
-                            painterResource(R.drawable.ic_tabler_plus),
-                            contentDescription = stringResource(R.string.add_source_title),
-                        )
-                    }
-                },
-            )
+            Column(modifier = header.headerModifier.tvDpadDownTo(contentFocusRequester)) {
+                TopAppBar(
+                    colors = accentTopAppBarColors(),
+                    expandedHeight = AccentBarHeight,
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RepositoriesBadge()
+                            Spacer(Modifier.width(12.dp))
+                            Text(text = stringResource(R.string.repositories))
+                        }
+                    },
+                    navigationIcon = { BackButton(onBackClick) },
+                    actions = {
+                        IconButton(onClick = { showAddChooser = true }) {
+                            Icon(
+                                painterResource(R.drawable.ic_tabler_plus),
+                                contentDescription = stringResource(R.string.add_source_title),
+                            )
+                        }
+                    },
+                )
+                AccentTabs(
+                    labels = RepoTab.entries.map { stringResource(it.label) },
+                    selectedIndex = selectedTab.ordinal,
+                    onSelect = { selectedTab = RepoTab.entries[it] },
+                    icons = RepoTab.entries.map { it.icon },
+                    style = homeTabsStyle,
+                )
+            }
         },
     ) { contentPadding ->
         FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
-        LazyColumn(
-            contentPadding = contentPadding,
-            modifier = Modifier
-                .focusRequester(contentFocusRequester)
-                .focusGroup(),
-        ) {
-            // A thin wavy progress line + label, right at the top of the scrolling content (not pinned
-            // under the header) — it scrolls away with the rest of the list instead of permanently
-            // occupying a reserved slot under the top bar, so the whole header stays about a sync as
-            // briefly as the sync itself does.
-            if (isSyncing) {
-                item(key = "sync-banner", contentType = "sync-banner") {
-                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text(
-                            text = stringResource(R.string.syncing),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 4.dp),
-                        )
-                        // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
-                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().graphicsLayer())
-                    }
-                }
-            }
-            repoSection(
-                key = SECTION_KEY_EXTERNAL,
-                title = R.string.repo_section_external,
-                icon = R.drawable.ic_home_tab_external,
-                collapsed = SECTION_KEY_EXTERNAL in collapsedSections,
-                onToggle = { viewModel.toggleSectionCollapsed(SECTION_KEY_EXTERNAL) },
-                isTelevision = isTelevision,
+        key(selectedTab) {
+            LazyColumn(
+                state = listStates[selectedTab.ordinal],
+                contentPadding = contentPadding,
+                modifier = Modifier
+                    .focusRequester(contentFocusRequester)
+                    .focusGroup(),
             ) {
-                if (regularAccounts.isEmpty() && regularExternalApps.isEmpty()) {
-                    row("external-empty") {
-                        Text(
-                            text = stringResource(R.string.external_empty_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp),
-                        )
+                // A thin wavy progress line + label, right at the top of the scrolling content (not pinned
+                // under the header): it scrolls away with the rest of the list instead of permanently
+                // occupying a reserved slot under the top bar, so the whole header stays about a sync as
+                // briefly as the sync itself does.
+                if (isSyncing) {
+                    item(key = "sync-banner", contentType = "sync-banner") {
+                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                            Text(
+                                text = stringResource(R.string.syncing),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 4.dp),
+                            )
+                            // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
+                            LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().graphicsLayer())
+                        }
                     }
                 }
-                regularAccounts.forEach { account ->
-                    row("acc-${account.key}") {
-                        ExternalAccountItem(
-                            account = account,
-                            appCount = accountAppCounts[account.key] ?: 0,
-                            isScanning = account.key in scanningAccounts,
-                            onOpen = { onAccountClick(account.key) },
-                            onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
-                            onRescan = { externalViewModel.rescanAccount(account) },
-                            onRemove = { externalViewModel.removeAccount(account) },
-                        )
+                when (selectedTab) {
+                    RepoTab.EXTERNAL -> repoTab(
+                        tab = RepoTab.EXTERNAL,
+                        total = regularAccounts.size + regularExternalApps.size,
+                        enabled = regularAccounts.count { it.enabled } + regularExternalApps.count { it.enabled },
+                    ) {
+                        if (regularAccounts.isEmpty() && regularExternalApps.isEmpty()) {
+                            row("external-empty") {
+                                Text(
+                                    text = stringResource(R.string.external_empty_hint),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(16.dp),
+                                )
+                            }
+                        }
+                        regularAccounts.forEach { account ->
+                            row("acc-${account.key}") {
+                                ExternalAccountItem(
+                                    account = account,
+                                    appCount = accountAppCounts[account.key] ?: 0,
+                                    isScanning = account.key in scanningAccounts,
+                                    onOpen = { onAccountClick(account.key) },
+                                    onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
+                                    onRescan = { externalViewModel.rescanAccount(account) },
+                                    onRemove = { externalViewModel.removeAccount(account) },
+                                )
+                            }
+                        }
+                        regularExternalApps.forEach { app ->
+                            row("ext-${app.key}") {
+                                ExternalSourceItem(
+                                    app = app,
+                                    isInstalled = app.key in externalInstalledKeys,
+                                    onOpen = { onSourceClick(app.key) },
+                                    onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
+                                    onEdit = { editingExternal = app },
+                                    onSend = { sendingExternal = app },
+                                    onRemove = { externalViewModel.remove(app.key) },
+                                )
+                            }
+                        }
                     }
-                }
-                regularExternalApps.forEach { app ->
-                    row("ext-${app.key}") {
-                        ExternalSourceItem(
-                            app = app,
-                            isInstalled = app.key in externalInstalledKeys,
-                            onOpen = { onSourceClick(app.key) },
-                            onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
-                            onEdit = { editingExternal = app },
-                            onSend = { sendingExternal = app },
-                            onRemove = { externalViewModel.remove(app.key) },
-                        )
-                    }
-                }
-            }
 
-            repoSection(
-                key = SECTION_KEY_FDROID,
-                title = R.string.repo_section_fdroid,
-                icon = R.drawable.ic_category_own_repo,
-                collapsed = SECTION_KEY_FDROID in collapsedSections,
-                onToggle = { viewModel.toggleSectionCollapsed(SECTION_KEY_FDROID) },
-                isTelevision = isTelevision,
-            ) {
-                sortedRepos.forEach { repo ->
-                    row("repo-${repo.id}") {
-                        RepoItem(
-                            onClick = { onRepoClick(repo.id) }.takeUnless { TestRepository.hides(repo.address) },
-                            onToggle = { viewModel.toggleRepo(repo) },
-                            repo = repo,
-                            isSyncing = repo.id in syncingRepoIds,
-                        )
+                    RepoTab.FDROID -> repoTab(
+                        tab = RepoTab.FDROID,
+                        total = sortedRepos.size,
+                        enabled = sortedRepos.count { it.enabled },
+                    ) {
+                        sortedRepos.forEach { repo ->
+                            row("repo-${repo.id}") {
+                                RepoItem(
+                                    onClick = { onRepoClick(repo.id) }.takeUnless { TestRepository.hides(repo.address) },
+                                    onToggle = { viewModel.toggleRepo(repo) },
+                                    repo = repo,
+                                    isSyncing = repo.id in syncingRepoIds,
+                                )
+                            }
+                        }
                     }
-                }
-            }
 
-            // A hand-picked, growing set of sources Omnify itself suggests (starting with its own repo),
-            // separate from anything the user added themselves — disabled by default (aside from
-            // Omnify's own update channel, seeded active), left entirely to the user to opt into.
-            // The Omnify repo itself leads the section, with the Victor-root account (every other app
-            // of its own author) right below it — both are curated, but the repo is the one people
-            // actually want first (it's Omnify's own update channel).
-            repoSection(
-                key = SECTION_KEY_OMNIFY_PICKS,
-                title = R.string.repo_section_omnify_picks,
-                icon = R.drawable.ic_omnify_logo,
-                collapsed = SECTION_KEY_OMNIFY_PICKS in collapsedSections,
-                onToggle = { viewModel.toggleSectionCollapsed(SECTION_KEY_OMNIFY_PICKS) },
-                isTelevision = isTelevision,
-            ) {
-                curatedExternalApps.forEach { app ->
-                    row("ext-${app.key}") {
-                        ExternalSourceItem(
-                            app = app,
-                            isInstalled = app.key in externalInstalledKeys,
-                            onOpen = { onSourceClick(app.key) },
-                            onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
-                            onEdit = null,
-                            onSend = null,
-                            onRemove = null,
-                        )
-                    }
-                }
-                curatedAccounts.forEach { account ->
-                    row("acc-${account.key}") {
-                        ExternalAccountItem(
-                            account = account,
-                            appCount = accountAppCounts[account.key] ?: 0,
-                            isScanning = account.key in scanningAccounts,
-                            onOpen = { onAccountClick(account.key) },
-                            onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
-                            onRescan = { externalViewModel.rescanAccount(account) },
-                            onRemove = { externalViewModel.removeAccount(account) },
-                        )
+                    // A hand-picked, growing set of sources Omnify itself suggests (starting with its own
+                    // repo), separate from anything the user added themselves, disabled by default (aside
+                    // from Omnify's own update channel, seeded active), left entirely to the user to opt
+                    // into. The Omnify repo itself leads the tab, with the Victor-root account (every other
+                    // app of its own author) right below it. Both are curated, but the repo is the one
+                    // people actually want first (it's Omnify's own update channel).
+                    RepoTab.OMNIFY -> repoTab(
+                        tab = RepoTab.OMNIFY,
+                        total = curatedExternalApps.size + curatedAccounts.size,
+                        enabled = curatedExternalApps.count { it.enabled } + curatedAccounts.count { it.enabled },
+                    ) {
+                        curatedExternalApps.forEach { app ->
+                            row("ext-${app.key}") {
+                                ExternalSourceItem(
+                                    app = app,
+                                    isInstalled = app.key in externalInstalledKeys,
+                                    onOpen = { onSourceClick(app.key) },
+                                    onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
+                                    onEdit = null,
+                                    onSend = null,
+                                    onRemove = null,
+                                )
+                            }
+                        }
+                        curatedAccounts.forEach { account ->
+                            row("acc-${account.key}") {
+                                ExternalAccountItem(
+                                    account = account,
+                                    appCount = accountAppCounts[account.key] ?: 0,
+                                    isScanning = account.key in scanningAccounts,
+                                    onOpen = { onAccountClick(account.key) },
+                                    onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
+                                    onRescan = { externalViewModel.rescanAccount(account) },
+                                    onRemove = { externalViewModel.removeAccount(account) },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -439,6 +463,7 @@ fun RepoListScreen(
             },
             onChooseObtainium = {
                 showAddChooser = false
+                selectedTab = RepoTab.EXTERNAL
                 importObtainium()
             },
         )
@@ -450,6 +475,8 @@ fun RepoListScreen(
         LaunchedEffect(addState) {
             if (addState == AddSourceState.SUCCESS) {
                 showAddAccount = false
+                // Where what was just added shows.
+                selectedTab = RepoTab.EXTERNAL
                 prefill = SourceDraft()
                 externalViewModel.consumeAddState()
             }
@@ -491,6 +518,7 @@ fun RepoListScreen(
         LaunchedEffect(addState) {
             if (addState == AddSourceState.SUCCESS) {
                 showAddExternal = false
+                selectedTab = RepoTab.EXTERNAL
                 prefill = SourceDraft()
                 externalViewModel.consumeAddState()
             }
@@ -711,73 +739,92 @@ internal fun OmnifyLogoIcon(modifier: Modifier = Modifier) {
     }
 }
 
-/** A tracked source section's title, with a chevron to collapse/expand it — sections start expanded;
- *  [collapsed] is whatever the user last chose, remembered across app restarts (see
- *  [RepoListViewModel.collapsedSections]). Lets someone with many sources jump straight to the section
- *  they want by folding away the ones they don't, instead of always scrolling past all of them. */
+/** The page's tabs, named and drawn as the home's ([label], [icon]), each with the [title] above its list
+ *  and what it counts there: its sources or repositories ([count]), and how many are on ([enabledCount]). */
+private enum class RepoTab(
+    @param:StringRes val label: Int,
+    @param:DrawableRes val icon: Int,
+    @param:StringRes val title: Int,
+    @param:PluralsRes val count: Int,
+    @param:PluralsRes val enabledCount: Int,
+) {
+    EXTERNAL(
+        label = R.string.tab_external,
+        icon = R.drawable.ic_home_tab_external,
+        title = R.string.repo_section_external,
+        count = R.plurals.repo_tab_sources_COUNT,
+        enabledCount = R.plurals.repo_tab_enabled_sources_COUNT,
+    ),
+    FDROID(
+        label = R.string.fdroid_name,
+        icon = R.drawable.ic_fdroid,
+        title = R.string.repo_section_fdroid,
+        count = R.plurals.repo_tab_repositories_COUNT,
+        enabledCount = R.plurals.repo_tab_enabled_repositories_COUNT,
+    ),
+    OMNIFY(
+        label = R.string.installer_self_name,
+        icon = R.drawable.ic_omnify_logo,
+        title = R.string.repo_section_omnify_picks,
+        count = R.plurals.repo_tab_sources_COUNT,
+        enabledCount = R.plurals.repo_tab_enabled_sources_COUNT,
+    ),
+}
+
+/** The header's square beside the page's name, a repository's box in it: a reminder of the home's own. */
 @Composable
-private fun SectionHeader(title: String, collapsed: Boolean, onToggle: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            // The extra breathing room above a new section lives here, OUTSIDE the highlight — a real
-            // screenshot showed the title sitting visibly below-centre in the focus/hover box, because
-            // this used to be a single .padding(top = 20.dp, bottom = 4.dp) *inside* the tvFocusFill+
-            // clickable chain: Compose sizes the highlight around the row's full padded bounds, so that
-            // 16dp top/bottom mismatch became a 16dp-taller gap above the text than below it. Same total
-            // 20dp gap above the row as before (16dp here + 4dp below, inside the now-symmetric padding),
-            // just split so the highlight box itself stays centred on its content.
-            .padding(top = 16.dp)
-            .tvFocusFill(RoundedCornerShape(12.dp))
-            .clickable(onClick = onToggle)
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.weight(1f),
-        )
+private fun RepositoriesBadge() {
+    HeaderBadge {
         Icon(
-            imageVector = if (collapsed) Icons.Default.ExpandMore else Icons.Default.ExpandLess,
+            painter = painterResource(R.drawable.ic_tabler_box),
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
+            tint = Color.White,
+            modifier = Modifier.size(26.dp),
         )
     }
 }
 
-/**
- * A section of the page, [title] with [icon]: on a touch screen a card like the settings' sections
- * ([lazySectionCard]), its accent band folding the rows away and back; on a television, as the settings
- * keep it there too, its heading above rows of their own, the remote moving through them one by one.
- */
-private fun LazyListScope.repoSection(
-    key: String,
-    @StringRes title: Int,
-    @DrawableRes icon: Int,
-    collapsed: Boolean,
-    onToggle: () -> Unit,
-    isTelevision: Boolean,
+/** [tab]'s list: its title and counts ([total], [enabled] of them on), then its rows ([build]) in a card
+ *  like the settings' ([lazySectionCard]). */
+private fun LazyListScope.repoTab(
+    tab: RepoTab,
+    total: Int,
+    enabled: Int,
     build: LazySectionCardScope.() -> Unit,
 ) {
-    if (isTelevision) {
-        item(key = "$key-header", contentType = "header") {
-            SectionHeader(title = stringResource(title), collapsed = collapsed, onToggle = onToggle)
-        }
-        if (!collapsed) {
-            LazySectionCardScope().apply(build).rows.forEach { (rowKey, content) -> item(key = rowKey) { content() } }
-        }
-    } else {
-        lazySectionCard(key, title = { stringResource(title) }, icon, collapsed, onToggle, build)
-    }
+    item(key = "caption", contentType = "caption") { RepoTabCaption(tab, total, enabled) }
+    lazySectionCard(build)
 }
 
-/** Keys for [RepoListViewModel.collapsedSections] — fixed and language-independent (unlike the header
- *  titles themselves), so a collapsed choice survives a device language change. */
-private const val SECTION_KEY_EXTERNAL = "external"
-private const val SECTION_KEY_FDROID = "fdroid"
-private const val SECTION_KEY_OMNIFY_PICKS = "omnify_picks"
+/** A tab's title above its list, with how many sources or repositories it holds and how many are on. */
+@Composable
+private fun RepoTabCaption(tab: RepoTab, total: Int, enabled: Int) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+    ) {
+        Text(
+            text = stringResource(tab.title),
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .alignByBaseline(),
+        )
+        Text(
+            text = pluralStringResource(tab.count, total, total) + " · " +
+                pluralStringResource(tab.enabledCount, enabled, enabled),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            modifier = Modifier.alignByBaseline(),
+        )
+    }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

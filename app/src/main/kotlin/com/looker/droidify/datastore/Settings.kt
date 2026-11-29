@@ -119,11 +119,6 @@ data class Settings(
      *  page scrolling on the right). On by default on eligible screens; off hides the feature entirely
      *  for users who don't want it, regardless of the per-screen toggle button. */
     val splitViewEnabled: Boolean = true,
-    /** Repositories screen sections the user has collapsed, by a fixed key ("external", "fdroid",
-     *  "omnify_picks" — see [com.looker.droidify.compose.repoList.RepoListScreen]'s section list), not
-     *  the (localized, so unstable across a language change) header title. Sections start expanded;
-     *  collapsing one is remembered across app restarts, same as any other setting. */
-    val collapsedRepoSections: Set<String> = emptySet(),
     /** On an app's detail page (catalogue or external), derive the accent color from that app's own icon
      *  instead of [themeColor], reverting everywhere else. The colour is read from the icon's pixels, so it works on every Android
      *  version. */

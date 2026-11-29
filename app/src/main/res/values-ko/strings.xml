@@ -391,6 +391,18 @@
     <string name="repo_section_fdroid">F-Droid 저장소</string>
     <string name="test_repository_name">Omnify 테스트 빌드</string>
     <string name="repo_section_omnify_picks">Omnify 추천</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="other">출처 %d개</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="other">사용 중 %d개</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="other">저장소 %d개</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="other">사용 중 %d개</item>
+    </plurals>
     <string name="repo_tab_info">정보</string>
     <string name="repo_tab_apps">앱</string>
     <string name="repo_enabled_title">사용</string>

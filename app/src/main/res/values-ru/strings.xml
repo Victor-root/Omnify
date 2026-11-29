@@ -613,6 +613,30 @@
     <string name="repo_section_fdroid">Репозитории F-Droid</string>
     <string name="test_repository_name">Тестовые сборки Omnify</string>
     <string name="repo_section_omnify_picks">Подборка Omnify</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d источник</item>
+        <item quantity="few">%d источника</item>
+        <item quantity="many">%d источников</item>
+        <item quantity="other">%d источника</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d включён</item>
+        <item quantity="few">%d включено</item>
+        <item quantity="many">%d включено</item>
+        <item quantity="other">%d включено</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d репозиторий</item>
+        <item quantity="few">%d репозитория</item>
+        <item quantity="many">%d репозиториев</item>
+        <item quantity="other">%d репозитория</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d включён</item>
+        <item quantity="few">%d включено</item>
+        <item quantity="many">%d включено</item>
+        <item quantity="other">%d включено</item>
+    </plurals>
     <string name="repo_tab_info">Инфо</string>
     <string name="repo_tab_apps">Приложения</string>
     <string name="repo_enabled_title">Включено</string>

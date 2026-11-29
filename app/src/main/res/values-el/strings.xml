@@ -257,6 +257,22 @@
     <string name="repo_section_fdroid">Αποθετήρια F-Droid</string>
     <string name="test_repository_name">Δοκιμαστικές εκδόσεις Omnify</string>
     <string name="repo_section_omnify_picks">Επιλογές του Omnify</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d πηγή</item>
+        <item quantity="other">%d πηγές</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d ενεργή</item>
+        <item quantity="other">%d ενεργές</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d αποθετήριο</item>
+        <item quantity="other">%d αποθετήρια</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d ενεργό</item>
+        <item quantity="other">%d ενεργά</item>
+    </plurals>
     <string name="repo_tab_info">Πληροφορίες</string>
     <string name="repo_tab_apps">Εφαρμογές</string>
     <string name="repo_enabled_title">Ενεργοποιημένο</string>

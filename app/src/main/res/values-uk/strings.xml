@@ -362,6 +362,30 @@
     <string name="repo_section_fdroid">Репозиторії F-Droid</string>
     <string name="test_repository_name">Тестові збірки Omnify</string>
     <string name="repo_section_omnify_picks">Вибір Omnify</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d джерело</item>
+        <item quantity="few">%d джерела</item>
+        <item quantity="many">%d джерел</item>
+        <item quantity="other">%d джерела</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d увімкнено</item>
+        <item quantity="few">%d увімкнено</item>
+        <item quantity="many">%d увімкнено</item>
+        <item quantity="other">%d увімкнено</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d репозиторій</item>
+        <item quantity="few">%d репозиторії</item>
+        <item quantity="many">%d репозиторіїв</item>
+        <item quantity="other">%d репозиторію</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d увімкнено</item>
+        <item quantity="few">%d увімкнено</item>
+        <item quantity="many">%d увімкнено</item>
+        <item quantity="other">%d увімкнено</item>
+    </plurals>
     <string name="repo_tab_info">Інформація</string>
     <string name="repo_tab_apps">Застосунки</string>
     <string name="repo_enabled_title">Увімкнено</string>

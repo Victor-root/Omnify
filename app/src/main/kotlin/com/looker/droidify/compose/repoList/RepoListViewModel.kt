@@ -8,6 +8,7 @@ import com.looker.droidify.data.RepoRepository
 import com.looker.droidify.data.model.Repo
 import com.looker.droidify.datastore.SettingsRepository
 import com.looker.droidify.datastore.get
+import com.looker.droidify.datastore.model.HomeTabsStyle
 import com.looker.droidify.utility.common.extension.asStateFlow
 import com.looker.droidify.work.SyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,14 +35,9 @@ class RepoListViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : ViewModel() {
 
-    /** Section keys ("external", "fdroid", "omnify_picks") the user has collapsed on this screen —
-     *  sections start expanded, collapsing one is remembered across app restarts. */
-    val collapsedSections: StateFlow<Set<String>> =
-        settingsRepository.get { collapsedRepoSections }.asStateFlow(emptySet())
-
-    fun toggleSectionCollapsed(sectionKey: String) {
-        viewModelScope.launch { settingsRepository.toggleRepoSectionCollapsed(sectionKey) }
-    }
+    /** How the home tabs show which is which (see [HomeTabsStyle]), this page's own tabs looking the same. */
+    val homeTabsStyle: StateFlow<HomeTabsStyle> =
+        settingsRepository.get { homeTabsStyle }.asStateFlow(HomeTabsStyle.ICONS_AND_TEXT)
 
     /** Whether a project handed to Omnify from outside it (a badge, a shared link) should open the
      *  add dialog for a last look, rather than being added straight away. See Settings. */

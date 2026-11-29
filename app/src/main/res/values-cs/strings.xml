@@ -35,6 +35,26 @@
     <string name="repo_section_fdroid">Repozitáře F-Droid</string>
     <string name="test_repository_name">Testovací verze Omnify</string>
     <string name="repo_section_omnify_picks">Výběr Omnify</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d zdroj</item>
+        <item quantity="few">%d zdroje</item>
+        <item quantity="other">%d zdrojů</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d zapnutý</item>
+        <item quantity="few">%d zapnuté</item>
+        <item quantity="other">%d zapnutých</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d repozitář</item>
+        <item quantity="few">%d repozitáře</item>
+        <item quantity="other">%d repozitářů</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d zapnutý</item>
+        <item quantity="few">%d zapnuté</item>
+        <item quantity="other">%d zapnutých</item>
+    </plurals>
     <string name="repo_tab_info">Informace</string>
     <string name="repo_tab_apps">Aplikace</string>
     <string name="repo_enabled_title">Povoleno</string>

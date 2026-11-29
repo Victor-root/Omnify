@@ -87,8 +87,6 @@ interface SettingsRepository {
 
     suspend fun toggleHidden(packageName: String)
 
-    suspend fun toggleRepoSectionCollapsed(sectionKey: String)
-
     suspend fun setRepoEnabled(repoId: Int, enabled: Boolean)
 
     fun getEnabledRepoIds(): Flow<Set<Int>>

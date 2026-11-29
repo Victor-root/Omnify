@@ -322,6 +322,26 @@
     <string name="repo_section_fdroid">Depozite F-Droid</string>
     <string name="test_repository_name">Versiuni de test Omnify</string>
     <string name="repo_section_omnify_picks">Alegerile Omnify</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d sursă</item>
+        <item quantity="few">%d surse</item>
+        <item quantity="other">%d de surse</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d activă</item>
+        <item quantity="few">%d active</item>
+        <item quantity="other">%d de active</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d depozit</item>
+        <item quantity="few">%d depozite</item>
+        <item quantity="other">%d de depozite</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d activ</item>
+        <item quantity="few">%d active</item>
+        <item quantity="other">%d de active</item>
+    </plurals>
     <string name="repo_tab_info">Informații</string>
     <string name="repo_tab_apps">Aplicații</string>
     <string name="repo_enabled_title">Activat</string>

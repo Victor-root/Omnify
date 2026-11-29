@@ -595,6 +595,22 @@
     <string name="repo_section_fdroid">F-Droid-Paketquellen</string>
     <string name="test_repository_name">Omnify-Testversionen</string>
     <string name="repo_section_omnify_picks">Auswahl von Omnify</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d Quelle</item>
+        <item quantity="other">%d Quellen</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d aktiv</item>
+        <item quantity="other">%d aktiv</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d Paketquelle</item>
+        <item quantity="other">%d Paketquellen</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d aktiv</item>
+        <item quantity="other">%d aktiv</item>
+    </plurals>
     <string name="repo_tab_info">Info</string>
     <string name="repo_tab_apps">Apps</string>
     <string name="repo_enabled_title">Aktiviert</string>

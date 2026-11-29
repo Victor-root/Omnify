@@ -222,16 +222,6 @@ class PreferenceSettingsRepository(
         }
     }
 
-    override suspend fun toggleRepoSectionCollapsed(sectionKey: String) {
-        dataStore.edit { preference ->
-            val currentSet = preference[COLLAPSED_REPO_SECTIONS] ?: emptySet()
-            val newSet = currentSet.updateAsMutable {
-                if (!add(sectionKey)) remove(sectionKey)
-            }
-            preference[COLLAPSED_REPO_SECTIONS] = newSet
-        }
-    }
-
     override suspend fun setRepoEnabled(repoId: Int, enabled: Boolean) {
         dataStore.edit { preference ->
             val currentSet = preference[ENABLED_REPO_IDS] ?: emptySet()
@@ -412,7 +402,6 @@ class PreferenceSettingsRepository(
         val autoTranslate = preferences[AUTO_TRANSLATE] ?: false
         val readmeJavaScriptEnabled = preferences[README_JAVASCRIPT_ENABLED] ?: false
         val splitViewEnabled = preferences[SPLIT_VIEW_ENABLED] ?: true
-        val collapsedRepoSections = preferences[COLLAPSED_REPO_SECTIONS] ?: emptySet()
         val accentMatchesAppIcon = preferences[ACCENT_MATCHES_APP_ICON] ?: false
         val confirmBadgeAdd = preferences[CONFIRM_BADGE_ADD] ?: false
 
@@ -459,7 +448,6 @@ class PreferenceSettingsRepository(
             autoTranslate = autoTranslate,
             readmeJavaScriptEnabled = readmeJavaScriptEnabled,
             splitViewEnabled = splitViewEnabled,
-            collapsedRepoSections = collapsedRepoSections,
             accentMatchesAppIcon = accentMatchesAppIcon,
             confirmBadgeAdd = confirmBadgeAdd,
             defaultPrereleases = defaultPrereleases,
@@ -516,7 +504,6 @@ class PreferenceSettingsRepository(
         val AUTO_TRANSLATE = booleanPreferencesKey("key_auto_translate")
         val README_JAVASCRIPT_ENABLED = booleanPreferencesKey("key_readme_javascript_enabled")
         val SPLIT_VIEW_ENABLED = booleanPreferencesKey("key_split_view_enabled")
-        val COLLAPSED_REPO_SECTIONS = stringSetPreferencesKey("key_collapsed_repo_sections")
         val ACCENT_MATCHES_APP_ICON = booleanPreferencesKey("key_accent_matches_app_icon")
         val CONFIRM_BADGE_ADD = booleanPreferencesKey("key_confirm_badge_add")
         val DEFAULT_PRERELEASES = stringPreferencesKey("key_default_prereleases")
@@ -602,7 +589,6 @@ class PreferenceSettingsRepository(
             set(AUTO_TRANSLATE, settings.autoTranslate)
             set(README_JAVASCRIPT_ENABLED, settings.readmeJavaScriptEnabled)
             set(SPLIT_VIEW_ENABLED, settings.splitViewEnabled)
-            set(COLLAPSED_REPO_SECTIONS, settings.collapsedRepoSections)
             set(ACCENT_MATCHES_APP_ICON, settings.accentMatchesAppIcon)
             set(CONFIRM_BADGE_ADD, settings.confirmBadgeAdd)
             set(DEFAULT_PRERELEASES, settings.defaultPrereleases.name)

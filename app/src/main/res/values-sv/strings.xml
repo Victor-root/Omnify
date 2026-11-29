@@ -139,6 +139,22 @@
     <string name="repo_section_fdroid">F-Droid-arkiv</string>
     <string name="test_repository_name">Omnify testversioner</string>
     <string name="repo_section_omnify_picks">Omnifys val</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d källa</item>
+        <item quantity="other">%d källor</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d aktiv</item>
+        <item quantity="other">%d aktiva</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d arkiv</item>
+        <item quantity="other">%d arkiv</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d aktivt</item>
+        <item quantity="other">%d aktiva</item>
+    </plurals>
     <string name="repo_tab_info">Info</string>
     <string name="repo_tab_apps">Appar</string>
     <string name="repo_enabled_title">Aktiverat</string>

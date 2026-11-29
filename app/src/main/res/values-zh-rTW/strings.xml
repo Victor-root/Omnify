@@ -284,6 +284,18 @@
     <string name="repo_section_fdroid">F-Droid 儲存庫</string>
     <string name="test_repository_name">Omnify 測試版本</string>
     <string name="repo_section_omnify_picks">Omnify 精選</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="other">%d 個來源</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="other">%d 個已啟用</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="other">%d 個儲存庫</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="other">%d 個已啟用</item>
+    </plurals>
     <string name="repo_tab_info">資訊</string>
     <string name="repo_tab_apps">應用程式</string>
     <string name="repo_enabled_title">已啟用</string>

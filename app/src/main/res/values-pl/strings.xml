@@ -613,6 +613,30 @@
     <string name="repo_section_fdroid">Repozytoria F-Droid</string>
     <string name="test_repository_name">Testowe kompilacje Omnify</string>
     <string name="repo_section_omnify_picks">Wybór Omnify</string>
+    <plurals name="repo_tab_sources_COUNT">
+        <item quantity="one">%d źródło</item>
+        <item quantity="few">%d źródła</item>
+        <item quantity="many">%d źródeł</item>
+        <item quantity="other">%d źródła</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_sources_COUNT">
+        <item quantity="one">%d włączone</item>
+        <item quantity="few">%d włączone</item>
+        <item quantity="many">%d włączonych</item>
+        <item quantity="other">%d włączonych</item>
+    </plurals>
+    <plurals name="repo_tab_repositories_COUNT">
+        <item quantity="one">%d repozytorium</item>
+        <item quantity="few">%d repozytoria</item>
+        <item quantity="many">%d repozytoriów</item>
+        <item quantity="other">%d repozytorium</item>
+    </plurals>
+    <plurals name="repo_tab_enabled_repositories_COUNT">
+        <item quantity="one">%d włączone</item>
+        <item quantity="few">%d włączone</item>
+        <item quantity="many">%d włączonych</item>
+        <item quantity="other">%d włączonych</item>
+    </plurals>
     <string name="repo_tab_info">Informacje</string>
     <string name="repo_tab_apps">Aplikacje</string>
     <string name="repo_enabled_title">Włączone</string>
