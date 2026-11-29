@@ -338,13 +338,37 @@ private fun PillIconFace(@DrawableRes icon: Int, name: String, style: HomeTabsSt
     }
 }
 
-/** A tab's count: amber, so it stands out on any accent and on a picked tab's white. */
-private val PillTabCountColor = Color(0xFFF59E0B)
-private val OnPillTabCountColor = Color(0xFF1F1300)
+/** The colour of an [AccentPillBadge], amber so it stands out on any accent and on a picked tab's white. */
+private val AccentPillBadgeColor = Color(0xFFF59E0B)
 
-/** An [AccentIconPillTab]'s count, ringed in the tab's own colour ([ring]) when it sits on the icon. */
+/** The colour of what an [AccentPillBadge] holds. */
+val OnAccentPillBadgeColor = Color(0xFF1F1300)
+
+/** An [AccentIconPillTab]'s count. */
 @Composable
 private fun PillTabCount(count: Int, modifier: Modifier = Modifier, ring: (() -> Color)? = null) {
+    AccentPillBadge(modifier = modifier, ring = ring) {
+        Text(
+            text = if (count > 99) "99+" else count.toString(),
+            color = OnAccentPillBadgeColor,
+            fontSize = 11.sp,
+            lineHeight = 11.sp,
+            fontWeight = FontWeight.ExtraBold,
+        )
+    }
+}
+
+/**
+ * A badge on an [AccentPillTab] (a count, a star), ringed in the tab's own colour ([ring]) when it sits
+ * on the tab's face, [content] kept [contentPadding] clear of its sides.
+ */
+@Composable
+fun AccentPillBadge(
+    modifier: Modifier = Modifier,
+    ring: (() -> Color)? = null,
+    contentPadding: Dp = 5.dp,
+    content: @Composable BoxScope.() -> Unit,
+) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
@@ -364,15 +388,8 @@ private fun PillTabCount(count: Int, modifier: Modifier = Modifier, ring: (() ->
                 },
             )
             .defaultMinSize(minWidth = 19.dp, minHeight = 19.dp)
-            .background(PillTabCountColor, CircleShape)
-            .padding(horizontal = 5.dp),
-    ) {
-        Text(
-            text = if (count > 99) "99+" else count.toString(),
-            color = OnPillTabCountColor,
-            fontSize = 11.sp,
-            lineHeight = 11.sp,
-            fontWeight = FontWeight.ExtraBold,
-        )
-    }
+            .background(AccentPillBadgeColor, CircleShape)
+            .padding(horizontal = contentPadding),
+        content = content,
+    )
 }

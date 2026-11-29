@@ -170,6 +170,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.LocalContentColor
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -1498,13 +1500,15 @@ private fun ExternalVersionsSection(
 /** How visible the version list stays while it is fetched again. */
 private const val RELOADING_ALPHA = 0.4f
 
-/** A tracked source's pre-release choice, at the end of its [VersionsCard]'s title. */
+/** The pre-release choice, at the end of a [VersionsCard]'s title, on its band in the header's accent. */
 @Composable
 internal fun PrereleaseInCard(mode: PrereleaseMode, onModeChange: (PrereleaseMode) -> Unit) {
     PrereleaseModeChooser(
         mode = mode,
         onModeChange = onModeChange,
         textStyle = MaterialTheme.typography.labelLarge.copy(textAlign = TextAlign.End),
+        color = LocalContentColor.current,
+        highlight = SpanStyle(fontWeight = FontWeight.ExtraBold, textDecoration = TextDecoration.Underline),
     )
 }
 

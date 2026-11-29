@@ -12,36 +12,45 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.looker.droidify.R
+import com.looker.droidify.compose.theme.LocalAccentBarColor
+import com.looker.droidify.compose.theme.LocalOnAccentBarColor
 
 /**
- * An app page's version list as one card: a tinted header holding the "Versions" title (with
- * [titleAction] at its end, the pre-release choice of a tracked source), then [header] (the source
- * picker and which one the updates come from, when more than one source offers the app), then the
- * versions themselves as rows of the card ([content]), each opened by a [VersionsCardDivider]. Shared
- * by the catalogue's and the tracked sources' pages, so both read as the same list.
+ * An app page's version list as one card: a band in the header's accent holding the "Versions" title
+ * (with [titleAction] at its end, the pre-release choice) and [tabs] (the sources offering the app, as
+ * the home's tabs, when there is more than one), then [header] under the band (which source the updates
+ * come from), then the versions themselves as rows of the card ([content]), each opened by a
+ * [VersionsCardDivider]. Shared by the catalogue's and the tracked sources' pages, so both read as the
+ * same list.
  *
- * [header] spans the card's whole width, so a carousel in it scrolls right to the card's edges: what it
- * holds keeps clear of them with [VersionsCardHeaderPadding].
+ * [tabs] spans the card's whole width, so a carousel in it scrolls right to the card's edges: what it
+ * holds keeps clear of them with [VersionsCardHeaderPadding]. What the band holds is drawn in the
+ * header's contrasting colour ([LocalContentColor]).
  */
 @Composable
 fun VersionsCard(
     modifier: Modifier = Modifier,
     titleAction: (@Composable () -> Unit)? = null,
+    tabs: (@Composable ColumnScope.() -> Unit)? = null,
     header: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val primary = MaterialTheme.colorScheme.primary
+    val onAccent = LocalOnAccentBarColor.current
     Surface(
         shape = VersionsCardShape,
         color = MaterialTheme.colorScheme.surface,
@@ -52,37 +61,35 @@ fun VersionsCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(versionsCardHeaderColor())
-                    .padding(top = 4.dp, bottom = if (header == null) 4.dp else 0.dp),
+                    .background(LocalAccentBarColor.current)
+                    .padding(top = 4.dp, bottom = if (tabs == null) 4.dp else 14.dp),
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .padding(start = VersionsCardHeaderPadding + 6.dp, end = VersionsCardHeaderPadding),
-                ) {
-                    Text(
-                        text = stringResource(R.string.versions),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    // The title keeps its own width: a long choice wraps beside it instead.
-                    Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-                        titleAction?.invoke()
+                CompositionLocalProvider(LocalContentColor provides onAccent) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .padding(start = VersionsCardHeaderPadding + 6.dp, end = VersionsCardHeaderPadding),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.versions),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        )
+                        // The title keeps its own width: a long choice wraps beside it instead.
+                        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                            titleAction?.invoke()
+                        }
                     }
+                    tabs?.invoke(this)
                 }
-                header?.invoke(this)
             }
+            header?.invoke(this)
             content()
         }
     }
 }
-
-/** The tint of a [VersionsCard]'s header, for what is drawn over it to blend in. */
-@Composable
-fun versionsCardHeaderColor(): Color =
-    MaterialTheme.colorScheme.primary.copy(alpha = 0.06f).compositeOver(MaterialTheme.colorScheme.surface)
 
 /** What opens each row of a [VersionsCard], the show-more row included. */
 @Composable

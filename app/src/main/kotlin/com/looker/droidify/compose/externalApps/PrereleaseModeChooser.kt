@@ -24,6 +24,7 @@ import com.looker.droidify.external.Release
 import com.looker.droidify.external.apkFileName
 import com.looker.droidify.external.apkFileSize
 import com.looker.droidify.external.releaseVersionLabel
+import androidx.compose.ui.graphics.Color
 
 /**
  * The version list's own choice of what to do with the repository's pre-releases: a button in its header
@@ -37,24 +38,26 @@ internal fun PrereleaseModeChooser(
     // The version list's own title style, which this sits beside and reads as part of.
     textStyle: TextStyle,
     modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    // How the choice stands out once it lets pre-releases in.
+    highlight: SpanStyle = SpanStyle(color = MaterialTheme.colorScheme.primary),
 ) {
     var choosing by rememberSaveable { mutableStateOf(false) }
     val name = prereleaseModeName(mode)
     val label = stringResource(R.string.prereleases_button_FORMAT, name)
-    val accent = MaterialTheme.colorScheme.primary
-    // Worded like the title beside it, the choice alone in the accent once it lets pre-releases in.
-    val text = remember(label, name, mode, accent) {
+    // Worded like the title beside it, the choice alone standing out once it lets pre-releases in.
+    val text = remember(label, name, mode, highlight) {
         buildAnnotatedString {
             append(label)
             val start = label.lastIndexOf(name)
             if (mode != PrereleaseMode.HIDDEN && start >= 0) {
-                addStyle(SpanStyle(color = accent), start, start + name.length)
+                addStyle(highlight, start, start + name.length)
             }
         }
     }
     TextButton(
         onClick = { choosing = true },
-        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+        colors = ButtonDefaults.textButtonColors(contentColor = color),
         modifier = modifier.tvFocusScale(),
     ) {
         Text(text = text, style = textStyle)

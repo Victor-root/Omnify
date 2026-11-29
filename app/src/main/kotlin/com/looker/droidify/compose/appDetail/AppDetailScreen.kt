@@ -1604,32 +1604,8 @@ private fun VersionsSection(
     var heldHeightPx by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val onFollowTab = sources.onFollowTab
-    val header: (@Composable ColumnScope.() -> Unit)? = if (tabs.size > 1) {
-        {
-            SourcePicker(
-                tabs = tabs,
-                selected = selectedSource,
-                updating = sources.updating,
-                onSelect = { tab ->
-                    heldHeightPx = maxOf(heldHeightPx, cardHeightPx)
-                    pickedSource = tab.source
-                },
-            )
-            val tab = tabs.firstOrNull { it.source == selectedSource }
-            if (tab != null) {
-                SourceStatusRow(
-                    updating = tab.source == sources.updating,
-                    pinned = sources.choice.followed != null,
-                    updatingName = tabs.firstOrNull { it.source == sources.updating }?.name,
-                    onFollow = onFollowTab?.let { follow -> { follow(tab) } },
-                )
-            } else {
-                Spacer(modifier = Modifier.height(10.dp))
-            }
-        }
-    } else {
-        null
-    }
+    val sourcesShown = tabs.size > 1
+    val shownTab = tabs.firstOrNull { it.source == selectedSource }
     Box(
         modifier = Modifier
             .onGloballyPositioned { coordinates ->
@@ -1653,7 +1629,33 @@ private fun VersionsSection(
                 }
                 else -> titleAction.takeIf { selectedSource == openOn }
             },
-            header = header,
+            tabs = if (sourcesShown) {
+                {
+                    SourcePicker(
+                        tabs = tabs,
+                        selected = selectedSource,
+                        updating = sources.updating,
+                        onSelect = { picked ->
+                            heldHeightPx = maxOf(heldHeightPx, cardHeightPx)
+                            pickedSource = picked.source
+                        },
+                    )
+                }
+            } else {
+                null
+            },
+            header = if (sourcesShown && shownTab != null) {
+                {
+                    SourceStatusRow(
+                        updating = shownTab.source == sources.updating,
+                        pinned = sources.choice.followed != null,
+                        updatingName = tabs.firstOrNull { it.source == sources.updating }?.name,
+                        onFollow = onFollowTab?.let { follow -> { follow(shownTab) } },
+                    )
+                }
+            } else {
+                null
+            },
         ) {
             SourcePanels(tabs = tabs, selected = selectedSource) { tab ->
                 val external = tab.external
