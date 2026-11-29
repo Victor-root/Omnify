@@ -270,6 +270,23 @@ fun HeroStatsRow(
     }
 }
 
+/** A row of [HeroStatItem]s, label over value, each pair separated by a thin divider, as [HeroStatsRow]
+ *  lays out an app's: the figures of a page that has no version or size to give, a repository's say. */
+@Composable
+fun HeroLabelledStatsRow(stats: List<Pair<String, String>>) {
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        stats.forEachIndexed { index, (label, value) ->
+            if (index > 0) VerticalDivider(modifier = Modifier.height(28.dp), color = dividerColor)
+            HeroStatItem(label = label, value = value, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
 /** The "Source code" stat: same label-over-value rhythm as [HeroStatItem] (an icon standing in for the
  *  label), coloured and clickable instead of boxed in a chip — reads as one of the three stats rather
  *  than a separate button bolted onto the row. */

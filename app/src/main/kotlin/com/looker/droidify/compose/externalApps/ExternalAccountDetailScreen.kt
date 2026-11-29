@@ -7,21 +7,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -36,27 +32,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
 import com.looker.droidify.compose.repoDetail.InfoAndAppsTabs
+import com.looker.droidify.compose.repoDetail.SourceInfoTab
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
 import com.looker.droidify.compose.components.forFloatingBackground
-import com.looker.droidify.compose.components.premiumCardBorder
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.aroundScroll
 import com.looker.droidify.compose.repoList.OmnifyLogoIcon
 import com.looker.droidify.compose.repoList.RepoIcon
-import com.looker.droidify.compose.settings.components.SwitchSettingItem
 import com.looker.droidify.compose.theme.AccentBarHeight
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.compose.theme.accentTopAppBarColors
@@ -193,92 +185,30 @@ private fun AccountInfoTab(
     onToggle: (Boolean) -> Unit,
     bottomInset: Dp,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-            .padding(bottom = bottomInset),
-    ) {
-        // The built-in Omnify account is branded with Omnify's logo; every other account uses its avatar
-        // (GitHub) or the letter monogram.
-        if (account.key == ExternalAccount.OMNIFY_KEY) {
-            OmnifyLogoIcon(modifier = Modifier.size(64.dp))
+    SourceInfoTab(
+        icon = { modifier ->
+            // The built-in Omnify account is branded with Omnify's logo; every other account uses its
+            // avatar (GitHub) or the letter monogram.
+            if (account.key == ExternalAccount.OMNIFY_KEY) {
+                OmnifyLogoIcon(modifier = modifier)
+            } else {
+                RepoIcon(iconUrl = account.iconUrl, fallbackUrl = null, name = account.label, modifier = modifier)
+            }
+        },
+        name = account.label,
+        subtitle = account.sourceLabel,
+        // Only while on: an account turned off lists no apps, its count reading 0.
+        stats = if (account.enabled) {
+            listOf(stringResource(R.string.repo_tab_apps) to appCount.toString())
         } else {
-            RepoIcon(
-                iconUrl = account.iconUrl,
-                fallbackUrl = null,
-                name = account.label,
-                modifier = Modifier.size(64.dp),
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = account.label,
-            style = MaterialTheme.typography.headlineMedium,
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        val link = remember(account.webUrl) {
-            buildAnnotatedString {
-                withLink(LinkAnnotation.Url(account.webUrl)) {
-                    append(account.webUrl)
-                }
-            }
-        }
-        Text(
-            text = link,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            textDecoration = TextDecoration.Underline,
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (account.description.isNotEmpty()) {
-            Text(
-                text = account.description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
-        Text(
-            text = "${account.sourceLabel} · ${stringResource(R.string.external_account_apps, appCount)}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        val accountCardShape = MaterialTheme.shapes.large
-        // See the doc comment on premiumCardBorder's HeroCard usage: the border must live on this
-        // outer Box, not inside Surface's own modifier, or its own background paints over it.
-        Box(modifier = Modifier.fillMaxWidth().then(premiumCardBorder(accountCardShape))) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = accountCardShape,
-                // White instead of a flat bordered grey card — the gradient border above is what
-                // ties it to the theme, not a flat colour fill.
-                color = MaterialTheme.colorScheme.surface,
-            ) {
-                SwitchSettingItem(
-                    title = stringResource(R.string.repo_enabled_title),
-                    description = if (account.enabled) {
-                        stringResource(R.string.repo_enabled_desc_on)
-                    } else {
-                        stringResource(R.string.repo_enabled_desc_off)
-                    },
-                    checked = account.enabled,
-                    onCheckedChange = onToggle,
-                )
-            }
-        }
-    }
+            emptyList()
+        },
+        enabled = account.enabled,
+        onToggle = onToggle,
+        description = account.description.takeIf { it.isNotEmpty() }?.let(::AnnotatedString),
+        address = account.webUrl,
+        bottomInset = bottomInset,
+    )
 }
 
 /**

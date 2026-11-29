@@ -1,12 +1,13 @@
 package com.looker.droidify.compose.repoDetail
 
-import androidx.compose.animation.AnimatedVisibility
+import android.net.Uri
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -38,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -53,19 +54,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -77,18 +77,20 @@ import com.looker.droidify.compose.components.AccentTabs
 import com.looker.droidify.datastore.model.HomeTabsStyle
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.errorButtonColors
-import com.looker.droidify.compose.components.FingerprintCard
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
+import com.looker.droidify.compose.components.HeroCard
+import com.looker.droidify.compose.components.HeroLabelledStatsRow
+import com.looker.droidify.compose.components.LinkRow
+import com.looker.droidify.compose.components.SectionHeading
 import com.looker.droidify.compose.components.forFloatingBackground
-import com.looker.droidify.compose.components.premiumCardBorder
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.tvFocusScale
 import com.looker.droidify.compose.components.tvReadable
 import com.looker.droidify.compose.components.aroundScroll
-import com.looker.droidify.compose.repoDetail.components.LastUpdatedCard
 import com.looker.droidify.compose.repoDetail.components.UnsyncedRepoState
+import com.looker.droidify.compose.appDetail.components.formatDate
 import com.looker.droidify.compose.repoList.RepoIcon
 import com.looker.droidify.compose.repoList.defaultRepoIcon
 import com.looker.droidify.compose.repoList.defaultRepoIconRes
@@ -276,6 +278,7 @@ fun RepoDetailScreen(
                     when (selectedTab) {
                         RepoDetailTab.INFO -> RepoInfoTab(
                             repo = infoRepo,
+                            appCount = apps.size,
                             onToggle = viewModel::enableRepository,
                             bottomInset = bottomInset,
                         )
@@ -328,110 +331,133 @@ internal fun InfoAndAppsTabs(
 @Composable
 private fun RepoInfoTab(
     repo: Repo,
+    appCount: Int,
     onToggle: (Boolean) -> Unit,
     bottomInset: Dp,
 ) {
+    val context = LocalContext.current
+    val handler = LocalUriHandler.current
+    // Parsing the HTML description is expensive; do it once per description instead of on every
+    // recomposition.
+    val description = remember(repo.description) {
+        repo.description.takeIf { it.isNotEmpty() }
+            ?.toAnnotatedString(onUrlClick = { runCatching { handler.openUri(it) } })
+    }
+    // Only while on and synced: a repository never synced has no date, and one turned off lists no apps, its
+    // count reading 0.
+    val updated = repo.versionInfo?.timestamp?.takeIf { repo.enabled }?.let { formatDate(context, it) }
+    SourceInfoTab(
+        icon = { modifier ->
+            RepoIcon(
+                iconUrl = repo.icon?.path,
+                fallbackUrl = defaultRepoIcon(repo.address),
+                name = repo.name,
+                modifier = modifier,
+                fallbackRes = defaultRepoIconRes(repo.address),
+                version = repo.versionInfo?.timestamp,
+            )
+        },
+        name = repo.name,
+        subtitle = remember(repo.address) { Uri.parse(repo.address).host },
+        stats = if (updated != null) {
+            listOf(
+                stringResource(R.string.repo_tab_apps) to appCount.toString(),
+                stringResource(R.string.updated) to updated,
+            )
+        } else {
+            emptyList()
+        },
+        enabled = repo.enabled,
+        onToggle = onToggle,
+        description = description,
+        address = repo.address,
+        bottomInset = bottomInset,
+    ) {
+        SectionHeading(
+            title = stringResource(R.string.fingerprint),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+        )
+        Text(
+            text = formatFingerprint(repo),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            // TV only: a D-pad focus stop so the fingerprint can be reached and read (no-op on touch).
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .tvReadable(),
+        )
+    }
+}
+
+/**
+ * A repository's or an account's Info tab, laid out as an app's page: its [icon], [name] and [subtitle]
+ * in a hero card with its [stats], label over value, and the switch turning it on ([enabled],
+ * [onToggle]); below it, its [description] and its [address], then whatever else it has ([more]).
+ */
+@Composable
+internal fun SourceInfoTab(
+    icon: @Composable (Modifier) -> Unit,
+    name: String,
+    subtitle: String?,
+    stats: List<Pair<String, String>>,
+    enabled: Boolean,
+    onToggle: (Boolean) -> Unit,
+    description: AnnotatedString?,
+    address: String,
+    bottomInset: Dp,
+    more: @Composable ColumnScope.() -> Unit = {},
+) {
+    val handler = LocalUriHandler.current
     Column(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
-            .padding(bottom = bottomInset),
+            .padding(top = 12.dp, bottom = 16.dp + bottomInset),
     ) {
-        RepoIcon(
-            iconUrl = repo.icon?.path,
-            fallbackUrl = defaultRepoIcon(repo.address),
-            name = repo.name,
-            modifier = Modifier.size(64.dp),
-            fallbackRes = defaultRepoIconRes(repo.address),
-            version = repo.versionInfo?.timestamp,
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = repo.name,
-            style = MaterialTheme.typography.headlineMedium,
-        )
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        val address = remember(repo.address) {
-            buildAnnotatedString {
-                withLink(LinkAnnotation.Url(repo.address)) {
-                    append(repo.address)
-                }
-            }
-        }
-
-        Text(
-            text = address,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            textDecoration = TextDecoration.Underline,
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        AnimatedVisibility(repo.description.isNotEmpty()) {
-            val handler = LocalUriHandler.current
-            // Parsing the HTML description is expensive; do it once per description instead of on
-            // every recomposition.
-            val description = remember(repo.description) {
-                repo.description.toAnnotatedString(onUrlClick = { runCatching { handler.openUri(it) } })
-            }
-            Column {
-                Text(
-                    text = description,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    // TV only: a D-pad focus stop so the description can be reached and read (no-op on
-                    // touch).
-                    modifier = Modifier.tvReadable(),
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-        }
-
-        AnimatedVisibility(repo.versionInfo != null) {
-            Column {
-                LastUpdatedCard(repo.versionInfo?.timestamp)
-                Spacer(modifier = Modifier.height(8.dp))
-            }
-        }
-
-        FingerprintCard(
-            title = stringResource(R.string.fingerprint),
-            content = formatFingerprint(repo),
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        val repoCardShape = MaterialTheme.shapes.large
-        // The border lives on this outer Box, not inside Surface's own modifier — see the doc
-        // comment on premiumCardBorder's HeroCard usage for why (Surface's own background paints
-        // over a border passed straight into its modifier).
-        Box(modifier = Modifier.fillMaxWidth().then(premiumCardBorder(repoCardShape))) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = repoCardShape,
-                // White instead of a flat bordered grey card — the gradient border above is what
-                // ties it to the theme, not a flat colour fill.
-                color = MaterialTheme.colorScheme.surface,
-            ) {
+        HeroCard(
+            icon = { icon(Modifier.size(88.dp).clip(RoundedCornerShape(20.dp))) },
+            name = name,
+            subtitle = subtitle,
+            stats = if (stats.isNotEmpty()) {
+                { HeroLabelledStatsRow(stats) }
+            } else {
+                null
+            },
+            actions = {
                 SwitchSettingItem(
                     title = stringResource(R.string.repo_enabled_title),
-                    description = if (repo.enabled) {
-                        stringResource(R.string.repo_enabled_desc_on)
-                    } else {
-                        stringResource(R.string.repo_enabled_desc_off)
-                    },
-                    checked = repo.enabled,
+                    description = stringResource(
+                        if (enabled) R.string.repo_enabled_desc_on else R.string.repo_enabled_desc_off,
+                    ),
+                    checked = enabled,
                     onCheckedChange = onToggle,
                 )
-            }
+            },
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+        if (description != null) {
+            SectionHeading(
+                title = stringResource(R.string.description),
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 8.dp),
+            )
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodyMedium,
+                // TV only: a D-pad focus stop so the description can be reached and read (no-op on
+                // touch).
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .tvReadable(),
+            )
         }
+        SectionHeading(
+            title = stringResource(R.string.links),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 4.dp),
+        )
+        LinkRow(R.drawable.ic_public, stringResource(R.string.address), address) {
+            runCatching { handler.openUri(address) }
+        }
+        more()
     }
 }
 
