@@ -725,9 +725,8 @@ class AppListViewModel @Inject constructor(
     val batchUpdate: StateFlow<BatchUpdateProgress.State?> = batchProgress.state
 
     /**
-     * Catalogue packages handed to the installer and not installed yet. "Update all" moves on to the
-     * next download as soon as one is handed over, so without this an app being installed showed
-     * nothing on its tile and looked like a list slow to drop it.
+     * Catalogue packages handed to the installer and not installed yet, from a batch or from their own
+     * page, so a tile shows its app being installed rather than a list slow to drop it.
      */
     val installingPackages: StateFlow<Set<String>> = installManager.state
         .map { states -> states.filterValues { it.isInProgress }.keys.mapTo(HashSet()) { it.name } }

@@ -6,6 +6,7 @@ import com.looker.droidify.BuildConfig
 import com.looker.droidify.data.model.PackageName
 import com.looker.droidify.di.ApplicationScope
 import com.looker.droidify.installer.InstallManager
+import com.looker.droidify.installer.UNATTENDED_INSTALL_TIMEOUT_MS
 import com.looker.droidify.installer.model.InstallItem
 import com.looker.droidify.installer.model.InstallState
 import com.looker.droidify.network.ApkFileDownloader
@@ -21,9 +22,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.dropWhile
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -159,7 +157,7 @@ class ExternalInstaller @Inject constructor(
         // with a fixed execution budget would spend the whole batch's time on one app. Giving up only
         // costs the record write below; the next update check reads the device's real version anyway and
         // reconciles it (see ExternalApp.hasUpdateGiven).
-        val recorded = withTimeoutOrNull(INSTALL_CONFIRM_TIMEOUT_MS) {
+        val recorded = withTimeoutOrNull(UNATTENDED_INSTALL_TIMEOUT_MS) {
             awaitAndRecordInstall(
                 key = app.key,
                 packageName = packageName,
@@ -211,14 +209,7 @@ class ExternalInstaller @Inject constructor(
         tag: String?,
         token: String?,
     ) {
-        val terminal = installManager.state
-            .map { it[PackageName(packageName)] }
-            // Wait to actually see this install start (Pending/Installing) before accepting a terminal
-            // value, otherwise a stale Installed/Failed already sitting in the map from an earlier,
-            // unrelated attempt on the same package could be mistaken for this one's result the instant
-            // this collector subscribes.
-            .dropWhile { it != InstallState.Pending && it != InstallState.Installing }
-            .first { it == InstallState.Installed || it == InstallState.Failed }
+        val terminal = installManager.awaitInstall(PackageName(packageName))
         DiagnosticLog.log("External install: Android reports $terminal")
         if (terminal != InstallState.Installed) return
         val current = repository.getApps().firstOrNull { it.key == key } ?: return
@@ -241,11 +232,6 @@ class ExternalInstaller @Inject constructor(
 }
 
 private const val TAG = "ExternalInstaller"
-
-/** How long an unattended install waits for the system to confirm before moving on to the next app.
- *  Ample for one that installs on its own; short enough that a batch isn't spent waiting on a
- *  confirmation dialog nobody is there to answer. */
-private const val INSTALL_CONFIRM_TIMEOUT_MS = 90_000L
 
 private val UNSAFE_FILE_CHARS = Regex("[^A-Za-z0-9._-]")
 

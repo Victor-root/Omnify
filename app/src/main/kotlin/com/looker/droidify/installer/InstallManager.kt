@@ -28,15 +28,19 @@ import com.looker.droidify.utility.notifications.createInstallNotification
 import com.looker.droidify.utility.notifications.installNotification
 import com.looker.droidify.utility.notifications.removeInstallNotification
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -100,6 +104,24 @@ class InstallManager(
 
     suspend infix fun install(installItem: InstallItem) {
         installItems.send(installItem)
+    }
+
+    /**
+     * Waits for the install of [packageName] just handed over to end, and says how it ended. A result
+     * already in [state] from an earlier, unrelated attempt on the same package is passed over until
+     * this one is seen to start, or it would be taken for this one's the instant this subscribes.
+     */
+    suspend fun awaitInstall(packageName: PackageName): InstallState =
+        state.mapNotNull { it[packageName] }
+            .dropWhile { !it.isInProgress }
+            .first { !it.isInProgress }
+
+    /** Installs [installItem] and waits for it to end, as [awaitInstall] does, watching from before it is
+     *  handed over so that even one ending at once is seen to. */
+    suspend fun installAndAwait(installItem: InstallItem): InstallState = coroutineScope {
+        val ended = async(start = CoroutineStart.UNDISPATCHED) { awaitInstall(installItem.packageName) }
+        install(installItem)
+        ended.await()
     }
 
     suspend infix fun uninstall(packageName: PackageName) {
@@ -347,3 +369,8 @@ class InstallManager(
         private val INSTALL_TIMEOUT: Duration = 10.minutes
     }
 }
+
+/** How long an install no screen is waiting on (a batch update's) waits for the system to confirm it
+ *  before moving on to the next app. Ample for one that installs on its own; short enough that a batch
+ *  isn't spent waiting on a confirmation dialog nobody is there to answer. */
+const val UNATTENDED_INSTALL_TIMEOUT_MS = 90_000L

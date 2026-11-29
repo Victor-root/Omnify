@@ -31,6 +31,7 @@ import com.looker.droidify.external.ExternalAppRepository
 import com.looker.droidify.external.ExternalInstallOutcome
 import com.looker.droidify.external.ExternalInstaller
 import com.looker.droidify.installer.InstallManager
+import com.looker.droidify.installer.UNATTENDED_INSTALL_TIMEOUT_MS
 import com.looker.droidify.installer.model.InstallItem
 import com.looker.droidify.installer.model.isInProgress
 import com.looker.droidify.network.ApkFileDownloader
@@ -54,6 +55,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
@@ -268,7 +270,13 @@ class UpdateAllWorker @AssistedInject constructor(
             Log.i(TAG, "Reinstalling $packageName across a signature change")
             installManager.reinstall(PackageName(packageName), cacheFileName)
         } else {
-            installManager.install(InstallItem(PackageName(packageName), cacheFileName))
+            // Done once Android has installed it, not as soon as it is handed over: the batch, and the
+            // "Update all" button showing it, would otherwise end while its last installs still run.
+            // Bounded as an external source's install is (see ExternalInstaller.installLatest), for one
+            // waiting on a confirmation nobody answers.
+            withTimeoutOrNull(UNATTENDED_INSTALL_TIMEOUT_MS) {
+                installManager.installAndAwait(InstallItem(PackageName(packageName), cacheFileName))
+            }
         }
     }
 

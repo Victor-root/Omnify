@@ -80,8 +80,10 @@ class CollapsibleHeader internal constructor(
     }
 }
 
-/** The spring a top app bar settles with, so the header comes back as it moves everywhere else. */
-private val RevealSpring = spring<Float>(stiffness = Spring.StiffnessMediumLow)
+/** The spring a top app bar settles with, so the header comes back as it moves everywhere else. Done at
+ *  the pixel: each frame of it lays the page out again, and the default settles a hundredth of one, a
+ *  long tail of frames nobody can see move. */
+private val RevealSpring = spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = 1f)
 
 /** The [CollapsibleHeader] for the screen calling it. Created unconditionally so the call site stays
  *  stable, and only wired up when the header may actually collapse. [endsWithTabs] when the header ends
