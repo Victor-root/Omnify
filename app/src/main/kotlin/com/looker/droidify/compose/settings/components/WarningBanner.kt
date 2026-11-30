@@ -13,8 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -33,13 +33,21 @@ private fun Banner(
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
 ) {
-    Box(modifier = modifier.fillMaxWidth().background(containerColor)) {
+    val shape = MaterialTheme.shapes.large
+    // Rounded like the cards around it, so it is kept clear of the screen's edges.
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(shape)
+            .background(containerColor),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 // TV only: an accent outline around the focused banner (no-op on touch); a full-width
                 // block can't scale without overflowing the screen.
-                .tvFocusOutline(RectangleShape)
+                .tvFocusOutline(shape)
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
                 .padding(start = 16.dp, end = if (onDismiss != null) 48.dp else 16.dp, top = 12.dp, bottom = 12.dp),
         ) {
@@ -66,7 +74,7 @@ private fun Banner(
     }
 }
 
-/** A full-width banner for a real problem needing the user's attention (a rejected GitHub token, say),
+/** A banner across the page for a real problem needing the user's attention (a rejected GitHub token, say),
  *  errorContainer-toned, so it reads as more than routine information. */
 @Composable
 fun WarningBanner(

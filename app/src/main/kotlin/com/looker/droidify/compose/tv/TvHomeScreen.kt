@@ -1327,7 +1327,7 @@ private fun TvExternalGrid(
                 title = stringResource(R.string.external_token_invalid_title),
                 description = stringResource(R.string.external_token_invalid_DESC),
                 onClick = onFixToken,
-                modifier = Modifier.padding(horizontal = TvOverscan + 8.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = TvOverscan),
             )
             // No token configured: a routine heads-up, not a problem. Explains why a source might
             // silently be missing its latest release (the anonymous 60-requests/hour limit), which
@@ -1338,7 +1338,7 @@ private fun TvExternalGrid(
                     stringResource(R.string.external_no_token_description_remaining, remaining)
                 } ?: stringResource(R.string.external_no_token_description),
                 onClick = onFixToken,
-                modifier = Modifier.padding(horizontal = TvOverscan + 8.dp, vertical = 8.dp),
+                modifier = Modifier.padding(horizontal = TvOverscan),
             )
         }
         if (apps.isEmpty()) {
