@@ -5,18 +5,24 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -45,22 +51,44 @@ fun ScrollToTopFab(scrollState: ScrollState, header: CollapsibleHeader) {
         enter = fadeIn() + scaleIn(),
         exit = fadeOut() + scaleOut(),
     ) {
-        FloatingActionButton(
+        ScrollToTopButton(
             onClick = {
                 // The header slides back in on the way up, in the same motion.
                 coroutineScope.launch {
                     header.scrollAlong(scrollState, -scrollState.value.toFloat(), show = true)
                 }
             },
-            modifier = Modifier.tvFocusScale(),
-        ) {
+        )
+    }
+}
+
+/**
+ * The button both [ScrollToTopFab]s show: small and round, on the sheets' ground with the accent's
+ * chevron, so it sits over the page without covering it the way a full-size filled FAB did.
+ */
+@Composable
+private fun ScrollToTopButton(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = accentSheetColor().copy(alpha = BUTTON_ALPHA),
+        contentColor = MaterialTheme.colorScheme.primary,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = BORDER_ALPHA)),
+        shadowElevation = 3.dp,
+        modifier = Modifier.size(44.dp).tvFocusScale(),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
             Icon(
-                imageVector = Icons.Filled.KeyboardArrowUp,
+                imageVector = Icons.Rounded.KeyboardArrowUp,
                 contentDescription = stringResource(R.string.scroll_to_top),
+                modifier = Modifier.size(24.dp),
             )
         }
     }
 }
+
+private const val BUTTON_ALPHA = 0.92f
+private const val BORDER_ALPHA = 0.14f
 
 /**
  * Same FAB, for the home screen's app grid ([LazyGridState] instead of a plain [ScrollState]).
@@ -80,7 +108,7 @@ fun ScrollToTopFab(gridState: LazyGridState, header: CollapsibleHeader) {
         enter = fadeIn() + scaleIn(),
         exit = fadeOut() + scaleOut(),
     ) {
-        FloatingActionButton(
+        ScrollToTopButton(
             onClick = {
                 // The header once at the top rather than on the way: sliding it in while the grid glides
                 // lays the whole grid out again every frame, which a modest phone could not keep up with.
@@ -89,13 +117,7 @@ fun ScrollToTopFab(gridState: LazyGridState, header: CollapsibleHeader) {
                     header.reveal()
                 }
             },
-            modifier = Modifier.tvFocusScale(),
-        ) {
-            Icon(
-                imageVector = Icons.Filled.KeyboardArrowUp,
-                contentDescription = stringResource(R.string.scroll_to_top),
-            )
-        }
+        )
     }
 }
 
