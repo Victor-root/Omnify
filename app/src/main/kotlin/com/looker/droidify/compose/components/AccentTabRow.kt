@@ -339,10 +339,10 @@ private fun PillIconFace(@DrawableRes icon: Int, name: String, style: HomeTabsSt
 }
 
 /** The colour of an [AccentPillBadge], amber so it stands out on any accent and on a picked tab's white. */
-private val AccentPillBadgeColor = Color(0xFFF59E0B)
+val AccentPillBadgeColor = Color(0xFFF59E0B)
 
 /** The colour of what an [AccentPillBadge] holds. */
-val OnAccentPillBadgeColor = Color(0xFF1F1300)
+private val OnAccentPillBadgeColor = Color(0xFF1F1300)
 
 /** An [AccentIconPillTab]'s count. */
 @Composable
@@ -359,14 +359,13 @@ private fun PillTabCount(count: Int, modifier: Modifier = Modifier, ring: (() ->
 }
 
 /**
- * A badge on an [AccentPillTab] (a count, a star), ringed in the tab's own colour ([ring]) when it sits
- * on the tab's face, [content] kept [contentPadding] clear of its sides.
+ * A badge on an [AccentPillTab] (the updates count), ringed in the tab's own colour ([ring]) when it sits
+ * on the tab's face.
  */
 @Composable
-fun AccentPillBadge(
+private fun AccentPillBadge(
     modifier: Modifier = Modifier,
     ring: (() -> Color)? = null,
-    contentPadding: Dp = 5.dp,
     content: @Composable BoxScope.() -> Unit,
 ) {
     Box(
@@ -389,7 +388,7 @@ fun AccentPillBadge(
             )
             .defaultMinSize(minWidth = 19.dp, minHeight = 19.dp)
             .background(AccentPillBadgeColor, CircleShape)
-            .padding(horizontal = contentPadding),
+            .padding(horizontal = 5.dp),
         content = content,
     )
 }

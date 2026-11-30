@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.selectableGroup
@@ -72,32 +73,25 @@ import com.looker.droidify.data.signerMismatch
 import com.looker.droidify.external.ExternalApp
 import com.looker.droidify.external.releaseVersionLabel
 import com.looker.droidify.network.DataSize
-import com.looker.droidify.data.model.isOfficialFdroid
-import com.looker.droidify.compose.theme.LocalOnAccentBarColor
-import com.looker.droidify.compose.theme.LocalAccentBarColor
-import com.looker.droidify.compose.components.OnAccentPillBadgeColor
-import com.looker.droidify.compose.components.AccentPillBadge
 import com.looker.droidify.compose.components.AccentPillFace
 import com.looker.droidify.compose.components.AccentPillTab
-import androidx.compose.ui.graphics.lerp
+import com.looker.droidify.compose.components.shrinkToFit
+import com.looker.droidify.compose.components.AccentPillBadgeColor
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.RowScope
-import androidx.annotation.DrawableRes
 
 /**
  * One tab of an app's version list: a repository offering the app, or a tracked external source of the
- * same package ([external]). [version] is the newest one it offers this device, [icon] what it is: F-Droid's
- * logo for its own repositories, a box for any other, the Git mark for a tracked source.
+ * same package ([external]). [version] is the newest one it offers this device.
  */
 internal data class SourceTab(
     val source: FollowedSource,
     val name: String,
     val version: String?,
-    @param:DrawableRes val icon: Int,
     val external: ExternalApp? = null,
 )
 
@@ -135,14 +129,12 @@ internal fun sourceTabs(packages: List<Pair<Package, Repo>>, external: List<Exte
             version = packages.filter { it.second.id == repo.id }
                 .selectForDevice(Long.MAX_VALUE)
                 ?.first?.manifest?.versionName,
-            icon = if (repo.isOfficialFdroid) R.drawable.ic_fdroid else R.drawable.ic_tabler_box,
         )
     } + external.map { app ->
         SourceTab(
             source = FollowedSource.External(app.key),
             name = app.sourceLabel,
             version = releaseVersionLabel(app.latestApkName, app.latestTag).ifEmpty { null },
-            icon = R.drawable.ic_home_tab_external,
             external = app,
         )
     }
@@ -270,13 +262,15 @@ internal fun SourceFollowDialogs(
 
 /**
  * The sources of an app's version list, on its [VersionsCard][com.looker.droidify.compose.components.VersionsCard]'s
- * band, as the home's tabs: each a pill with its icon, its name and the version it offers, the one on
- * screen picked out as the home's tab shown is, and a star badged on the one the updates come from.
+ * band, as the home's tabs: each a rectangle with its name and the version it offers, the one on screen
+ * picked out as the home's tab shown is, and an amber star before the version of the one the updates come
+ * from. Four to a page, in a grid of two rows of two across the card's width.
  *
- * Past three sources, the others wait on further pages, swiped to, with dots under them saying how many
+ * Past four sources, the others wait on further pages, swiped to, with dots under them saying how many
  * pages there are and which one is shown; the page of the source picked comes into view by itself. A
- * name too long for its pill goes on two lines rather than being cut, which is no way to tell sources
- * apart, and every pill takes the height of the tallest so no page stands taller than another.
+ * name too long for its rectangle goes on two lines, and shrinks a little if it must, rather than being
+ * cut, which is no way to tell sources apart; every rectangle takes the height of the tallest so no page
+ * stands taller than another.
  */
 @Composable
 internal fun SourcePicker(
@@ -295,9 +289,11 @@ internal fun SourcePicker(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val textMeasurer = rememberTextMeasurer()
         val density = LocalDensity.current
-        // A pill's width on the fullest page, its gaps and a page's side margins taken out: a page holding
-        // fewer keeps them that width, so measured on this, a name never wraps more than it was measured to.
-        val pillWidth = (maxWidth - VersionsCardHeaderPadding * 2 - SourcePillGap * SOURCES_PER_PAGE) / SOURCES_PER_PAGE
+        // A rectangle's width in a row holding one, the narrowest it gets once its gaps and a page's side
+        // margins are taken out: measured on this, a name never wraps more than it was measured to.
+        val pillWidth = (maxWidth - VersionsCardHeaderPadding * 2 - SourcePillGap * SOURCES_PER_ROW) / SOURCES_PER_ROW
+        // As many rows on every page as on the fullest one.
+        val rows = ((pages.maxOfOrNull { it.size } ?: 0) + SOURCES_PER_ROW - 1) / SOURCES_PER_ROW
         val pillHeight = remember(tabs, pillWidth, density) {
             with(density) {
                 val room = (pillWidth - SourcePillPadding * 2).roundToPx().coerceAtLeast(0)
@@ -313,7 +309,7 @@ internal fun SourcePicker(
                     }
                     name + (version ?: 0)
                 } ?: 0
-                maxOf(tallest.toDp() + SourceIconSize + SourcePillGap / 2 + SourcePillVerticalPadding * 2, SourcePillMinHeight)
+                maxOf(tallest.toDp() + SourcePillVerticalPadding * 2, SourcePillMinHeight)
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -326,6 +322,7 @@ internal fun SourcePicker(
             ) { page ->
                 SourcePage(
                     tabs = pages[page],
+                    rows = rows,
                     selected = selected,
                     updating = updating,
                     pillHeight = pillHeight,
@@ -346,37 +343,47 @@ internal fun SourcePicker(
     }
 }
 
-/** One page of [SourcePicker], its sources side by side, a page holding fewer keeping them centred. */
+/**
+ * One page of [SourcePicker]: its sources two to a row, a row holding one keeping it centred, and as many
+ * rows as the fullest page ([rows]), so swiping from one page to another never changes the card's height.
+ */
 @Composable
 private fun SourcePage(
     tabs: List<SourceTab>,
+    rows: Int,
     selected: FollowedSource?,
     updating: FollowedSource?,
     pillHeight: Dp,
     onSelect: (SourceTab) -> Unit,
 ) {
-    // In shares of a pill's width, the room left on each side of a page holding fewer sources.
-    val margin = (SOURCES_PER_PAGE - tabs.size) / 2f
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(SourcePillGap),
+    val pageRows = tabs.chunked(SOURCES_PER_ROW)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(SourcePillGap),
         modifier = Modifier.fillMaxWidth().selectableGroup(),
     ) {
-        if (margin > 0f) Spacer(modifier = Modifier.weight(margin))
-        tabs.forEach { tab ->
-            SourcePill(
-                tab = tab,
-                selected = tab.source == selected,
-                updating = tab.source == updating,
-                height = pillHeight,
-                onClick = { onSelect(tab) },
-            )
+        pageRows.forEach { row ->
+            // In shares of a rectangle's width, the room left on each side of a row holding fewer sources.
+            val margin = (SOURCES_PER_ROW - row.size) / 2f
+            Row(horizontalArrangement = Arrangement.spacedBy(SourcePillGap), modifier = Modifier.fillMaxWidth()) {
+                if (margin > 0f) Spacer(modifier = Modifier.weight(margin))
+                row.forEach { tab ->
+                    SourcePill(
+                        tab = tab,
+                        selected = tab.source == selected,
+                        updating = tab.source == updating,
+                        height = pillHeight,
+                        onClick = { onSelect(tab) },
+                    )
+                }
+                if (margin > 0f) Spacer(modifier = Modifier.weight(margin))
+            }
         }
-        if (margin > 0f) Spacer(modifier = Modifier.weight(margin))
+        repeat(rows - pageRows.size) { Spacer(modifier = Modifier.height(pillHeight)) }
     }
 }
 
-/** One source of [SourcePage], [height] tall: its icon over its name, on up to two lines, and the version
- *  it offers, a star badged on it when the updates come from it ([updating]). */
+/** One source of [SourcePage], [height] tall: its name, on up to two lines, over the version it offers,
+ *  an amber star before it when the updates come from it ([updating]). */
 @Composable
 private fun RowScope.SourcePill(
     tab: SourceTab,
@@ -385,8 +392,6 @@ private fun RowScope.SourcePill(
     height: Dp,
     onClick: () -> Unit,
 ) {
-    val accent = LocalAccentBarColor.current
-    val onAccent = LocalOnAccentBarColor.current
     val followedLabel = stringResource(R.string.source_followed)
     AccentPillTab(
         selected = selected,
@@ -400,13 +405,6 @@ private fun RowScope.SourcePill(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = faceModifier.padding(horizontal = SourcePillPadding),
             ) {
-                Icon(
-                    painter = painterResource(tab.icon),
-                    contentDescription = null,
-                    tint = color,
-                    modifier = Modifier.size(SourceIconSize),
-                )
-                Spacer(modifier = Modifier.height(SourcePillGap / 2))
                 Text(
                     text = tab.name,
                     style = SourceNameStyle,
@@ -414,45 +412,43 @@ private fun RowScope.SourcePill(
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    autoSize = shrinkToFit(SourceNameStyle.fontSize),
                 )
-                tab.version?.let { version ->
-                    Text(
-                        text = version,
-                        style = SourceVersionStyle,
-                        color = color.copy(alpha = SOURCE_VERSION_ALPHA),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (tab.version != null || updating) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (updating) {
+                            Icon(
+                                imageVector = Icons.Filled.Star,
+                                contentDescription = null,
+                                tint = AccentPillBadgeColor,
+                                modifier = Modifier.size(12.dp),
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                        }
+                        tab.version?.let { version ->
+                            Text(
+                                text = version,
+                                style = SourceVersionStyle,
+                                color = color.copy(alpha = SOURCE_VERSION_ALPHA),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
-            }
-        }
-        if (updating) {
-            AccentPillBadge(
-                ring = { lerp(accent, onAccent, shown()) },
-                contentPadding = 4.dp,
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 6.dp, end = 8.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.Star,
-                    contentDescription = null,
-                    tint = OnAccentPillBadgeColor,
-                    modifier = Modifier.size(11.dp),
-                )
             }
         }
     }
 }
 
-private const val SOURCES_PER_PAGE = 3
+private const val SOURCES_PER_PAGE = 4
+private const val SOURCES_PER_ROW = 2
 private const val SOURCE_VERSION_ALPHA = 0.8f
-private val SourcePillShape = RoundedCornerShape(18.dp)
-private val SourcePillGap = 8.dp
-private val SourcePillPadding = 6.dp
+private val SourcePillShape = RoundedCornerShape(10.dp)
+private val SourcePillGap = 6.dp
+private val SourcePillPadding = 4.dp
 private val SourcePillVerticalPadding = 8.dp
-private val SourcePillMinHeight = 66.dp
-private val SourceIconSize = 20.dp
+private val SourcePillMinHeight = 52.dp
 private val SourceNameStyle = TextStyle(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold)
 private val SourceVersionStyle = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium)
 
