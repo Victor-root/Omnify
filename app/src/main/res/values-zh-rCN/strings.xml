@@ -345,12 +345,12 @@
     <string name="welcome_restore_title">已有备份？</string>
     <string name="welcome_restore_hint">迁移您的存储库、来源和设置，或直接继续，从零开始。</string>
     <string name="welcome_restore_file_title">从备份文件</string>
-    <string name="welcome_restore_file_hint">选择由 Omnify 创建的文件，然后选择要从中恢复的内容。</string>
+    <string name="welcome_restore_file_hint">选择由 Omnify 创建的文件，然后选择要从中还原的内容。</string>
     <string name="welcome_restore_file_action">选择</string>
     <string name="welcome_restore_device_hint">通过同一网络，将另一台设备的数据复制到这台设备上。</string>
     <string name="welcome_restore_device_action">接收</string>
     <string name="welcome_restore_beta_title">发现 Omnify Beta</string>
-    <string name="welcome_restored">已恢复</string>
+    <string name="welcome_restored">已还原</string>
     <string name="welcome_appearance_title">打造专属于您的 Omnify</string>
     <string name="welcome_appearance_hint">为 Omnify 选择外观。之后可以随时在设置中更改这些内容。</string>
     <string name="welcome_sources_page_title">您的应用从哪里来？</string>
@@ -760,7 +760,7 @@
     <string name="external_repo_latest">最新发布版本：%1$s</string>
     <string name="external_latest_apk">最新 APK：%1$s</string>
     <string name="external_installed_version">已安装：%1$s</string>
-    <string name="external_preinstall_notice">此处显示的名称、图标和版本均来自仓库，安装前可能不准确。如果这些信息对该项目而言显示有误，请##在 GitHub 上提交 issue##，帮助改进 Omnify 的检测。</string>
+    <string name="external_preinstall_notice">此处显示的名称、图标和版本均来自存储库，安装前可能不准确。如果这些信息对该项目而言显示有误，请##在 GitHub 上提交问题##，帮助改进 Omnify 的检测。</string>
     <string name="external_add_source">添加外部来源</string>
     <string name="external_add_account">添加账户</string>
     <string name="external_account_url_label">账户网址（GitHub、GitLab、Codeberg）</string>
