@@ -559,9 +559,8 @@
     <string name="follow_source_reinstall_FORMAT">Copot dan pasang dari %1$s</string>
     <string name="follow_source_keep_FORMAT">Pertahankan %1$s</string>
     <string name="follow_source_system_DESC">%1$s adalah bagian dari sistem: Android tidak dapat menggantinya dengan build yang ditandatangani dengan kunci lain.</string>
-    <string name="also_on_FORMAT">Juga ada di %1$s</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="other">Juga ada di %d sumber</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="other">Tersedia di %d repositori</item>
     </plurals>
     <string name="other_sources">Sumber lain</string>
     <string name="install_version_downgrade_DESC">Versi yang lebih baru telah terpasang. Android tidak dapat menurunkan versi aplikasi secara langsung, sehingga versi yang terpasang harus dicopot terlebih dahulu (data aplikasi akan hilang). Copot aplikasi tersebut, lalu versi ini akan langsung dipasang.</string>

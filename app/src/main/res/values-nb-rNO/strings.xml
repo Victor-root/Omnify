@@ -363,10 +363,9 @@
     <string name="follow_source_reinstall_FORMAT">Avinstaller og installer fra %1$s</string>
     <string name="follow_source_keep_FORMAT">Behold %1$s</string>
     <string name="follow_source_system_DESC">%1$s er en del av systemet: Android kan ikke erstatte den med en versjon signert med en annen nøkkel.</string>
-    <string name="also_on_FORMAT">Også på %1$s</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="one">Også på %d kilde</item>
-        <item quantity="other">Også på %d kilder</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="one">Tilgjengelig i %d pakkebrønn</item>
+        <item quantity="other">Tilgjengelig i %d pakkebrønner</item>
     </plurals>
     <string name="other_sources">Andre kilder</string>
     <string name="install_version_downgrade_DESC">En nyere versjon er installert. Android kan ikke nedgradere en app direkte, så den installerte versjonen må avinstalleres først (du mister dataene). Avinstaller den, så installeres denne versjonen rett etterpå.</string>

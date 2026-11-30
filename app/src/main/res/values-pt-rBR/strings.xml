@@ -541,11 +541,10 @@
     <string name="follow_source_reinstall_FORMAT">Desinstalar e instalar de %1$s</string>
     <string name="follow_source_keep_FORMAT">Manter %1$s</string>
     <string name="follow_source_system_DESC">%1$s faz parte do sistema: o Android não pode substituí-lo por uma versão assinada com outra chave.</string>
-    <string name="also_on_FORMAT">Também em %1$s</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="one">Também em %d fonte</item>
-        <item quantity="many">Também em %d fontes</item>
-        <item quantity="other">Também em %d fontes</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="one">Disponível em %d repositório</item>
+        <item quantity="many">Disponível em %d repositórios</item>
+        <item quantity="other">Disponível em %d repositórios</item>
     </plurals>
     <string name="other_sources">Outras fontes</string>
     <string name="install_version_downgrade_DESC">Uma versão mais recente está instalada. O Android não consegue fazer downgrade de um app diretamente, então a versão instalada precisa ser desinstalada primeiro (você perderá os dados dela). Desinstale-a e esta versão será instalada logo em seguida.</string>

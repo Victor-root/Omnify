@@ -58,9 +58,8 @@
     <string name="follow_source_reinstall_FORMAT">解除安裝並從 %1$s 安裝</string>
     <string name="follow_source_keep_FORMAT">保留 %1$s</string>
     <string name="follow_source_system_DESC">%1$s 屬於系統的一部分：Android 無法用另一把金鑰簽署的版本取代它。</string>
-    <string name="also_on_FORMAT">%1$s 上也有</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="other">%d 個來源上也有</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="other">%d 個儲存庫中可用</item>
     </plurals>
     <string name="other_sources">其他來源</string>
     <string name="install_version_downgrade_DESC">已安裝較新的版本。Android 無法直接將應用程式降級，因此必須先解除安裝已安裝的版本（會遺失其資料）。解除安裝後，就會立即安裝此版本。</string>

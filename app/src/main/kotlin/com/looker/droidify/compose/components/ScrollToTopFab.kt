@@ -47,10 +47,9 @@ fun ScrollToTopFab(scrollState: ScrollState, header: CollapsibleHeader) {
     ) {
         FloatingActionButton(
             onClick = {
-                // The header once at the top, as on the home screen (see the grid's overload).
+                // The header slides back in on the way up, in the same motion.
                 coroutineScope.launch {
-                    scrollState.animateScrollTo(0)
-                    header.reveal()
+                    header.scrollAlong(scrollState, -scrollState.value.toFloat(), show = true)
                 }
             },
             modifier = Modifier.tvFocusScale(),

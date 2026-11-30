@@ -189,10 +189,9 @@
     <string name="follow_source_reinstall_FORMAT">Απεγκατάσταση και εγκατάσταση από %1$s</string>
     <string name="follow_source_keep_FORMAT">Διατήρηση του %1$s</string>
     <string name="follow_source_system_DESC">Το %1$s είναι μέρος του συστήματος: το Android δεν μπορεί να το αντικαταστήσει με έκδοση υπογεγραμμένη με άλλο κλειδί.</string>
-    <string name="also_on_FORMAT">Επίσης στο %1$s</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="one">Επίσης σε %d πηγή</item>
-        <item quantity="other">Επίσης σε %d πηγές</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="one">Διαθέσιμο σε %d αποθετήριο</item>
+        <item quantity="other">Διαθέσιμο σε %d αποθετήρια</item>
     </plurals>
     <string name="other_sources">Άλλες πηγές</string>
     <string name="install_version_downgrade_DESC">Είναι εγκατεστημένη νεότερη έκδοση. Το Android δεν μπορεί να υποβαθμίσει μια εφαρμογή επιτόπου, οπότε η εγκατεστημένη έκδοση πρέπει πρώτα να απεγκατασταθεί (θα χάσετε τα δεδομένα της). Απεγκαταστήστε την και αυτή η έκδοση θα εγκατασταθεί αμέσως μετά.</string>

@@ -93,9 +93,8 @@
     <string name="follow_source_reinstall_FORMAT">제거 후 %1$s에서 설치</string>
     <string name="follow_source_keep_FORMAT">%1$s 유지</string>
     <string name="follow_source_system_DESC">%1$s은(는) 시스템의 일부이므로 Android가 다른 키로 서명된 빌드로 교체할 수 없습니다.</string>
-    <string name="also_on_FORMAT">%1$s에도 있음</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="other">%d개 소스에도 있음</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="other">저장소 %d개에서 제공</item>
     </plurals>
     <string name="other_sources">다른 출처</string>
     <string name="install_version_downgrade_DESC">더 최신 버전이 설치되어 있습니다. Android는 앱을 그대로 다운그레이드할 수 없으므로 설치된 버전을 먼저 제거해야 합니다(데이터가 삭제됨). 제거하면 바로 이 버전이 설치됩니다.</string>

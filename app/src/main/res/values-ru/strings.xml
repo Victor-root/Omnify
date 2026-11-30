@@ -587,12 +587,11 @@
     <string name="follow_source_reinstall_FORMAT">Удалить и установить из %1$s</string>
     <string name="follow_source_keep_FORMAT">Оставить %1$s</string>
     <string name="follow_source_system_DESC">%1$s входит в систему: Android не может заменить его сборкой, подписанной другим ключом.</string>
-    <string name="also_on_FORMAT">Также в %1$s</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="one">Также в %d источнике</item>
-        <item quantity="few">Также в %d источниках</item>
-        <item quantity="many">Также в %d источниках</item>
-        <item quantity="other">Также в %d источниках</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="one">Доступно в %d репозитории</item>
+        <item quantity="few">Доступно в %d репозиториях</item>
+        <item quantity="many">Доступно в %d репозиториях</item>
+        <item quantity="other">Доступно в %d репозиториях</item>
     </plurals>
     <string name="other_sources">Другие источники</string>
     <string name="install_version_downgrade_DESC">Установлена более новая версия. Android не может выполнить откат приложения на месте, поэтому сначала нужно удалить установленную версию (при этом вы потеряете её данные). Удалите её, и эта версия установится сразу после этого.</string>

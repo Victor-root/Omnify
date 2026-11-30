@@ -3,6 +3,7 @@ package com.looker.droidify.compose.components
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,6 +26,7 @@ import com.looker.droidify.compose.theme.LocalHeaderAway
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.compose.theme.LocalStatusBarContent
 import com.looker.droidify.compose.theme.accentHeaderShape
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
@@ -62,13 +64,29 @@ class CollapsibleHeader internal constructor(
         animate(state.heightOffset, 0f, animationSpec = RevealSpring) { value, _ -> state.heightOffset = value }
     }
 
-    /** Slides the header away, for a jump far down the page whose whole screenful should show (an app's
-     *  version list, from its card's link), the content moving up with it. */
-    suspend fun hide() {
+    /** How many pixels of the header are still on screen. */
+    val shownPx: Float get() = if (enabled) scrollBehavior.state.run { heightOffset - heightOffsetLimit } else 0f
+
+    /**
+     * Scrolls [page] by [by] pixels while the header slides in ([show]) or away, both in one motion. The
+     * header then the scroll read as the page stopping halfway and setting off again.
+     */
+    suspend fun scrollAlong(page: ScrollState, by: Float, show: Boolean) {
         val state = scrollBehavior.state
-        if (!enabled || state.heightOffset == state.heightOffsetLimit) return
-        animate(state.heightOffset, state.heightOffsetLimit, animationSpec = RevealSpring) { value, _ ->
-            state.heightOffset = value
+        val from = state.heightOffset
+        val to = when {
+            !enabled -> from
+            show -> 0f
+            else -> state.heightOffsetLimit
+        }
+        // Settled at the pixel, whichever of the two moves further.
+        val threshold = 1f / maxOf(abs(by), abs(to - from), 1f)
+        page.scroll {
+            var scrolled = 0f
+            animate(0f, 1f, animationSpec = spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow, threshold)) { fraction, _ ->
+                state.heightOffset = from + (to - from) * fraction
+                scrolled += scrollBy(by * fraction - scrolled)
+            }
         }
     }
 

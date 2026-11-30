@@ -569,10 +569,9 @@
     <string name="follow_source_reinstall_FORMAT">Kaldır ve %1$s kaynağından kur</string>
     <string name="follow_source_keep_FORMAT">%1$s kalsın</string>
     <string name="follow_source_system_DESC">%1$s sistemin bir parçası: Android onu başka bir anahtarla imzalanmış bir derlemeyle değiştiremez.</string>
-    <string name="also_on_FORMAT">Ayrıca %1$s üzerinde</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="one">Ayrıca %d kaynakta</item>
-        <item quantity="other">Ayrıca %d kaynakta</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="one">%d depoda mevcut</item>
+        <item quantity="other">%d depoda mevcut</item>
     </plurals>
     <string name="other_sources">Diğer kaynaklar</string>
     <string name="install_version_downgrade_DESC">Daha yeni bir sürüm kurulu. Android bir uygulamayı yerinde eski sürüme düşüremez, bu yüzden önce kurulu sürümün kaldırılması gerekir (verilerini kaybedersiniz). Kaldırın, ardından bu sürüm hemen kurulur.</string>

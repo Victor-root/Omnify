@@ -24,7 +24,7 @@ fun NavController.navigateToExternalAppDetail(appKey: String) {
 fun NavGraphBuilder.externalAppDetail(
     onBackClick: () -> Unit,
     onFixGithubToken: () -> Unit,
-    onOpenCatalogueApp: (packageName: String, repoId: Int?) -> Unit,
+    onOpenCatalogueApp: (String) -> Unit,
 ) {
     composable<ExternalAppDetail> { backStackEntry ->
         val route = backStackEntry.toRoute<ExternalAppDetail>()
@@ -36,7 +36,7 @@ fun NavGraphBuilder.externalAppDetail(
                     viewModel = hiltViewModel(),
                     onBackClick = onBackClick,
                     onFixGithubToken = onFixGithubToken,
-                    onOpenCatalogueApp = { packageName -> onOpenCatalogueApp(packageName, null) },
+                    onOpenCatalogueApp = onOpenCatalogueApp,
                 )
             } else {
                 ExternalAppDetailScreen(
@@ -44,7 +44,6 @@ fun NavGraphBuilder.externalAppDetail(
                     viewModel = hiltViewModel(),
                     onBackClick = onBackClick,
                     onFixGithubToken = onFixGithubToken,
-                    onOpenCatalogueApp = onOpenCatalogueApp,
                 )
             }
         }

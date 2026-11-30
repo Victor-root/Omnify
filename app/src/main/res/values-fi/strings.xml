@@ -195,10 +195,9 @@
     <string name="follow_source_reinstall_FORMAT">Poista ja asenna lähteestä %1$s</string>
     <string name="follow_source_keep_FORMAT">Säilytä %1$s</string>
     <string name="follow_source_system_DESC">%1$s on osa järjestelmää: Android ei voi korvata sitä toisella avaimella allekirjoitetulla versiolla.</string>
-    <string name="also_on_FORMAT">Myös lähteessä %1$s</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="one">Myös %d lähteessä</item>
-        <item quantity="other">Myös %d lähteessä</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="one">Saatavilla %d ohjelmavarastossa</item>
+        <item quantity="other">Saatavilla %d ohjelmavarastossa</item>
     </plurals>
     <string name="other_sources">Muut lähteet</string>
     <string name="install_version_downgrade_DESC">Uudempi versio on asennettu. Android ei voi palauttaa sovellusta vanhempaan versioon suoraan, joten asennettu versio on ensin poistettava (menetät sen tiedot). Poista se, niin tämä versio asennetaan heti sen jälkeen.</string>

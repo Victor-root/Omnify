@@ -395,47 +395,43 @@ private fun StatusLine(
     }
 }
 
-/** Another source offering the app, listed by [heroBottomBar]: its [name], its newest [version], and
- *  where tapping it leads. */
+/** A source offering the app, listed by [heroBottomBar]: its [name], its newest [version], and what
+ *  tapping it does. */
 @Immutable
-class HeroOtherSource(val name: String, val version: String?, val onClick: () -> Unit)
+class HeroSource(val name: String, val version: String?, val onClick: () -> Unit)
 
 /**
- * The [HeroCard] bottom bar shared by both detail screens: the other sources offering the app on one side,
- * the jump to the version list on the other. A single other source is a link to it; several open their
- * list under the bar. While the version list is still being fetched (a network round trip for an external
- * source), a loading bar stands where its link will be, so a slow source doesn't read as one without
- * versions. Null (no bar) when there is nothing to show.
+ * The [HeroCard] bottom bar shared by both detail screens: how many sources offer the app on one side,
+ * unfolding their list under the bar, and the jump to the version list on the other. While the version
+ * list is still being fetched (a network round trip for an external source), a loading bar stands where
+ * its link will be, so a slow source doesn't read as one without versions. Null (no bar) when there is
+ * nothing to show.
  */
 fun heroBottomBar(
-    otherSources: List<HeroOtherSource>,
+    // Empty when a single source offers the app.
+    sources: List<HeroSource>,
     onViewVersionsClick: (() -> Unit)?,
     isLoadingVersions: Boolean = false,
 ): (@Composable () -> Unit)? {
-    if (otherSources.isEmpty() && onViewVersionsClick == null && !isLoadingVersions) return null
+    if (sources.isEmpty() && onViewVersionsClick == null && !isLoadingVersions) return null
     return {
-        var expanded by remember(otherSources.size) { mutableStateOf(false) }
+        var expanded by remember(sources.size) { mutableStateOf(false) }
         val dividerColor = MaterialTheme.colorScheme.outlineVariant
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                if (otherSources.isNotEmpty()) {
-                    val single = otherSources.singleOrNull()
-                    val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "also-on-chevron")
+                if (sources.isNotEmpty()) {
+                    val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "sources-chevron")
                     BarLink(
-                        text = if (single != null) {
-                            stringResource(R.string.also_on_FORMAT, single.name)
-                        } else {
-                            pluralStringResource(R.plurals.also_on_sources_COUNT, otherSources.size, otherSources.size)
-                        },
-                        icon = if (single != null) Icons.AutoMirrored.Rounded.KeyboardArrowRight else Icons.Rounded.KeyboardArrowDown,
-                        iconRotation = if (single != null) 0f else turn,
+                        text = pluralStringResource(R.plurals.available_on_repos_COUNT, sources.size, sources.size),
+                        icon = Icons.Rounded.KeyboardArrowDown,
+                        iconRotation = turn,
                         color = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        onClick = single?.onClick ?: { expanded = !expanded },
-                        debugLabel = "hero-also-on",
+                        onClick = { expanded = !expanded },
+                        debugLabel = "hero-sources",
                         modifier = Modifier.weight(1f),
                     )
                 }
-                if (otherSources.isNotEmpty() && (isLoadingVersions || onViewVersionsClick != null)) {
+                if (sources.isNotEmpty() && (isLoadingVersions || onViewVersionsClick != null)) {
                     VerticalDivider(color = dividerColor)
                 }
                 if (isLoadingVersions) {
@@ -453,11 +449,11 @@ fun heroBottomBar(
                     )
                 }
             }
-            AnimatedVisibility(visible = expanded && otherSources.size > 1) {
+            AnimatedVisibility(visible = expanded) {
                 Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
-                    otherSources.forEach { source ->
+                    sources.forEach { source ->
                         HorizontalDivider(color = dividerColor)
-                        OtherSourceRow(source)
+                        SourceRow(source)
                     }
                 }
             }
@@ -510,11 +506,11 @@ private fun BarLink(
 
 /** A source in [heroBottomBar]'s opened list: its name over its version, and the way to it. */
 @Composable
-private fun OtherSourceRow(source: HeroOtherSource) {
+private fun SourceRow(source: HeroSource) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .tvFocusFill(RectangleShape, debugLabel = "hero-other-source")
+            .tvFocusFill(RectangleShape, debugLabel = "hero-source")
             .clickable(onClick = source.onClick)
             .padding(horizontal = 18.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

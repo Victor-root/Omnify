@@ -400,10 +400,9 @@
     <string name="follow_source_reinstall_FORMAT">Avinstallera och installera från %1$s</string>
     <string name="follow_source_keep_FORMAT">Behåll %1$s</string>
     <string name="follow_source_system_DESC">%1$s är en del av systemet: Android kan inte ersätta den med en version som signerats med en annan nyckel.</string>
-    <string name="also_on_FORMAT">Finns även på %1$s</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="one">Finns även på %d källa</item>
-        <item quantity="other">Finns även på %d källor</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="one">Finns i %d arkiv</item>
+        <item quantity="other">Finns i %d arkiv</item>
     </plurals>
     <string name="other_sources">Andra källor</string>
     <string name="install_version_downgrade_DESC">En nyare version är installerad. Android kan inte nedgradera en app direkt, så den installerade versionen måste avinstalleras först (du förlorar dess data). Avinstallera den, så installeras den här versionen direkt efteråt.</string>

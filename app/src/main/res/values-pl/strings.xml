@@ -587,12 +587,11 @@
     <string name="follow_source_reinstall_FORMAT">Odinstaluj i zainstaluj z %1$s</string>
     <string name="follow_source_keep_FORMAT">Zachowaj %1$s</string>
     <string name="follow_source_system_DESC">%1$s jest częścią systemu: Android nie może zastąpić jej wersją podpisaną innym kluczem.</string>
-    <string name="also_on_FORMAT">Dostępne też w %1$s</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="one">Dostępne też w %d źródle</item>
-        <item quantity="few">Dostępne też w %d źródłach</item>
-        <item quantity="many">Dostępne też w %d źródłach</item>
-        <item quantity="other">Dostępne też w %d źródłach</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="one">Dostępne w %d repozytorium</item>
+        <item quantity="few">Dostępne w %d repozytoriach</item>
+        <item quantity="many">Dostępne w %d repozytoriach</item>
+        <item quantity="other">Dostępne w %d repozytoriach</item>
     </plurals>
     <string name="other_sources">Inne źródła</string>
     <string name="install_version_downgrade_DESC">Zainstalowana jest nowsza wersja. Android nie pozwala zastąpić jej starszą wersją w miejscu, więc najpierw trzeba odinstalować obecną wersję (utracisz jej dane). Odinstaluj ją, a ta wersja zainstaluje się zaraz potem.</string>

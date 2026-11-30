@@ -80,9 +80,8 @@
     <string name="follow_source_reinstall_FORMAT">Gỡ cài đặt và cài từ %1$s</string>
     <string name="follow_source_keep_FORMAT">Giữ %1$s</string>
     <string name="follow_source_system_DESC">%1$s là một phần của hệ thống: Android không thể thay thế nó bằng bản được ký bằng khóa khác.</string>
-    <string name="also_on_FORMAT">Cũng có trên %1$s</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="other">Cũng có trên %d nguồn</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="other">Có trên %d kho</item>
     </plurals>
     <string name="other_sources">Nguồn khác</string>
     <string name="install_version_downgrade_DESC">Đã cài một phiên bản mới hơn. Android không thể hạ cấp ứng dụng tại chỗ, nên phải gỡ phiên bản đã cài trước (bạn sẽ mất dữ liệu của nó). Gỡ cài đặt, và phiên bản này sẽ được cài ngay sau đó.</string>

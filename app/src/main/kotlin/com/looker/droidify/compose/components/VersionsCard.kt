@@ -2,7 +2,6 @@ package com.looker.droidify.compose.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.background
@@ -132,13 +131,12 @@ fun versionsJumpTopPx(): Float {
 
 /**
  * Brings a page's version list, its card standing at [card], up to [topPx] down the window: what the hero
- * card's "see all versions" does. The header slides away first, so the whole screenful is the list, then
- * the card is measured where it then stands, so it stops exactly there whatever lies above it.
+ * card's "see all versions" does. The header slides away on the way, so the whole screenful is the list:
+ * the page moves up by what is left of it, and the scroll covers the rest.
  */
 suspend fun ScrollState.scrollToVersions(card: LayoutCoordinates?, topPx: Float, header: CollapsibleHeader) {
-    header.hide()
     val coordinates = card?.takeIf { it.isAttached } ?: return
-    animateScrollBy(coordinates.positionInWindow().y - topPx)
+    header.scrollAlong(this, coordinates.positionInWindow().y - topPx - header.shownPx, show = false)
 }
 
 /** How far what a [VersionsCard]'s header holds keeps from the card's edges. */

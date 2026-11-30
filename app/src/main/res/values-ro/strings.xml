@@ -254,11 +254,10 @@
     <string name="follow_source_reinstall_FORMAT">Dezinstalează și instalează de la %1$s</string>
     <string name="follow_source_keep_FORMAT">Păstrează %1$s</string>
     <string name="follow_source_system_DESC">%1$s face parte din sistem: Android nu îl poate înlocui cu o versiune semnată cu altă cheie.</string>
-    <string name="also_on_FORMAT">Și pe %1$s</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="one">Și pe %d sursă</item>
-        <item quantity="few">Și pe %d surse</item>
-        <item quantity="other">Și pe %d de surse</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="one">Disponibil în %d depozit</item>
+        <item quantity="few">Disponibil în %d depozite</item>
+        <item quantity="other">Disponibil în %d de depozite</item>
     </plurals>
     <string name="other_sources">Alte surse</string>
     <string name="install_version_downgrade_DESC">Este instalată o versiune mai nouă. Android nu poate retrograda o aplicație pe loc, așa că versiunea instalată trebuie mai întâi dezinstalată (îi vei pierde datele). Dezinstaleaz-o, iar această versiune se instalează imediat după.</string>

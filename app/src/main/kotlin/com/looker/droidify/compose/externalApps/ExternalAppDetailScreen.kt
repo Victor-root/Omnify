@@ -98,6 +98,8 @@ import com.looker.droidify.compose.theme.EmphasizedDecelerate
 import com.looker.droidify.compose.theme.VERSION_LIST_SWAP_MS
 import com.looker.droidify.data.FollowedSource
 import com.looker.droidify.compose.appDetail.catalogueSourceNote
+import com.looker.droidify.compose.appDetail.catalogueSourceTabs
+import com.looker.droidify.compose.appDetail.heroSources
 import com.looker.droidify.compose.appDetail.catalogueViewModel
 import com.looker.droidify.compose.appDetail.AppSourcesVersions
 import com.looker.droidify.compose.components.BackButton
@@ -135,7 +137,6 @@ import com.looker.droidify.compose.components.SplitViewToggleAction
 import com.looker.droidify.compose.components.SupportedLanguages
 import com.looker.droidify.compose.components.SupportedLanguagesSection
 import com.looker.droidify.compose.components.TranslateAction
-import com.looker.droidify.compose.components.HeroOtherSource
 import com.looker.droidify.compose.components.heroBottomBar
 import com.looker.droidify.compose.components.heroStatus
 import com.looker.droidify.compose.components.VersionsCardDivider
@@ -189,8 +190,6 @@ fun ExternalAppDetailScreen(
     viewModel: ExternalAppsViewModel,
     onBackClick: () -> Unit,
     onFixGithubToken: () -> Unit,
-    // Opens the app's catalogue page, its version card on the repository given.
-    onOpenCatalogueApp: (packageName: String, repoId: Int) -> Unit,
 ) {
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
@@ -246,12 +245,12 @@ fun ExternalAppDetailScreen(
     }
 
     val app = remember(apps, appKey) { apps.firstOrNull { it.key == appKey } }
-    // The repositories offering the same app: the page links to its catalogue page.
-    val catalogueOffers by remember(app?.packageName) { viewModel.catalogueOffers(app?.packageName) }
+    // The repositories offering the same app too.
+    val catalogueRepoNames by remember(app?.packageName) { viewModel.catalogueRepoNames(app?.packageName) }
         .collectAsStateWithLifecycle(emptyList())
     // The catalogue's side of the same app, when a repository offers it: its versions are tabs of this
     // page's version list, and where its updates come from is said under the installed version.
-    val catalogue = app?.packageName?.takeIf { catalogueOffers.isNotEmpty() }?.let { catalogueViewModel(it) }
+    val catalogue = app?.packageName?.takeIf { catalogueRepoNames.isNotEmpty() }?.let { catalogueViewModel(it) }
 
     // Make sure the app knows the package id it installs under, so a copy already on the device (installed
     // from any channel) is recognised as installed instead of showing "Install". Keyed on the resolved app
@@ -625,6 +624,8 @@ fun ExternalAppDetailScreen(
                 onRequestSdkInfo = viewModel::loadSdkInfo,
             )
         }
+        // The source the version card shows, picked there or from the hero card's list.
+        val pickedSource = remember { mutableStateOf<FollowedSource?>(null) }
         val versions: @Composable (onAnchorPositioned: (LayoutCoordinates) -> Unit) -> Unit = { onAnchorPositioned ->
             if (catalogue == null) {
                 ownVersions(onAnchorPositioned)
@@ -636,6 +637,7 @@ fun ExternalAppDetailScreen(
                     catalogue = catalogue,
                     external = viewModel,
                     openOn = FollowedSource.External(app.key),
+                    picked = pickedSource,
                     onAnchorPositioned = onAnchorPositioned,
                     titleAction = onPrereleaseModeChange?.takeIf { releaseHistory != null }?.let { onModeChange ->
                         { PrereleaseInCard(mode = app.prereleases, onModeChange = onModeChange) }
@@ -686,16 +688,6 @@ fun ExternalAppDetailScreen(
         val followedNote = followedVariant?.let { (variant, anyAbi) ->
             stringResource(R.string.followed_variant_FORMAT, apkVariantLabel(variant, anyAbi))
         }
-        // The repositories offering the app too, each opening its catalogue page on that repository.
-        val otherSources = remember(catalogueOffers, app.packageName) {
-            app.packageName?.let { packageName ->
-                catalogueOffers.map { offer ->
-                    HeroOtherSource(name = offer.name, version = offer.version) {
-                        onOpenCatalogueApp(packageName, offer.repoId)
-                    }
-                }
-            }.orEmpty()
-        }
 
         // Split view only: the left pane (hero card + links + versions) scrolls on its own, separately
         // from the right pane, so a long version list there doesn't overflow the pane uncontrolled. Its
@@ -709,6 +701,19 @@ fun ExternalAppDetailScreen(
 
         // The hero card content is identical in both layouts below (nothing moved out of it) — kept as
         // one lambda so the single-column and split-view branches can never drift apart on it.
+        val jumpToVersions: () -> Unit = {
+            coroutineScope.launch {
+                if (useSplitView) {
+                    leftPaneScrollState.scrollToVersions(leftPaneVersionsAnchor, versionsTopPx, header)
+                } else {
+                    scrollState.scrollToVersions(versionsAnchor, versionsTopPx, header)
+                }
+            }
+        }
+        val heroSources = catalogue?.let { catalogueSourceTabs(it) }.orEmpty().heroSources { source ->
+            pickedSource.value = source
+            jumpToVersions()
+        }
         val headerCard: @Composable () -> Unit = {
             HeroCard(
                 modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp),
@@ -785,20 +790,8 @@ fun ExternalAppDetailScreen(
                     note = followedNote,
                 ),
                 bottomBar = heroBottomBar(
-                    otherSources = otherSources,
-                    onViewVersionsClick = if (!releaseHistory.isNullOrEmpty()) {
-                        {
-                            coroutineScope.launch {
-                                if (useSplitView) {
-                                    leftPaneScrollState.scrollToVersions(leftPaneVersionsAnchor, versionsTopPx, header)
-                                } else {
-                                    scrollState.scrollToVersions(versionsAnchor, versionsTopPx, header)
-                                }
-                            }
-                        }
-                    } else {
-                        null
-                    },
+                    sources = heroSources,
+                    onViewVersionsClick = jumpToVersions.takeIf { !releaseHistory.isNullOrEmpty() },
                     // Null means the release list is still being fetched (empty means there is
                     // genuinely none), the same distinction the version section further down draws.
                     isLoadingVersions = releaseHistory == null,

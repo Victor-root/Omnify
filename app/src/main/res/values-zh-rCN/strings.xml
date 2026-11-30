@@ -538,9 +538,8 @@
     <string name="follow_source_reinstall_FORMAT">卸载并从 %1$s 安装</string>
     <string name="follow_source_keep_FORMAT">保留 %1$s</string>
     <string name="follow_source_system_DESC">%1$s 是系统的一部分：Android 无法用其他密钥签名的版本替换它。</string>
-    <string name="also_on_FORMAT">也在 %1$s 上</string>
-    <plurals name="also_on_sources_COUNT">
-        <item quantity="other">也在 %d 个来源上</item>
+    <plurals name="available_on_repos_COUNT">
+        <item quantity="other">%d 个存储库中可用</item>
     </plurals>
     <string name="other_sources">其他来源</string>
     <string name="install_version_downgrade_DESC">已安装更新的版本。Android 无法直接降级应用，因此必须先卸载已安装的版本（这将丢失其数据）。卸载后，将自动安装此版本。</string>
