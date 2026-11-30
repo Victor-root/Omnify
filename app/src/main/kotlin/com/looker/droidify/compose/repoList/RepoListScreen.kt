@@ -45,8 +45,6 @@ import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
@@ -60,6 +58,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -70,6 +70,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,6 +82,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -90,6 +92,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -115,6 +118,8 @@ import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.tvFocusFill
 import com.looker.droidify.compose.components.tvFocusScale
 import com.looker.droidify.compose.components.tvTypeOnOk
+import com.looker.droidify.compose.components.accentSheetColor
+import com.looker.droidify.compose.components.DialogBackdropBlur
 import com.looker.droidify.compose.externalApps.AddSourceState
 import com.looker.droidify.compose.externalApps.AppFamilyChoice
 import com.looker.droidify.compose.externalApps.ExternalAppIcon
@@ -133,10 +138,12 @@ import com.looker.droidify.external.apkFileName
 import com.looker.droidify.model.Repository
 import com.looker.droidify.model.TestRepository
 import com.looker.droidify.utility.text.toAnnotatedString
+import com.looker.droidify.compose.settings.components.ActionSettingItem
 import com.looker.droidify.compose.theme.AccentBarHeight
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.compose.theme.accentTopAppBarColors
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -976,28 +983,29 @@ private fun ExternalSourceItem(
         // (three trailing buttons truncated it). It sits before the toggle so every toggle lines up at
         // the far right. The pinned Omnify source has neither action, so no menu.
         if (onEdit != null || onSend != null || onRemove != null) {
-            OverflowMenu { dismiss ->
+            OverflowMenu(title = app.label) { run ->
                 if (onEdit != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.external_edit_source)) },
-                        leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
-                        onClick = { dismiss(); onEdit() },
+                    ActionSettingItem(
+                        title = stringResource(R.string.external_edit_source),
+                        description = null,
+                        onClick = { run(onEdit) },
+                        icon = rememberVectorPainter(Icons.Default.Edit),
                     )
                 }
                 if (onSend != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.quick_share_title)) },
-                        leadingIcon = { Icon(painterResource(R.drawable.ic_tv_device), contentDescription = null) },
-                        onClick = { dismiss(); onSend() },
+                    ActionSettingItem(
+                        title = stringResource(R.string.quick_share_title),
+                        description = null,
+                        onClick = { run(onSend) },
+                        icon = painterResource(R.drawable.ic_tv_device),
                     )
                 }
                 if (onRemove != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.external_remove)) },
-                        leadingIcon = {
-                            Icon(painterResource(R.drawable.ic_tabler_trash), contentDescription = null)
-                        },
-                        onClick = { dismiss(); onRemove() },
+                    ActionSettingItem(
+                        title = stringResource(R.string.external_remove),
+                        description = null,
+                        onClick = { run(onRemove) },
+                        icon = painterResource(R.drawable.ic_tabler_trash),
                     )
                 }
             }
@@ -1011,22 +1019,44 @@ private fun ExternalSourceItem(
 }
 
 /**
- * A kebab (⋮) overflow button that opens a dropdown of row actions, keeping the row compact. [content]
- * lays out the [DropdownMenuItem]s; each receives a `dismiss` lambda to close the menu before running
- * its action (call `dismiss()` first, as the item bodies do).
+ * A kebab (⋮) button opening a bottom sheet of a row's actions under the row's [title], keeping the row
+ * compact. [content] lays out the actions; each runs its own through `run`, which lets the sheet slide
+ * away before the action opens anything of its own.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun OverflowMenu(content: @Composable ColumnScope.(dismiss: () -> Unit) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }, modifier = Modifier.tvFocusScale()) {
-            Icon(
-                imageVector = Icons.Default.MoreVert,
-                contentDescription = stringResource(R.string.more_options),
+private fun OverflowMenu(title: String, content: @Composable ColumnScope.(run: (() -> Unit) -> Unit) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    IconButton(onClick = { open = true }, modifier = Modifier.tvFocusScale()) {
+        Icon(
+            imageVector = Icons.Default.MoreVert,
+            contentDescription = stringResource(R.string.more_options),
+        )
+    }
+    if (!open) return
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val scope = rememberCoroutineScope()
+    ModalBottomSheet(
+        onDismissRequest = { open = false },
+        sheetState = sheetState,
+        containerColor = accentSheetColor(),
+    ) {
+        Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp)) {
+            // Lined up with the actions' tiles below.
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp),
             )
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            content { expanded = false }
+            content { action ->
+                scope.launch { sheetState.hide() }.invokeOnCompletion {
+                    open = false
+                    action()
+                }
+            }
         }
     }
 }
@@ -1120,20 +1150,18 @@ private fun ExternalAccountItem(
         Spacer(modifier = Modifier.size(8.dp))
         // Rescan / remove in an overflow menu, before the toggle so every toggle lines up at the far
         // right (as for sources).
-        OverflowMenu { dismiss ->
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.external_account_rescan)) },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.ic_tabler_refresh), contentDescription = null)
-                },
-                onClick = { dismiss(); onRescan() },
+        OverflowMenu(title = account.label) { run ->
+            ActionSettingItem(
+                title = stringResource(R.string.external_account_rescan),
+                description = null,
+                onClick = { run(onRescan) },
+                icon = painterResource(R.drawable.ic_tabler_refresh),
             )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.external_remove)) },
-                leadingIcon = {
-                    Icon(painterResource(R.drawable.ic_tabler_trash), contentDescription = null)
-                },
-                onClick = { dismiss(); onRemove() },
+            ActionSettingItem(
+                title = stringResource(R.string.external_remove),
+                description = null,
+                onClick = { run(onRemove) },
+                icon = painterResource(R.drawable.ic_tabler_trash),
             )
         }
         Switch(
@@ -1160,6 +1188,7 @@ internal fun AddSourceChooserDialog(
     // Laid out here rather than by AlertDialog, whose fixed margins around its buttons left a wide band
     // between the scrolling options and Cancel, cutting the list off well above the dialog's bottom.
     BasicAlertDialog(onDismissRequest = onDismiss) {
+        DialogBackdropBlur()
         Surface(
             modifier = accentDialogBackground(),
             shape = AlertDialogDefaults.shape,
@@ -1350,6 +1379,7 @@ internal fun AddExternalSourceDialog(
         // Stay cancellable even while loading, so a slow/stuck request can't trap the user.
         onDismissRequest = onDismiss,
         modifier = SourceDialogMargin,
+        blurBehind = true,
         title = { Text(stringResource(R.string.external_add_source)) },
         text = {
             if (isLoading) {
@@ -1529,6 +1559,7 @@ internal fun AddExternalAccountDialog(
     AccentAlertDialog(
         onDismissRequest = onDismiss,
         modifier = SourceDialogMargin,
+        blurBehind = true,
         title = { Text(stringResource(R.string.external_add_account)) },
         text = {
             if (isLoading) {
@@ -1648,6 +1679,7 @@ internal fun EditExternalSourceDialog(
     AccentAlertDialog(
         onDismissRequest = onDismiss,
         modifier = SourceDialogMargin,
+        blurBehind = true,
         title = { Text(stringResource(R.string.external_edit_source)) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {

@@ -29,6 +29,14 @@ fun accentDialogBackground(shape: Shape = AlertDialogDefaults.shape): Modifier {
         .border(1.dp, accent.copy(alpha = OUTLINE_ALPHA), shape)
 }
 
+/** The ground of the app's sheets: the surface with a touch of the accent, so a sheet isn't a flat white
+ *  or black. */
+@Composable
+fun accentSheetColor(): Color =
+    MaterialTheme.colorScheme.primary.copy(alpha = SHEET_TINT).compositeOver(MaterialTheme.colorScheme.surface)
+
+private const val SHEET_TINT = 0.1f
+
 /** How much of the accent the top of a dialog takes. */
 private const val TOP_TINT = 0.16f
 
@@ -49,10 +57,16 @@ fun AccentAlertDialog(
     text: @Composable (() -> Unit)? = null,
     shape: Shape = AlertDialogDefaults.shape,
     properties: DialogProperties = DialogProperties(),
+    // Blurs the screen behind the dialog (see DialogBackdropBlur).
+    blurBehind: Boolean = false,
 ) {
     AlertDialog(
         onDismissRequest = onDismissRequest,
-        confirmButton = confirmButton,
+        confirmButton = {
+            // Any slot reaches the dialog's window; this one is always there.
+            if (blurBehind) DialogBackdropBlur()
+            confirmButton()
+        },
         modifier = modifier.then(accentDialogBackground(shape)),
         dismissButton = dismissButton,
         icon = icon,

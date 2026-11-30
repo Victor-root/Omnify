@@ -18,7 +18,8 @@ import com.looker.droidify.compose.components.tvFocusFill
 @Composable
 fun ActionSettingItem(
     title: String,
-    description: String,
+    // Null for a row with its title alone.
+    description: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     icon: Painter? = null,
@@ -42,11 +43,13 @@ fun ActionSettingItem(
                 style = settingTitleStyle,
                 color = if (enabled) titleColor else titleColor.copy(alpha = 0.38f),
             )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (enabled) descriptionColor else descriptionColor.copy(alpha = 0.38f),
-            )
+            description?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (enabled) descriptionColor else descriptionColor.copy(alpha = 0.38f),
+                )
+            }
         }
     }
 }

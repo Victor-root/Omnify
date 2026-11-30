@@ -1,5 +1,7 @@
 package com.looker.droidify.compose.components
 
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -7,10 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
@@ -80,3 +85,22 @@ fun AccentNavigationBarOverlay(modifier: Modifier = Modifier) {
             .background(LocalAccentBarColor.current),
     )
 }
+
+/**
+ * Blurs what lies behind the dialog it is called in, under the dialog's usual dim. Windows can only blur
+ * what is under them from Android 12, so earlier the dialog keeps the dim alone; the system also drops the
+ * blur on its own while it is turned off (battery saver, some devices).
+ */
+@Composable
+fun DialogBackdropBlur() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    val view = LocalView.current
+    val radiusPx = with(LocalDensity.current) { DialogBlurRadius.roundToPx() }
+    LaunchedEffect(view, radiusPx) {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@LaunchedEffect
+        window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+        window.attributes = window.attributes.apply { blurBehindRadius = radiusPx }
+    }
+}
+
+private val DialogBlurRadius = 24.dp
