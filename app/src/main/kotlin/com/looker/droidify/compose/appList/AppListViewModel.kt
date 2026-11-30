@@ -69,7 +69,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -987,11 +986,11 @@ class AppListViewModel @Inject constructor(
         return listOf(shizuku) + apps.filter { it.packageName.name != SHIZUKU_PACKAGE }
     }
 
-    /** The enabled repositories the user added, rather than one Omnify ships. */
-    private val ownRepos: StateFlow<List<Repo>> = (
-        if (isTelevisionDevice) repoRepository.getEnabledRepos() else flowOf(emptyList())
-    )
-        .map { repos -> repos.filter { it.address.trimEnd('/') !in Repository.defaultAddresses } }
+    /** The enabled repositories the user added, rather than one Omnify ships. Read from the repository
+     *  table as it changes, so a repository just added takes its own name and logo once synced rather than
+     *  keeping its address. */
+    private val ownRepos: StateFlow<List<Repo>> = repoRepository.repos
+        .map { repos -> repos.filter { it.enabled && it.address.trimEnd('/') !in Repository.defaultAddresses } }
         .distinctUntilChanged()
         .asHomeState(emptyList())
 
@@ -1042,19 +1041,19 @@ class AppListViewModel @Inject constructor(
         .asHomeState(emptyList())
 
     /**
-     * Each of [ownRepos] with its apps, newest first, for a TV carousel of its own: TV's Explore has no
-     * categories to reach them through, so a private repository's apps only ever showed by chance among
-     * the whole catalogue's newest, and otherwise had to be dug out of the repositories screen.
+     * Each of [ownRepos] with its apps, newest first: a carousel of its own on TV, whose Explore has no
+     * categories to reach them through, and the head of the phone's categories. A private repository's
+     * apps otherwise only ever showed by chance among the whole catalogue's newest, or filed under
+     * whatever categories it declares, the repository itself appearing nowhere.
      */
-    val ownRepositoryApps: StateFlow<List<AppRow>> =
+    val ownRepositoryApps: StateFlow<List<RepoApps>> =
         combine(catalogChanges, hiddenApps, ownRepos) { _, hidden, own -> hidden to own }
         .mapLatest { (hidden, own) ->
-            if (!isTelevisionDevice) return@mapLatest emptyList()
             own.mapNotNull { repo ->
                 appRepository.apps(sortOrder = SortOrder.UPDATED, repoId = repo.id)
                     .excludingHidden(hidden)
                     .takeIf { it.isNotEmpty() }
-                    ?.let { AppRow(repo.name, it.take(SECTION_PAGE_LIMIT)) }
+                    ?.let { RepoApps(repo, it.take(SECTION_PAGE_LIMIT)) }
             }
         }
         .distinctUntilChanged()
@@ -1108,7 +1107,7 @@ class AppListViewModel @Inject constructor(
                         ?.let { add(AppRow(context.getString(R.string.favourites), it)) }
                     // All their apps, not only those declared for TV: a repository someone added is theirs to
                     // browse, and its index often says nothing of TV even for an app made for it.
-                    addAll(input.ownRepositories)
+                    input.ownRepositories.forEach { add(AppRow(it.repo.name, it.apps)) }
                     add(AppRow(context.getString(R.string.discover_new_apps), tvOnlyQuery(SortOrder.ADDED, false)))
                     add(
                         AppRow(
@@ -1230,7 +1229,8 @@ class AppListViewModel @Inject constructor(
         combine(catalogChanges, _expandedSections, hiddenApps) { _, sections, hidden -> sections to hidden }
             .mapLatest { (sections, hidden) ->
                 val result = mutableMapOf<String, CategoryPreview>()
-                for (category in sections) {
+                // The "::" keys are pseudo-categories with apps of their own (see RECOMMENDED_VICTOR_KEY).
+                for (category in sections.filterNot { it.startsWith(PSEUDO_SECTION_PREFIX) }) {
                     val apps = appRepository.apps(
                         sortOrder = SortOrder.UPDATED,
                         categoriesToInclude = listOf(category),
@@ -1277,6 +1277,12 @@ private const val SEARCH_DEBOUNCE_MS = 300L
  *  "see all" page then shows. */
 data class CategoryPreview(val apps: List<AppMinimal>, val hasMore: Boolean)
 
+/** A repository's apps, for the rows of the repositories the user added. */
+data class RepoApps(val repo: Repo, val apps: List<AppMinimal>)
+
+/** What the keys below start with: a category's defaultName never does. */
+private const val PSEUDO_SECTION_PREFIX = "::"
+
 /** Section keys for the inline-expandable Discover sections (the "::" prefix can't collide with a
  *  category name). */
 const val SECTION_FAVOURITES = "::favourites"
@@ -1294,6 +1300,9 @@ const val SECTION_ROOT = "::root"
  *  (expandedSections/toggleSection, not openedSection/openSection). */
 const val RECOMMENDED_VICTOR_KEY = "::recommended_victor"
 
+/** [expandedSections] key for a repository the user added, expanding into its apps like a category. */
+fun ownRepoSectionKey(repoId: Int): String = "${PSEUDO_SECTION_PREFIX}own_repo:$repoId"
+
 /** F-Droid category defaultNames that are a reliable "this is genuinely useful on TV" signal even for
  *  apps that show none of [MadeForTv]'s signals (see tvApps' doc comment) — media playback,
  *  emulation and remote-control apps are used on a couch with a D-pad far more than any other category. */
@@ -1309,7 +1318,7 @@ private val TV_RELEVANT_CATEGORIES = listOf(
 private data class TvRowsInput(
     val tvApps: List<AppMinimal>,
     val favourites: List<AppMinimal>,
-    val ownRepositories: List<AppRow>,
+    val ownRepositories: List<RepoApps>,
     val categories: List<CatalogCategory>,
     val hidden: Set<String>,
 )

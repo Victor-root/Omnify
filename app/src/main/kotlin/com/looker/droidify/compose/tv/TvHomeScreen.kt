@@ -92,6 +92,7 @@ import com.looker.droidify.compose.appList.AppTab
 import com.looker.droidify.compose.appList.FollowedApp
 import com.looker.droidify.compose.appList.InstalledAppIcon
 import com.looker.droidify.compose.appList.PendingAppListTab
+import com.looker.droidify.compose.appList.RepoApps
 import com.looker.droidify.compose.appList.SECTION_FAVOURITES
 import com.looker.droidify.compose.appList.SECTION_MOST_DOWNLOADED
 import com.looker.droidify.compose.appList.SECTION_RECENTLY_UPDATED
@@ -831,7 +832,7 @@ private fun TvExplore(
     categories: List<CatalogCategory>,
     favouriteApps: List<AppMinimal>,
     favouriteExternalApps: List<ExternalApp>,
-    ownRepositoryApps: List<AppRow>,
+    ownRepositoryApps: List<RepoApps>,
     newApps: List<AppMinimal>,
     recentlyUpdatedApps: List<AppMinimal>,
     mostDownloadedApps: List<AppMinimal>,
@@ -858,7 +859,7 @@ private fun TvExplore(
         // the favourites, or first without them.
         val tvRows: @Composable () -> Unit = {
             ownRepositoryApps.forEach { repository ->
-                TvCarousel(repository.name, repository.apps, installedPackages, onAppClick, restoreFocusId = restoreFocusId, restoreRequester = restoreRequester)
+                TvCarousel(repository.repo.name, repository.apps, installedPackages, onAppClick, restoreFocusId = restoreFocusId, restoreRequester = restoreRequester)
             }
             if (tvApps.isNotEmpty()) {
                 TvCarousel(stringResource(R.string.discover_tv_apps), tvApps, installedPackages, onAppClick, restoreFocusId = restoreFocusId, restoreRequester = restoreRequester)

@@ -138,6 +138,7 @@ import com.looker.droidify.compose.components.EMPTY_STATE_EXIT_MS
 import com.looker.droidify.compose.components.rememberDepartures
 import com.looker.droidify.compose.components.rememberEmptyStateExit
 import com.looker.droidify.compose.components.updateDeparture
+import com.looker.droidify.compose.repoList.RepoIcon
 import com.looker.droidify.compose.theme.EmphasizedAccelerate
 import com.looker.droidify.compose.theme.EmphasizedDecelerate
 import com.looker.droidify.compose.trailUpdatesNav
@@ -220,6 +221,7 @@ fun AppListScreen(
     val tvApps by viewModel.tvApps.collectAsStateWithLifecycle()
     val categories by viewModel.categories.collectAsStateWithLifecycle()
     val recommendedByVictorApps by viewModel.recommendedByVictorApps.collectAsStateWithLifecycle()
+    val ownRepositoryApps by viewModel.ownRepositoryApps.collectAsStateWithLifecycle()
     val favouriteApps by viewModel.favouriteApps.collectAsStateWithLifecycle()
     val favouritedAt by viewModel.favouritedAt.collectAsStateWithLifecycle()
     val favouriteInstallDates by viewModel.favouriteInstallDates.collectAsStateWithLifecycle()
@@ -1095,11 +1097,42 @@ fun AppListScreen(
                         }
                     }
                     // The categories accordion. The chevron expands a category's apps inline; tapping
-                    // again collapses it. "Recommended by Victor-root" leads the list as a hand-picked
-                    // pseudo-category, expanding and collapsing exactly the same way as a real one.
-                    if (categories.isNotEmpty() || recommendedByVictorApps.isNotEmpty()) {
+                    // again collapses it. The repositories the user added lead the list, each with all
+                    // its apps, then "Recommended by Victor-root" as a hand-picked pseudo-category, both
+                    // expanding and collapsing exactly the same way as a real one.
+                    if (categories.isNotEmpty() || recommendedByVictorApps.isNotEmpty() || ownRepositoryApps.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }, key = "categories-title", contentType = "categories-title") {
                             CategoriesTitle()
+                        }
+                        ownRepositoryApps.forEach { (repo, apps) ->
+                            val key = ownRepoSectionKey(repo.id)
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "category-$key", contentType = "category") {
+                                CategoryRow(
+                                    name = repo.name,
+                                    defaultName = key,
+                                    expanded = key in expandedSections,
+                                    onClick = { viewModel.toggleSection(key) },
+                                    leading = {
+                                        RepoIcon(
+                                            iconUrl = repo.icon?.path,
+                                            fallbackUrl = null,
+                                            name = repo.name,
+                                            modifier = Modifier.size(CategoryIconSize),
+                                            version = repo.versionInfo?.timestamp,
+                                        )
+                                    },
+                                )
+                            }
+                            expandedAppItems(
+                                key = key,
+                                expandedSections = expandedSections,
+                                apps = apps,
+                                installedPackages = installedPackages,
+                                onAppClick = openApp,
+                                onSeeAll = null,
+                                restoreFocusId = restoreFocusId.takeIf { isTelevision },
+                                restoreRequester = restoreRequester,
+                            )
                         }
                         if (recommendedByVictorApps.isNotEmpty()) {
                             item(
@@ -1139,15 +1172,16 @@ fun AppListScreen(
                                     onClick = { viewModel.toggleSection(category.defaultName) },
                                 )
                             }
+                            val preview = expandedSectionApps[category.defaultName]
                             expandedAppItems(
-                                category.defaultName,
-                                expandedSections,
-                                expandedSectionApps,
-                                installedPackages,
-                                openApp,
-                                { viewModel.openSection(category.defaultName) },
-                                restoreFocusId.takeIf { isTelevision },
-                                restoreRequester,
+                                key = category.defaultName,
+                                expandedSections = expandedSections,
+                                apps = preview?.apps.orEmpty(),
+                                installedPackages = installedPackages,
+                                onAppClick = openApp,
+                                onSeeAll = { viewModel.openSection(category.defaultName) }.takeIf { preview?.hasMore == true },
+                                restoreFocusId = restoreFocusId.takeIf { isTelevision },
+                                restoreRequester = restoreRequester,
                             )
                         }
                     }
@@ -2180,23 +2214,23 @@ private fun ExternalTabEmpty() {
     }
 }
 
-/** Emits the inline-expanded app tiles for a Discover category, lazily, when it's expanded — the same
- *  tiles as everywhere else, flowing into the grid below the category header — then, when the category
- *  holds more than those, a "see all" opening the whole of it ([onSeeAll]). */
+/** Emits the inline-expanded app tiles ([apps]) for a Discover category or a repository, lazily, when
+ *  it's expanded — the same tiles as everywhere else, flowing into the grid below its header — then,
+ *  when it holds more than those, a "see all" opening the whole of it ([onSeeAll]). */
 private fun LazyGridScope.expandedAppItems(
     key: String,
     expandedSections: Set<String>,
-    expandedSectionApps: Map<String, CategoryPreview>,
+    apps: List<AppMinimal>,
     installedPackages: Set<String>,
     onAppClick: (String) -> Unit,
-    onSeeAll: () -> Unit,
+    // Null when [apps] is all there is.
+    onSeeAll: (() -> Unit)?,
     restoreFocusId: String?,
     restoreRequester: FocusRequester,
 ) {
     if (key !in expandedSections) return
-    val preview = expandedSectionApps[key]
     items(
-        items = preview?.apps.orEmpty(),
+        items = apps,
         key = { "exp-$key-${it.appId}" },
         contentType = { "app-tile" },
     ) { app ->
@@ -2210,7 +2244,7 @@ private fun LazyGridScope.expandedAppItems(
             ),
         )
     }
-    if (preview?.hasMore == true) {
+    if (onSeeAll != null) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "exp-$key-see-all", contentType = "see-all") {
             Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 TextButton(onClick = onSeeAll, modifier = Modifier.tvFocusScale()) {

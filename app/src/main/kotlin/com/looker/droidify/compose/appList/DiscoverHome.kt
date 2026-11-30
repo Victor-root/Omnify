@@ -213,6 +213,9 @@ fun DiscoverCarousel(
     }
 }
 
+/** The size of a [CategoryRow]'s icon, and of what stands in its place. */
+val CategoryIconSize = 40.dp
+
 /** One category row in the accordion: icon + localized name + a chevron (down when collapsed, up when
  *  expanded). The [defaultName] (English key) drives the icon; tapping toggles its inline app list. */
 @Composable
@@ -225,6 +228,8 @@ fun CategoryRow(
     // repository decided to call it, so nothing else on the row says whose it is.
     ownRepo: Boolean = false,
     onClick: () -> Unit,
+    // In place of the category's icon tile: a repository's own logo, for a row standing for one.
+    leading: (@Composable () -> Unit)? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -235,25 +240,29 @@ fun CategoryRow(
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .size(40.dp)
-                .clip(MaterialTheme.shapes.medium)
-                // The accent colour (red by default) for the icon, and the same colour at a low alpha
-                // for the tile — same hue, much softer fill — instead of the heavier secondaryContainer.
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
-        ) {
-            Icon(
-                painter = if (ownRepo) {
-                    painterResource(R.drawable.ic_category_own_repo)
-                } else {
-                    rememberVectorPainter(categoryIcon(defaultName))
-                },
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp),
-            )
+        if (leading != null) {
+            leading()
+        } else {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(CategoryIconSize)
+                    .clip(MaterialTheme.shapes.medium)
+                    // The accent colour (red by default) for the icon, and the same colour at a low alpha
+                    // for the tile — same hue, much softer fill — instead of the heavier secondaryContainer.
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)),
+            ) {
+                Icon(
+                    painter = if (ownRepo) {
+                        painterResource(R.drawable.ic_category_own_repo)
+                    } else {
+                        rememberVectorPainter(categoryIcon(defaultName))
+                    },
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+            }
         }
         Spacer(Modifier.width(16.dp))
         Text(
