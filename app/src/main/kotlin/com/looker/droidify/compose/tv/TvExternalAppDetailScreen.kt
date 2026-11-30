@@ -169,19 +169,6 @@ fun TvExternalAppDetailScreen(
     // (not the raw key) so it runs once the app record has actually loaded. No-op once the id is known.
     LaunchedEffect(app.key) { viewModel.ensurePackageId(app.key) }
     LaunchedEffect(app.key) { viewModel.loadChangelogLink(app) }
-    if (showChangelog) {
-        ChangelogDialog(
-            page = viewModel.changelog,
-            translationEnabled = translationEnabled,
-            baseUrl = app.readmeWebBaseUrl,
-            javaScriptEnabled = readmeJavaScriptEnabled,
-            webUrl = app.webUrl,
-            onDismiss = {
-                showChangelog = false
-                viewModel.dismissChangelog()
-            },
-        )
-    }
 
     // Expected certificate: read from the release APK itself, the only source available before the app
     // is ever installed (there's no F-Droid-style index declaring it ahead of time here).
@@ -268,6 +255,19 @@ fun TvExternalAppDetailScreen(
     // icon, it overrides the accent for every MaterialTheme.colorScheme.primary use inside (e.g. the
     // favourite heart, the primary action button), without touching the app-wide theme.
     ScopedAccentColor(if (accentMatchesAppIcon) iconAccent.accent else null) {
+        if (showChangelog) {
+            ChangelogDialog(
+                page = viewModel.changelog,
+                translationEnabled = translationEnabled,
+                baseUrl = app.readmeWebBaseUrl,
+                javaScriptEnabled = readmeJavaScriptEnabled,
+                webUrl = app.webUrl,
+                onDismiss = {
+                    showChangelog = false
+                    viewModel.dismissChangelog()
+                },
+            )
+        }
         Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             TvAccentBackground()
             TvAppDetailPanes(

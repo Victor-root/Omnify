@@ -282,21 +282,6 @@ fun AppDetailScreen(
     val translationEnabled by viewModel.translationEnabled.collectAsStateWithLifecycle()
     // The changelog read in the app (null = closed).
     var showChangelog by remember { mutableStateOf<LinkedChangelog?>(null) }
-    showChangelog?.let { linked ->
-        val changelogUrl = (state as? AppDetailState.Success)?.app?.links?.changelog.orEmpty()
-        ChangelogDialog(
-            page = viewModel.changelog,
-            translationEnabled = translationEnabled,
-            baseUrl = linked.baseUrl,
-            javaScriptEnabled = false,
-            webUrl = changelogUrl,
-            fallbackUrl = changelogUrl,
-            onDismiss = {
-                showChangelog = null
-                viewModel.changelog.dismiss()
-            },
-        )
-    }
     val supportedLanguages by viewModel.supportedLanguages.collectAsStateWithLifecycle()
     val splitViewSettingEnabled by viewModel.splitViewEnabled.collectAsStateWithLifecycle()
     val accentMatchesAppIcon by viewModel.accentMatchesAppIcon.collectAsStateWithLifecycle()
@@ -431,6 +416,21 @@ fun AppDetailScreen(
     // icon (see AppHeaderCard's onIconBitmap below), it overrides the accent for the top bar and every
     // MaterialTheme.colorScheme.primary use inside, without touching the app-wide theme.
     ScopedAccentColor(if (accentMatchesAppIcon) iconAccent.accent else null) {
+    showChangelog?.let { linked ->
+        val changelogUrl = (state as? AppDetailState.Success)?.app?.links?.changelog.orEmpty()
+        ChangelogDialog(
+            page = viewModel.changelog,
+            translationEnabled = translationEnabled,
+            baseUrl = linked.baseUrl,
+            javaScriptEnabled = false,
+            webUrl = changelogUrl,
+            fallbackUrl = changelogUrl,
+            onDismiss = {
+                showChangelog = null
+                viewModel.changelog.dismiss()
+            },
+        )
+    }
     Scaffold(
         // TV only: the remote's alternate "menu" key (e.g. the Nvidia Shield's, which opens Android TV's
         // own quick settings from the home screen) opens this app's Android "App info" management page —

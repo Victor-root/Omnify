@@ -268,19 +268,6 @@ fun TvAppDetailScreen(
                 // it to on a TV.
                 val linkedChangelog = remember(app.links?.changelog) { app.links?.changelog?.let(::linkedChangelog) }
                 var showChangelog by remember { mutableStateOf(false) }
-                if (showChangelog && linkedChangelog != null) {
-                    ChangelogDialog(
-                        page = viewModel.changelog,
-                        translationEnabled = translationEnabled,
-                        baseUrl = linkedChangelog.baseUrl,
-                        javaScriptEnabled = false,
-                        webUrl = app.links?.changelog.orEmpty(),
-                        onDismiss = {
-                            showChangelog = false
-                            viewModel.changelog.dismiss()
-                        },
-                    )
-                }
 
                 // An update Android won't apply in place (a differently-signed copy on the device). The
                 // phone screen and the TV external-source screen both showed this; this one never did, so
@@ -335,6 +322,19 @@ fun TvAppDetailScreen(
                 // inside (e.g. the favourite heart, the primary action button), without touching the app-wide
                 // theme.
                 ScopedAccentColor(if (accentMatchesAppIcon) iconAccent.accent else null) {
+                    if (showChangelog && linkedChangelog != null) {
+                        ChangelogDialog(
+                            page = viewModel.changelog,
+                            translationEnabled = translationEnabled,
+                            baseUrl = linkedChangelog.baseUrl,
+                            javaScriptEnabled = false,
+                            webUrl = app.links?.changelog.orEmpty(),
+                            onDismiss = {
+                                showChangelog = false
+                                viewModel.changelog.dismiss()
+                            },
+                        )
+                    }
                     TvAppDetailPanes(
                         leftScroll = pageScroll,
                         leftBringIntoViewSpec = bringIntoViewSpec,
