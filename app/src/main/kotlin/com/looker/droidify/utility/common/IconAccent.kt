@@ -41,8 +41,12 @@ private const val MIN_SATURATION = 0.15f
  * These also catch the tinted plates pure saturation misses. Saturation is measured relative to how
  * much room a colour has left at its lightness, so a barely-blue white like #F0F2F8 scores an
  * impressive 0.36 while looking exactly like white. Its lightness, 0.96, is what gives it away.
+ *
+ * The dark end sits a little higher than the light one: a near-black plate tinted with its logo's hue
+ * (Melyxar's #2D0606, lightness 0.10, behind its red) is big enough to outweigh the logo, and as an
+ * accent read as a dull brown-red the logo never shows.
  */
-private const val MIN_LIGHTNESS = 0.10f
+private const val MIN_LIGHTNESS = 0.15f
 private const val MAX_LIGHTNESS = 0.90f
 
 /**

@@ -55,6 +55,27 @@ class IconAccentTest {
     }
 
     @Test
+    fun `a near black plate tinted with the logo's hue loses to the logo`() {
+        // Melyxar's real icon: a red logo shaded down to crimson, on a plate far bigger than any one of
+        // its shades and only just short of black (#2D0606 there; a shade lighter here, past the old
+        // limit, where it took the page).
+        val plate = 0xFF330707.toInt()
+        val accent = iconAccentOf(
+            icon(
+                plate to 5161,
+                0xFFE31010.toInt() to 401,
+                0xFFE62D2D.toInt() to 372,
+                0xFF8F0404.toInt() to 351,
+                0xFFAF0606.toInt() to 312,
+                0xFFCF0909.toInt() to 299,
+            ),
+        )
+
+        val red = colourOf(accent) shr 16 and 0xFF
+        assertTrue(red >= 0xB0, "expected the logo's red, got ${Integer.toHexString(colourOf(accent))}")
+    }
+
+    @Test
     fun `an icon that really is one colour keeps that colour`() {
         // Signal's icon is overwhelmingly its own blue. Nothing to correct, and correcting it anyway
         // would be the same bug in reverse.
