@@ -1,5 +1,6 @@
 package com.looker.droidify.compose.components
 
+import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.view.WindowManager
 import androidx.compose.foundation.background
@@ -84,6 +85,24 @@ fun AccentNavigationBarOverlay(modifier: Modifier = Modifier) {
             .windowInsetsBottomHeight(WindowInsets.navigationBars)
             .background(LocalAccentBarColor.current),
     )
+}
+
+/**
+ * Lets what the dialog it is called in draws at the bottom of the screen show through the navigation bar,
+ * as a bottom sheet needs: the window otherwise keeps the theme's background colour there
+ * (android:navigationBarColor) and, on 3-button navigation, the scrim Android lays over it for contrast.
+ * [lightContent] is whether what shows there is light, for the bar's buttons to stay visible on it.
+ */
+@Composable
+fun DialogNavigationBarShowsContent(lightContent: Boolean) {
+    val view = LocalView.current
+    LaunchedEffect(view, lightContent) {
+        val window = (view.parent as? DialogWindowProvider)?.window ?: return@LaunchedEffect
+        @Suppress("DEPRECATION")
+        window.navigationBarColor = AndroidColor.TRANSPARENT
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
+        WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = lightContent
+    }
 }
 
 /**

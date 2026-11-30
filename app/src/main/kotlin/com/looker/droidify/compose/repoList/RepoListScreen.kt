@@ -82,6 +82,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -120,6 +121,7 @@ import com.looker.droidify.compose.components.tvFocusScale
 import com.looker.droidify.compose.components.tvTypeOnOk
 import com.looker.droidify.compose.components.accentSheetColor
 import com.looker.droidify.compose.components.DialogBackdropBlur
+import com.looker.droidify.compose.components.DialogNavigationBarShowsContent
 import com.looker.droidify.compose.externalApps.AddSourceState
 import com.looker.droidify.compose.externalApps.AppFamilyChoice
 import com.looker.droidify.compose.externalApps.ExternalAppIcon
@@ -1036,11 +1038,14 @@ private fun OverflowMenu(title: String, content: @Composable ColumnScope.(run: (
     if (!open) return
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
+    val sheetColor = accentSheetColor()
     ModalBottomSheet(
         onDismissRequest = { open = false },
         sheetState = sheetState,
-        containerColor = accentSheetColor(),
+        containerColor = sheetColor,
     ) {
+        // The sheet runs on under the navigation bar.
+        DialogNavigationBarShowsContent(lightContent = sheetColor.luminance() > 0.5f)
         Column(modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp)) {
             // Lined up with the actions' tiles below.
             Text(
