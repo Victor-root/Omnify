@@ -12,7 +12,8 @@ import android.text.style.TypefaceSpan
 import android.text.style.URLSpan
 import android.text.style.UnderlineSpan
 import android.text.util.Linkify
-import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -27,6 +28,15 @@ import androidx.core.text.HtmlCompat
 import androidx.core.text.util.LinkifyCompat
 import com.looker.droidify.data.model.Html
 
+/** A link in the colour of the text around it, underlined: readable on whatever ground the text is. */
+val PlainLinkStyle = SpanStyle(textDecoration = TextDecoration.Underline)
+
+/** A link in the accent, underlined, for text on the page's own surface, where the accent is made to
+ *  read (see withReadableAccent). A fixed blue vanished on dark and on accent-coloured grounds. */
+@Composable
+fun accentLinkStyle(): SpanStyle =
+    SpanStyle(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline)
+
 /**
  * Add formatter which supports:
  *
@@ -36,7 +46,7 @@ import com.looker.droidify.data.model.Html
  * */
 fun Html.toAnnotatedString(
     style: SpanStyle = SpanStyle(),
-    linkStyle: SpanStyle = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline),
+    linkStyle: SpanStyle = PlainLinkStyle,
     onUrlClick: (url: String) -> Unit = {},
     onEmailClick: (email: String) -> Unit = {},
 ): AnnotatedString = toStyledHtml(style).withLinks(linkStyle, onUrlClick, onEmailClick)
@@ -77,7 +87,7 @@ fun Html.toStyledHtml(style: SpanStyle = SpanStyle()): StyledHtml {
 
 /** The text of this [StyledHtml], its links calling [onUrlClick], or [onEmailClick] for an email. */
 fun StyledHtml.withLinks(
-    linkStyle: SpanStyle = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline),
+    linkStyle: SpanStyle = PlainLinkStyle,
     onUrlClick: (url: String) -> Unit = {},
     onEmailClick: (email: String) -> Unit = {},
 ): AnnotatedString {

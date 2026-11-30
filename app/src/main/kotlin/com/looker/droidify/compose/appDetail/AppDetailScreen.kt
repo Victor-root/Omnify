@@ -212,6 +212,7 @@ import com.looker.droidify.utility.common.repoShareUrl
 import com.looker.droidify.utility.text.StyledHtml
 import com.looker.droidify.utility.text.toAnnotatedString
 import com.looker.droidify.utility.text.withLinks
+import com.looker.droidify.utility.text.accentLinkStyle
 import com.looker.droidify.compose.theme.AccentBarHeight
 import com.looker.droidify.compose.theme.accentTopAppBarColors
 import com.looker.droidify.compose.theme.ScopedAccentColor
@@ -1298,13 +1299,14 @@ private fun AppDetailBody(
         // Read off the main thread with the page's data (see AppDetailState.Success.description): only its
         // links are made clickable here, once per description.
         val openUrl: (String) -> Unit = { runCatching { handler.openUri(it) } }
-        val linkedDescription = remember(description) { description.withLinks(onUrlClick = openUrl) }
+        val linkStyle = accentLinkStyle()
+        val linkedDescription = remember(description, linkStyle) { description.withLinks(linkStyle, onUrlClick = openUrl) }
         // Show the translation when one is ready (the toggle lives in the top bar); otherwise the
         // original formatted text.
         val translated = descriptionTranslation as? DescriptionTranslation.Translated
-        val translatedDescription = remember(translated) {
+        val translatedDescription = remember(translated, linkStyle) {
             translated?.description?.takeIf { it.isNotBlank() }
-                ?.let { Html(it).toAnnotatedString(onUrlClick = openUrl) }
+                ?.let { Html(it).toAnnotatedString(linkStyle = linkStyle, onUrlClick = openUrl) }
         }
         val shownDescription = translatedDescription ?: linkedDescription
         // How much room is left below the description down to the bottom of the visible screen, so it

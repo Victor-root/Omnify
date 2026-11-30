@@ -110,6 +110,7 @@ import com.looker.droidify.data.model.Html
 import com.looker.droidify.data.model.Repo
 import com.looker.droidify.data.trailRepoIcon
 import com.looker.droidify.utility.text.toAnnotatedString
+import com.looker.droidify.utility.text.accentLinkStyle
 import kotlinx.coroutines.delay
 import java.util.*
 
@@ -357,8 +358,10 @@ private fun RepoInfoTab(
     // The translation while there is one. Parsing the HTML description is expensive; do it once per
     // description instead of on every recomposition.
     val html = (translation as? DescriptionTranslation.Translated)?.description?.let(::Html) ?: repo.description
-    val description = remember(html) {
-        html.takeIf { it.isNotEmpty() }?.toAnnotatedString(onUrlClick = { runCatching { handler.openUri(it) } })
+    val linkStyle = accentLinkStyle()
+    val description = remember(html, linkStyle) {
+        html.takeIf { it.isNotEmpty() }
+            ?.toAnnotatedString(linkStyle = linkStyle, onUrlClick = { runCatching { handler.openUri(it) } })
     }
     // Only while on and synced: a repository never synced has no date, and one turned off lists no apps, its
     // count reading 0.

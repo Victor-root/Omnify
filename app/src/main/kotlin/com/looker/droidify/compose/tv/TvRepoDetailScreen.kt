@@ -63,6 +63,7 @@ import com.looker.droidify.compose.repoList.RepoIcon
 import com.looker.droidify.compose.repoList.defaultRepoIcon
 import com.looker.droidify.compose.repoList.defaultRepoIconRes
 import com.looker.droidify.utility.text.toAnnotatedString
+import com.looker.droidify.utility.text.accentLinkStyle
 
 /**
  * The Android TV repository detail screen — the same [RepoDetailViewModel] as the phone screen, laid out
@@ -247,8 +248,9 @@ private fun TvRepoCard(
     }
 
     if (repo.description.isNotEmpty()) {
-        val description = remember(repo.description) {
-            repo.description.toAnnotatedString(onUrlClick = { runCatching { handler.openUri(it) } })
+        val linkStyle = accentLinkStyle()
+        val description = remember(repo.description, linkStyle) {
+            repo.description.toAnnotatedString(linkStyle = linkStyle, onUrlClick = { runCatching { handler.openUri(it) } })
         }
         Text(
             text = description,

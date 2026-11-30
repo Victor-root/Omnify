@@ -62,7 +62,6 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -170,6 +169,7 @@ import com.looker.droidify.utility.common.extension.getPackageInfoCompat
 import com.looker.droidify.utility.common.extension.isInstalledFromGooglePlay
 import com.looker.droidify.utility.common.extension.openAppInfo
 import com.looker.droidify.utility.common.extension.singleSignature
+import com.looker.droidify.utility.text.PlainLinkStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -1793,9 +1793,9 @@ private fun PreInstallNotice(modifier: Modifier = Modifier) {
                 addLink(
                     url = LinkAnnotation.Url(
                         url = PREINSTALL_NOTICE_ISSUE_URL,
-                        styles = TextLinkStyles(
-                            style = SpanStyle(color = Color.Blue, textDecoration = TextDecoration.Underline),
-                        ),
+                        // The notice's own text colour, bolder: it sits on an accent-coloured ground,
+                        // where a link in a colour of its own can vanish.
+                        styles = TextLinkStyles(style = PlainLinkStyle.copy(fontWeight = FontWeight.SemiBold)),
                         linkInteractionListener = {
                             runCatching { uriHandler.openUri(PREINSTALL_NOTICE_ISSUE_URL) }
                         },
