@@ -75,6 +75,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -218,7 +219,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import com.looker.droidify.compose.components.VersionsCard
 import com.looker.droidify.compose.components.VersionsCardDivider
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -227,6 +227,9 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.runtime.key
+import com.looker.droidify.compose.components.scrollToVersions
+import com.looker.droidify.compose.components.versionsJumpTopPx
+import com.looker.droidify.compose.components.CollapsibleHeader
 
 /**
  * Maximum number of version rows rendered on the detail screen. The screen is a single
@@ -643,6 +646,7 @@ fun AppDetailScreen(
                     supportedLanguages = supportedLanguages,
                     primaryActionFocusRequester = primaryActionFocusRequester,
                     scrollState = scrollState,
+                    header = header,
                     useSplitView = useSplitView,
                     showIncompatibleVersions = showIncompatibleVersions,
                     contentPadding = padding,
@@ -843,6 +847,8 @@ private fun AppDetail(
     supportedLanguages: SupportedLanguages,
     primaryActionFocusRequester: FocusRequester,
     scrollState: ScrollState,
+    // The page's header, slid away when the card's link jumps to the version list.
+    header: CollapsibleHeader,
     useSplitView: Boolean,
     showIncompatibleVersions: Boolean,
     // The Scaffold's, kept clear of inside the scrolling content (see aroundScroll).
@@ -924,9 +930,10 @@ private fun AppDetail(
     )
     val isTelevision = LocalIsTelevision.current
     val coroutineScope = rememberCoroutineScope()
+    val versionsTopPx = versionsJumpTopPx()
     // Where the versions section actually lands once composed (in the scrolling Column's own
     // coordinate space), so the hero card's "see all versions" link can jump straight to it.
-    var versionsAnchorY by remember { mutableStateOf(0) }
+    var versionsAnchor by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // TV: "see all versions" only scrolls the page, it never moves focus — so the D-pad selection stays
     // on the (now off-screen) link, and pressing "up" immediately snaps the scroll straight back there
     // instead of stepping up through the version list one row at a time. Landing focus on the LAST
@@ -935,9 +942,9 @@ private fun AppDetail(
     val lastVersionFocusRequester = remember { FocusRequester() }
     // Split view only: the left pane (hero card + links + versions) scrolls on its own, separately from
     // the right pane, so a long version list there doesn't overflow the pane uncontrolled. Its own
-    // "see all versions" anchor, parallel to versionsAnchorY above.
+    // "see all versions" anchor, parallel to versionsAnchor above.
     val leftPaneScrollState = rememberScrollState()
-    var leftPaneVersionsAnchorY by remember { mutableStateOf(0) }
+    var leftPaneVersionsAnchor by remember { mutableStateOf<LayoutCoordinates?>(null) }
     // The hero card's actions change height as an install goes (buttons, a download bar, then "Open"),
     // which moved the whole page while its version list was on screen.
     val scrollAnchor = rememberScrollAnchor(scrollState)
@@ -996,9 +1003,9 @@ private fun AppDetail(
                 {
                     coroutineScope.launch {
                         if (useSplitView) {
-                            leftPaneScrollState.animateScrollTo(leftPaneVersionsAnchorY)
+                            leftPaneScrollState.scrollToVersions(leftPaneVersionsAnchor, versionsTopPx, header)
                         } else {
-                            scrollState.animateScrollTo(versionsAnchorY)
+                            scrollState.scrollToVersions(versionsAnchor, versionsTopPx, header)
                             if (isTelevision) {
                                 repeat(20) {
                                     if (runCatching { lastVersionFocusRequester.requestFocus() }.isSuccess) {
@@ -1065,7 +1072,7 @@ private fun AppDetail(
                         onSelectRepo = onSelectRepo,
                         app = app,
                         onVersionClick = { pkg, repo -> versionInstall.version = pkg to repo },
-                        onAnchorPositioned = { leftPaneVersionsAnchorY = it },
+                        onAnchorPositioned = { leftPaneVersionsAnchor = it },
                         downloadStatus = downloadStatus,
                         installing = installing,
                         downloadTargetVersionCode = downloadTargetVersionCode,
@@ -1102,7 +1109,7 @@ private fun AppDetail(
                     onVersionClick = { pkg, repo -> versionInstall.version = pkg to repo },
                     categoryNames = categoryNames,
                     onCategoryClick = onCategoryClick,
-                    onAnchorPositioned = { versionsAnchorY = it },
+                    onAnchorPositioned = { versionsAnchor = it },
                     viewportPx = viewportPx,
                     showSidebarSections = false,
                     downloadStatus = downloadStatus,
@@ -1201,7 +1208,7 @@ private fun AppDetail(
                     onVersionClick = { pkg, repo -> versionInstall.version = pkg to repo },
                     categoryNames = categoryNames,
                     onCategoryClick = onCategoryClick,
-                    onAnchorPositioned = { versionsAnchorY = it },
+                    onAnchorPositioned = { versionsAnchor = it },
                     viewportPx = viewportPx,
                     showSidebarSections = true,
                     downloadStatus = downloadStatus,
@@ -1249,7 +1256,7 @@ private fun AppDetailBody(
     onVersionClick: (Package, Repo) -> Unit,
     categoryNames: Map<String, String>,
     onCategoryClick: (String) -> Unit,
-    onAnchorPositioned: (Int) -> Unit,
+    onAnchorPositioned: (LayoutCoordinates) -> Unit,
     // The height of the scrolling column this body sits in, so the description can collapse to fill
     // exactly the space left below it down to the bottom of the screen.
     viewportPx: Int,
@@ -1571,7 +1578,7 @@ private fun VersionsSection(
     onSelectRepo: (Int) -> Unit,
     app: App,
     onVersionClick: (Package, Repo) -> Unit,
-    onAnchorPositioned: (Int) -> Unit,
+    onAnchorPositioned: (LayoutCoordinates) -> Unit,
     downloadStatus: DownloadStatus?,
     installing: Boolean,
     downloadTargetVersionCode: Long?,
@@ -1609,7 +1616,7 @@ private fun VersionsSection(
     Box(
         modifier = Modifier
             .onGloballyPositioned { coordinates ->
-                onAnchorPositioned(coordinates.positionInParent().y.toInt())
+                onAnchorPositioned(coordinates)
                 // The room held only ever reaches the bottom of the screen, and shrinks as the reader
                 // scrolls back up: kept whole, a long list's room left a screenful of nothing to scroll
                 // through below a short one.
@@ -1797,7 +1804,7 @@ internal fun AppSourcesVersions(
     catalogue: AppDetailViewModel,
     external: ExternalAppsViewModel,
     openOn: FollowedSource,
-    onAnchorPositioned: (Int) -> Unit,
+    onAnchorPositioned: (LayoutCoordinates) -> Unit,
     titleAction: (@Composable () -> Unit)?,
     fallback: @Composable () -> Unit,
 ) {

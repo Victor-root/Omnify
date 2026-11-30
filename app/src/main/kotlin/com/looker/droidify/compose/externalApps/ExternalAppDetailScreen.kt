@@ -57,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -172,6 +173,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.material3.LocalContentColor
+import com.looker.droidify.compose.components.scrollToVersions
+import com.looker.droidify.compose.components.versionsJumpTopPx
 
 @OptIn(
     ExperimentalMaterial3Api::class,
@@ -324,9 +327,10 @@ fun ExternalAppDetailScreen(
         }
     }
     val coroutineScope = rememberCoroutineScope()
+    val versionsTopPx = versionsJumpTopPx()
     // Where the versions section actually lands once composed (in the scrolling Column's own
     // coordinate space), so the hero card's "see all versions" link can jump straight to it.
-    var versionsAnchorY by remember { mutableStateOf(0) }
+    var versionsAnchor by remember { mutableStateOf<LayoutCoordinates?>(null) }
 
     // Play Store-style two-pane layout: only on a tablet-width screen in landscape (never on phones, TV,
     // or portrait), and only when the user hasn't turned the feature off entirely in Settings. A small
@@ -600,7 +604,7 @@ fun ExternalAppDetailScreen(
             }
         // This source's own versions, and with a repository offering the same app, every source's as
         // tabs, opened on this one. Shared by the split view's left pane and the single column.
-        val ownVersions: @Composable (onAnchorPositioned: (Int) -> Unit) -> Unit = { onAnchorPositioned ->
+        val ownVersions: @Composable (onAnchorPositioned: (LayoutCoordinates) -> Unit) -> Unit = { onAnchorPositioned ->
             ExternalVersionsSection(
                 app = app,
                 releaseHistory = releaseHistory,
@@ -619,7 +623,7 @@ fun ExternalAppDetailScreen(
                 onRequestSdkInfo = viewModel::loadSdkInfo,
             )
         }
-        val versions: @Composable (onAnchorPositioned: (Int) -> Unit) -> Unit = { onAnchorPositioned ->
+        val versions: @Composable (onAnchorPositioned: (LayoutCoordinates) -> Unit) -> Unit = { onAnchorPositioned ->
             if (catalogue == null) {
                 ownVersions(onAnchorPositioned)
             } else {
@@ -683,9 +687,9 @@ fun ExternalAppDetailScreen(
 
         // Split view only: the left pane (hero card + links + versions) scrolls on its own, separately
         // from the right pane, so a long version list there doesn't overflow the pane uncontrolled. Its
-        // own "see all versions" anchor, parallel to versionsAnchorY above.
+        // own "see all versions" anchor, parallel to versionsAnchor above.
         val leftPaneScrollState = rememberScrollState()
-        var leftPaneVersionsAnchorY by remember { mutableStateOf(0) }
+        var leftPaneVersionsAnchor by remember { mutableStateOf<LayoutCoordinates?>(null) }
         // The hero card's actions change height as an install goes (buttons, a download bar, then
         // "Open"), which moved the whole page while its version list was on screen.
         val scrollAnchor = rememberScrollAnchor(scrollState)
@@ -773,9 +777,9 @@ fun ExternalAppDetailScreen(
                         {
                             coroutineScope.launch {
                                 if (useSplitView) {
-                                    leftPaneScrollState.animateScrollTo(leftPaneVersionsAnchorY)
+                                    leftPaneScrollState.scrollToVersions(leftPaneVersionsAnchor, versionsTopPx, header)
                                 } else {
-                                    scrollState.animateScrollTo(versionsAnchorY)
+                                    scrollState.scrollToVersions(versionsAnchor, versionsTopPx, header)
                                 }
                             }
                         }
@@ -850,7 +854,7 @@ fun ExternalAppDetailScreen(
                     }
                     // The version list opens with its own SectionSeparator (matching the catalogue's own
                     // spacing): no second one needed here.
-                    versions { leftPaneVersionsAnchorY = it }
+                    versions { leftPaneVersionsAnchor = it }
                 }
                 VerticalDivider()
                 Column(
@@ -882,7 +886,7 @@ fun ExternalAppDetailScreen(
                             viewModel.loadChangelogHtml(app)
                         },
                         supportedLanguages = supportedLanguages,
-                        versions = { versions { versionsAnchorY = it } },
+                        versions = { versions { versionsAnchor = it } },
                         showSidebarSections = false,
                         showLeadingSeparator = false,
                         googleServicesDependencies = googleServicesDependencies,
@@ -1003,7 +1007,7 @@ fun ExternalAppDetailScreen(
                             viewModel.loadChangelogHtml(app)
                         },
                         supportedLanguages = supportedLanguages,
-                        versions = { versions { versionsAnchorY = it } },
+                        versions = { versions { versionsAnchor = it } },
                         showSidebarSections = true,
                         showLeadingSeparator = true,
                         googleServicesDependencies = googleServicesDependencies,
@@ -1414,7 +1418,7 @@ private fun ExternalVersionsSection(
     onExpandVersions: () -> Unit,
     // Null when the version list has no pre-release choice to offer (offersPrereleaseChoice).
     onPrereleaseModeChange: ((PrereleaseMode) -> Unit)?,
-    onAnchorPositioned: (Int) -> Unit,
+    onAnchorPositioned: (LayoutCoordinates) -> Unit,
     downloadStatus: DownloadStatus?,
     installing: Boolean,
     activeDownloadTag: String?,
@@ -1432,15 +1436,13 @@ private fun ExternalVersionsSection(
     // this space from the first frame, and there's always something to page down to instead of the
     // remote silently hitting a dead end mid-load.
     if (releaseHistory != null && releaseHistory.isEmpty()) return
-    Column(
-        modifier = Modifier.onGloballyPositioned {
-            onAnchorPositioned(it.positionInParent().y.toInt())
-        },
-    ) {
+    Column {
         Spacer(Modifier.height(20.dp))
         SectionSeparator()
         Spacer(Modifier.height(20.dp))
         VersionsCard(
+            // The card itself, not the separator above it, is where "see all versions" brings the page.
+            modifier = Modifier.onGloballyPositioned(onAnchorPositioned),
             titleAction = if (releaseHistory != null && onPrereleaseModeChange != null) {
                 { PrereleaseInCard(mode = app.prereleases, onModeChange = onPrereleaseModeChange) }
             } else {

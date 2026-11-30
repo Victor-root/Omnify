@@ -37,7 +37,7 @@ import kotlin.math.roundToInt
 @Stable
 class CollapsibleHeader internal constructor(
     private val scrollBehavior: TopAppBarScrollBehavior,
-    enabled: Boolean,
+    private val enabled: Boolean,
     shaped: Boolean,
 ) {
     /** Lets the screen's scrolling content drive the header. */
@@ -60,6 +60,16 @@ class CollapsibleHeader internal constructor(
         val state = scrollBehavior.state
         if (state.heightOffset == 0f) return
         animate(state.heightOffset, 0f, animationSpec = RevealSpring) { value, _ -> state.heightOffset = value }
+    }
+
+    /** Slides the header away, for a jump far down the page whose whole screenful should show (an app's
+     *  version list, from its card's link), the content moving up with it. */
+    suspend fun hide() {
+        val state = scrollBehavior.state
+        if (!enabled || state.heightOffset == state.heightOffsetLimit) return
+        animate(state.heightOffset, state.heightOffsetLimit, animationSpec = RevealSpring) { value, _ ->
+            state.heightOffset = value
+        }
     }
 
     /** Shows the header at once, for a screen just put back on screen with it slid away. */

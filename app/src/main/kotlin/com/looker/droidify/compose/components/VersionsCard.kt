@@ -1,6 +1,10 @@
 package com.looker.droidify.compose.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -112,6 +119,27 @@ fun versionRowColor(highlighted: Boolean, inList: Boolean): Color {
 }
 
 private val VersionsCardShape = RoundedCornerShape(22.dp)
+
+/** How far below the status bar a page's version list stops when its card's link jumps to it. */
+private val VersionsJumpGap = 20.dp
+
+/** Where on the window a page's version list stops when its card's link jumps to it, in pixels. */
+@Composable
+fun versionsJumpTopPx(): Float {
+    val density = LocalDensity.current
+    return WindowInsets.statusBars.getTop(density) + with(density) { VersionsJumpGap.toPx() }
+}
+
+/**
+ * Brings a page's version list, its card standing at [card], up to [topPx] down the window: what the hero
+ * card's "see all versions" does. The header slides away first, so the whole screenful is the list, then
+ * the card is measured where it then stands, so it stops exactly there whatever lies above it.
+ */
+suspend fun ScrollState.scrollToVersions(card: LayoutCoordinates?, topPx: Float, header: CollapsibleHeader) {
+    header.hide()
+    val coordinates = card?.takeIf { it.isAttached } ?: return
+    animateScrollBy(coordinates.positionInWindow().y - topPx)
+}
 
 /** How far what a [VersionsCard]'s header holds keeps from the card's edges. */
 val VersionsCardHeaderPadding = 10.dp
