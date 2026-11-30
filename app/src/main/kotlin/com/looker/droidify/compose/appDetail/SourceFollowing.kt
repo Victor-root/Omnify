@@ -74,13 +74,13 @@ import com.looker.droidify.external.ExternalApp
 import com.looker.droidify.external.releaseVersionLabel
 import com.looker.droidify.network.DataSize
 import com.looker.droidify.compose.components.AccentPillFace
+import com.looker.droidify.compose.components.surfacePillColors
 import com.looker.droidify.compose.components.AccentPillTab
 import com.looker.droidify.compose.components.shrinkToFit
 import com.looker.droidify.compose.components.AccentPillBadgeColor
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.RowScope
 
@@ -330,12 +330,9 @@ internal fun SourcePicker(
                 )
             }
             if (pages.size > 1) {
-                val onBand = LocalContentColor.current
                 PageIndicator(
                     pageCount = pages.size,
                     currentPage = pagerState.currentPage,
-                    color = onBand,
-                    idleColor = onBand.copy(alpha = 0.4f),
                     modifier = Modifier.padding(top = 10.dp),
                 )
             }
@@ -393,14 +390,16 @@ private fun RowScope.SourcePill(
     onClick: () -> Unit,
 ) {
     val followedLabel = stringResource(R.string.source_followed)
+    val colors = surfacePillColors()
     AccentPillTab(
         selected = selected,
         onClick = onClick,
         description = listOfNotNull(tab.name, tab.version, followedLabel.takeIf { updating }).joinToString(", "),
         height = height,
         shape = SourcePillShape,
+        colors = colors,
     ) { shown ->
-        AccentPillFace(shown) { color, faceModifier ->
+        AccentPillFace(shown, colors) { color, faceModifier ->
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = faceModifier.padding(horizontal = SourcePillPadding),

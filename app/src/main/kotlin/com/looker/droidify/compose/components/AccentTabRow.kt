@@ -29,6 +29,7 @@ import androidx.compose.material3.TabPosition
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -178,6 +179,29 @@ fun AccentTabs(
 /** An unpicked pill: the accent darkened a little, whatever accent the user chose. */
 private val UnpickedPillColor = Color.Black.copy(alpha = 0.18f)
 
+/** What an [AccentPillTab] is drawn in: [picked]'s ground and [onPicked]'s face for the one shown,
+ *  [unpicked] and [onUnpicked] for the others. */
+@Immutable
+data class PillColors(val picked: Color, val onPicked: Color, val unpicked: Color, val onUnpicked: Color)
+
+/** Pills on the header's accent: the one shown in the header's contrasting colour, the accent on its face. */
+@Composable
+fun accentBarPillColors(): PillColors = PillColors(
+    picked = LocalOnAccentBarColor.current,
+    onPicked = LocalAccentBarColor.current,
+    unpicked = UnpickedPillColor,
+    onUnpicked = LocalOnAccentBarColor.current,
+)
+
+/** Pills on a card's own surface: the one shown filled with the accent, the others a neutral grey. */
+@Composable
+fun surfacePillColors(): PillColors = PillColors(
+    picked = LocalAccentBarColor.current,
+    onPicked = LocalOnAccentBarColor.current,
+    unpicked = MaterialTheme.colorScheme.surfaceContainerHigh,
+    onUnpicked = MaterialTheme.colorScheme.onSurface,
+)
+
 /**
  * The tabs under an accent header on a touch screen: a pill each, side by side across the header, with
  * the header's bottom margin below them. Filled with [AccentPillTab]s. Television keeps [AccentTabRow].
@@ -209,18 +233,18 @@ fun RowScope.AccentPillTab(
     shown: (() -> Float)? = null,
     height: Dp = 44.dp,
     shape: Shape = CircleShape,
+    colors: PillColors = accentBarPillColors(),
     content: @Composable BoxScope.(shown: () -> Float) -> Unit,
 ) {
     val eased = animateFloatAsState(if (selected) 1f else 0f, label = "pillTab")
     val shownNow = shown ?: { eased.value }
-    val onAccent = LocalOnAccentBarColor.current
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .weight(1f)
             .height(height)
             .clip(shape)
-            .drawBehind { drawRect(lerp(UnpickedPillColor, onAccent, shownNow())) }
+            .drawBehind { drawRect(lerp(colors.unpicked, colors.picked, shownNow())) }
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = description
@@ -233,14 +257,18 @@ fun RowScope.AccentPillTab(
 }
 
 /**
- * An [AccentPillTab]'s face (its name, its icon or both), drawn twice: in the header's contrasting
- * colour, and in the accent on top of it, crossfading as [shown] goes from 0 to 1.
+ * An [AccentPillTab]'s face (its name, its icon or both), drawn twice: in [colors]' unpicked face colour,
+ * and in its picked one on top of it, crossfading as [shown] goes from 0 to 1.
  */
 @Composable
-fun AccentPillFace(shown: () -> Float, face: @Composable (color: Color, modifier: Modifier) -> Unit) {
+fun AccentPillFace(
+    shown: () -> Float,
+    colors: PillColors = accentBarPillColors(),
+    face: @Composable (color: Color, modifier: Modifier) -> Unit,
+) {
     Box(contentAlignment = Alignment.Center) {
-        face(LocalOnAccentBarColor.current, Modifier.graphicsLayer { alpha = 1f - shown() })
-        face(LocalAccentBarColor.current, Modifier.graphicsLayer { alpha = shown() })
+        face(colors.onUnpicked, Modifier.graphicsLayer { alpha = 1f - shown() })
+        face(colors.onPicked, Modifier.graphicsLayer { alpha = shown() })
     }
 }
 

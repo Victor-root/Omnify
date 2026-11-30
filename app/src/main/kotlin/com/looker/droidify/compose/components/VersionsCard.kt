@@ -37,11 +37,11 @@ import com.looker.droidify.compose.theme.LocalOnAccentBarColor
 
 /**
  * An app page's version list as one card: a band in the header's accent holding the "Versions" title
- * (with [titleAction] at its end, the pre-release choice) and [tabs] (the sources offering the app, as
- * the home's tabs, when there is more than one), then [header] under the band (which source the updates
- * come from), then the versions themselves as rows of the card ([content]), each opened by a
- * [VersionsCardDivider]. Shared by the catalogue's and the tracked sources' pages, so both read as the
- * same list.
+ * (with [titleAction] at its end, the pre-release choice), then on the card's own surface [tabs] (the
+ * sources offering the app, when there is more than one), [header] (which source the updates come from)
+ * and the versions themselves as rows of the card ([content]), each opened by a [VersionsCardDivider].
+ * Shared by the catalogue's and the tracked sources' pages, so both read as the same list. The accent
+ * stops at the band: the sources on it too made the card one large coloured block.
  *
  * [tabs] spans the card's whole width, so a carousel in it scrolls right to the card's edges: what it
  * holds keeps clear of them with [VersionsCardHeaderPadding]. What the band holds is drawn in the
@@ -68,7 +68,7 @@ fun VersionsCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(LocalAccentBarColor.current)
-                    .padding(top = 4.dp, bottom = if (tabs == null) 4.dp else 14.dp),
+                    .padding(vertical = 4.dp),
             ) {
                 CompositionLocalProvider(LocalContentColor provides onAccent) {
                     Row(
@@ -88,8 +88,10 @@ fun VersionsCard(
                             titleAction?.invoke()
                         }
                     }
-                    tabs?.invoke(this)
                 }
+            }
+            tabs?.let { sources ->
+                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), content = sources)
             }
             header?.invoke(this)
             content()
