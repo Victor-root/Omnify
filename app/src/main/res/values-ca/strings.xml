@@ -176,7 +176,12 @@
     <string name="follow_source_reinstall_FORMAT">Desinstal·la i instal·la des de %1$s</string>
     <string name="follow_source_keep_FORMAT">Mantén %1$s</string>
     <string name="follow_source_system_DESC">%1$s forma part del sistema: Android no la pot substituir per una compilació signada amb una altra clau.</string>
-    <string name="also_on_FORMAT">També a %1$s · Obre\'n la pàgina</string>
+    <string name="also_on_FORMAT">També a %1$s</string>
+    <plurals name="also_on_sources_COUNT">
+        <item quantity="one">També a %d font</item>
+        <item quantity="many">També a %d fonts</item>
+        <item quantity="other">També a %d fonts</item>
+    </plurals>
     <string name="other_sources">Altres fonts</string>
     <string name="install_version_downgrade_DESC">Hi ha instal·lada una versió més nova. Android no pot tornar una aplicació a una versió anterior directament, així que primer cal desinstal·lar la versió instal·lada (en perdreu les dades). Desinstal·leu-la i aquesta versió s\'instal·larà just després.</string>
     <string name="install_types">Tipus d\'instal·lació</string>

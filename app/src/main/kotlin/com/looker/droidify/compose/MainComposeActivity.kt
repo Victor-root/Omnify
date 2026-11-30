@@ -942,7 +942,7 @@ class MainComposeActivity : ComponentActivity() {
                             onFixGithubToken = {
                                 navController.navigateToSettings(highlightGithubToken = true)
                             },
-                            onOpenCatalogueApp = { packageName -> navController.navigateToAppDetail(packageName) },
+                            onOpenCatalogueApp = { packageName, repoId -> navController.navigateToAppDetail(packageName, repoId) },
                         )
 
                         externalAccountDetail(

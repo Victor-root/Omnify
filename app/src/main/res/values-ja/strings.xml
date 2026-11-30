@@ -511,7 +511,10 @@
     <string name="follow_source_reinstall_FORMAT">アンインストールして %1$s からインストール</string>
     <string name="follow_source_keep_FORMAT">%1$s を維持</string>
     <string name="follow_source_system_DESC">%1$s はシステムの一部です。Android は別の鍵で署名されたビルドに置き換えることができません。</string>
-    <string name="also_on_FORMAT">%1$s でも配信 · ページを開く</string>
+    <string name="also_on_FORMAT">%1$s でも配信</string>
+    <plurals name="also_on_sources_COUNT">
+        <item quantity="other">%d 件のソースでも配信</item>
+    </plurals>
     <string name="other_sources">その他のソース</string>
     <string name="install_version_downgrade_DESC">より新しいバージョンがインストールされています。Androidはアプリをその場でダウングレードできないため、先にインストール済みのバージョンをアンインストールする必要があります (データは失われます)。アンインストールすると、このバージョンがそのままインストールされます。</string>
     <string name="legacyInstallerComponent">レガシーインストーラーコンポーネント</string>

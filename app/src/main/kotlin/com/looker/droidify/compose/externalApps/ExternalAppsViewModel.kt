@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
 import android.widget.Toast
+import androidx.compose.runtime.Immutable
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -120,7 +121,7 @@ class ExternalAppsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     // The F-Droid catalogue's repository, reused here for its generic (provider-agnostic) APK-locale
     // cache (see loadSupportedLanguages()) and to name the repositories offering the same app (see
-    // catalogueRepoNames()).
+    // catalogueOffers()).
     private val appRepository: AppRepository,
     private val repoRepository: RepoRepository,
     // Where a running "update all" reports what it is downloading, so a source's own page shows
@@ -241,16 +242,22 @@ class ExternalAppsViewModel @Inject constructor(
     }
 
     /**
-     * The catalogue's repositories offering [packageName] too, by name: a source's page shows their
-     * versions as tabs and links to the app's catalogue page. Empty when the package is unknown or in no
+     * The catalogue's repositories offering [packageName] too: a source's page shows their versions as
+     * tabs and links to the app's catalogue page on each. Empty when the package is unknown or in no
      * repository.
      */
-    fun catalogueRepoNames(packageName: String?): Flow<List<String>> =
+    fun catalogueOffers(packageName: String?): Flow<List<CatalogueOffer>> =
         if (packageName == null) {
             flowOf(emptyList())
         } else {
             appRepository.getApp(PackageName(packageName))
-                .map { apps -> apps.mapNotNull { repoRepository.getRepo(it.repoId.toInt())?.name }.distinct() }
+                .map { apps ->
+                    apps.mapNotNull { app ->
+                        repoRepository.getRepo(app.repoId.toInt())?.let { repo ->
+                            CatalogueOffer(repo.id, repo.name, app.metadata.suggestedVersionName.ifBlank { null })
+                        }
+                    }.distinctBy { it.repoId }
+                }
                 .distinctUntilChanged()
                 .flowOn(Dispatchers.Default)
         }
@@ -1971,3 +1978,7 @@ private const val README_FRESHNESS_MS = 15 * 60 * 1000L
  *  [url] is null when the thing genuinely doesn't exist (e.g. no issue tracker), distinguishing that
  *  from not having looked yet — a plain nullable String can't tell those two states apart. */
 data class LinkCheckState(val url: String?)
+
+/** A catalogue repository ([repoId], [name]) offering a tracked app too, at [version]. */
+@Immutable
+data class CatalogueOffer(val repoId: Int, val name: String, val version: String?)

@@ -202,7 +202,11 @@
     <string name="follow_source_reinstall_FORMAT">Eltávolítás és telepítés innen: %1$s</string>
     <string name="follow_source_keep_FORMAT">%1$s megtartása</string>
     <string name="follow_source_system_DESC">%1$s a rendszer része: az Android nem cserélheti le egy másik kulccsal aláírt változatra.</string>
-    <string name="also_on_FORMAT">Itt is elérhető: %1$s · Oldal megnyitása</string>
+    <string name="also_on_FORMAT">Itt is elérhető: %1$s</string>
+    <plurals name="also_on_sources_COUNT">
+        <item quantity="one">Itt is elérhető: %d forrás</item>
+        <item quantity="other">Itt is elérhető: %d forrás</item>
+    </plurals>
     <string name="other_sources">Egyéb források</string>
     <string name="install_version_downgrade_DESC">Újabb verzió van telepítve. Az Android nem tud helyben visszaléptetni egy alkalmazást, ezért előbb el kell távolítani a telepített verziót (az adatai elvesznek). Távolítsa el, és ez a verzió közvetlenül utána települ.</string>
     <string name="installed">Telepítve</string>

@@ -1,14 +1,18 @@
 package com.looker.droidify.compose.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,10 +20,15 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -28,12 +37,20 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -76,6 +93,8 @@ fun HeroCard(
     badge: (@Composable () -> Unit)? = null,
     stats: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
+    // Edge to edge along the card's bottom, under a divider (see heroBottomBar).
+    bottomBar: (@Composable () -> Unit)? = null,
 ) {
     val shape = MaterialTheme.shapes.large
     // The border lives on this outer Box, not inside Surface's own modifier: Surface paints its
@@ -94,10 +113,11 @@ fun HeroCard(
             contentColor = MaterialTheme.colorScheme.onSurface,
             shape = shape,
         ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = if (bottomBar != null) 16.dp else 20.dp),
         ) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -141,7 +161,7 @@ fun HeroCard(
                     InstallSourceRow(playStore = playStoreSource, onToggle = onToggleInstallSource)
                 }
                 if (footer != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
                     footer()
                 }
             }
@@ -196,6 +216,11 @@ fun HeroCard(
                     )
                 }
             }
+        }
+        if (bottomBar != null) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            bottomBar()
+        }
         }
         }
     }
@@ -318,108 +343,205 @@ fun HeroSourceCodeStatItem(onClick: () -> Unit, modifier: Modifier = Modifier) {
 }
 
 /**
- * The [HeroCard] footer content shared by both detail screens: an optional info line (installed
- * version / latest APK details) plus an optional "see all versions" link that jumps to the version
- * list further down the page — kept in one place so the F-Droid and external pages can't drift apart
- * on this. Returns null (no footer at all) when there's nothing to show, so the caller can pass it
- * straight through to [HeroCard]'s `footer` slot.
+ * The [HeroCard] footer shared by both detail screens: what is on the device and where its updates come
+ * from, one line each behind its own mark, in a tinted box under the buttons. Null (no footer) when there
+ * is nothing to say.
  */
-fun heroFooter(
-    infoText: String?,
-    onViewVersionsClick: (() -> Unit)?,
-    // True when infoText is actually a warning (e.g. the installed app under this package name doesn't
-    // match this catalogue entry's own signer) rather than routine info — shown in the theme's error
-    // colour instead of the usual muted one so it doesn't read as an ordinary detail.
+fun heroStatus(
+    // The installed version and where it came from.
+    installed: String?,
+    // True when [installed] is a warning (the app installed under this package name is signed by someone
+    // else), in the theme's error colour.
     isWarning: Boolean = false,
-    // True while the version list is still being fetched, which for an external source is a network
-    // round trip and can take a moment. The link takes its place when the list arrives. Without this
-    // the footer simply had nothing there, at the top of the page, while the list loaded far below:
-    // indistinguishable from a source that has no versions at all, so a slow repository read as a
-    // broken one.
-    isLoadingVersions: Boolean = false,
-    // A second line of routine detail under [infoText] (an external source's followed file, say).
+    // Where the updates come from, when more than one source offers the app.
+    updates: String? = null,
+    // The file a tracked source is kept on.
     note: String? = null,
-    // The catalogue's repositories offering the same app, by name, and opening its catalogue page: an
-    // external source's page links to it.
-    alsoOn: String? = null,
-    onAlsoOnClick: (() -> Unit)? = null,
 ): (@Composable () -> Unit)? {
-    if (infoText == null && note == null && alsoOn == null && onViewVersionsClick == null && !isLoadingVersions) {
-        return null
-    }
+    if (installed == null && updates == null && note == null) return null
     return {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            infoText?.let { text ->
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (isWarning) {
-                        MaterialTheme.colorScheme.error
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
-                    textAlign = TextAlign.Center,
-                )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            installed?.let { text ->
+                if (isWarning) {
+                    StatusLine(text, Icons.Rounded.Warning, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.error)
+                } else {
+                    StatusLine(text, Icons.Rounded.Check, MaterialTheme.colorScheme.primary)
+                }
             }
-            note?.let { text ->
-                Text(
-                    text = text,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+            updates?.let { StatusLine(it, Icons.Rounded.Star, AccentPillBadgeColor) }
+            note?.let { StatusLine(it, Icons.Rounded.Info, MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+/** A line of [heroStatus]: its mark, then its text. */
+@Composable
+private fun StatusLine(
+    text: String,
+    icon: ImageVector,
+    tint: Color,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(imageVector = icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        Text(text = text, style = MaterialTheme.typography.bodySmall, color = textColor)
+    }
+}
+
+/** Another source offering the app, listed by [heroBottomBar]: its [name], its newest [version], and
+ *  where tapping it leads. */
+@Immutable
+class HeroOtherSource(val name: String, val version: String?, val onClick: () -> Unit)
+
+/**
+ * The [HeroCard] bottom bar shared by both detail screens: the other sources offering the app on one side,
+ * the jump to the version list on the other. A single other source is a link to it; several open their
+ * list under the bar. While the version list is still being fetched (a network round trip for an external
+ * source), a loading bar stands where its link will be, so a slow source doesn't read as one without
+ * versions. Null (no bar) when there is nothing to show.
+ */
+fun heroBottomBar(
+    otherSources: List<HeroOtherSource>,
+    onViewVersionsClick: (() -> Unit)?,
+    isLoadingVersions: Boolean = false,
+): (@Composable () -> Unit)? {
+    if (otherSources.isEmpty() && onViewVersionsClick == null && !isLoadingVersions) return null
+    return {
+        var expanded by remember(otherSources.size) { mutableStateOf(false) }
+        val dividerColor = MaterialTheme.colorScheme.outlineVariant
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
+                if (otherSources.isNotEmpty()) {
+                    val single = otherSources.singleOrNull()
+                    val turn by animateFloatAsState(if (expanded) 180f else 0f, label = "also-on-chevron")
+                    BarLink(
+                        text = if (single != null) {
+                            stringResource(R.string.also_on_FORMAT, single.name)
+                        } else {
+                            pluralStringResource(R.plurals.also_on_sources_COUNT, otherSources.size, otherSources.size)
+                        },
+                        icon = if (single != null) Icons.AutoMirrored.Rounded.KeyboardArrowRight else Icons.Rounded.KeyboardArrowDown,
+                        iconRotation = if (single != null) 0f else turn,
+                        color = if (expanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        onClick = single?.onClick ?: { expanded = !expanded },
+                        debugLabel = "hero-also-on",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+                if (otherSources.isNotEmpty() && (isLoadingVersions || onViewVersionsClick != null)) {
+                    VerticalDivider(color = dividerColor)
+                }
+                if (isLoadingVersions) {
+                    Box(modifier = Modifier.weight(1f).height(BarHeight), contentAlignment = Alignment.Center) {
+                        LoadingBar(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp))
+                    }
+                } else if (onViewVersionsClick != null) {
+                    BarLink(
+                        text = stringResource(R.string.view_all_versions),
+                        icon = Icons.Rounded.KeyboardArrowDown,
+                        color = MaterialTheme.colorScheme.primary,
+                        onClick = onViewVersionsClick,
+                        debugLabel = "hero-see-all-versions",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
-            if (alsoOn != null && onAlsoOnClick != null) {
-                FooterLink(
-                    text = stringResource(R.string.also_on_FORMAT, alsoOn),
-                    icon = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    onClick = onAlsoOnClick,
-                    debugLabel = "hero-also-on",
-                )
-            }
-            // The bar stands exactly where the link will appear, so the footer says "still working"
-            // in the same spot rather than staying empty until the list lands. Drawn across the full
-            // width rather than as a small circle: this is the card's own closing line, and a bar
-            // spanning it reads as the card still filling in, which is what is actually happening.
-            if (isLoadingVersions) {
-                if (infoText != null || note != null) Spacer(modifier = Modifier.height(6.dp))
-                LoadingBar(modifier = Modifier.fillMaxWidth().padding(4.dp))
-            } else if (onViewVersionsClick != null) {
-                if (infoText != null || note != null) Spacer(modifier = Modifier.height(6.dp))
-                FooterLink(
-                    text = stringResource(R.string.view_all_versions),
-                    icon = Icons.Filled.KeyboardArrowDown,
-                    onClick = onViewVersionsClick,
-                    debugLabel = "hero-see-all-versions",
-                )
+            AnimatedVisibility(visible = expanded && otherSources.size > 1) {
+                Column(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+                    otherSources.forEach { source ->
+                        HorizontalDivider(color = dividerColor)
+                        OtherSourceRow(source)
+                    }
+                }
             }
         }
     }
 }
 
-/** A link of [heroFooter]: accent text and its arrow. */
+private val BarHeight = 48.dp
+
+/** One half of [heroBottomBar]: its text and chevron, centred. */
 @Composable
-private fun FooterLink(text: String, icon: ImageVector, onClick: () -> Unit, debugLabel: String) {
+private fun BarLink(
+    text: String,
+    icon: ImageVector,
+    color: Color,
+    onClick: () -> Unit,
+    debugLabel: String,
+    modifier: Modifier = Modifier,
+    iconRotation: Float = 0f,
+) {
     Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clip(MaterialTheme.shapes.small)
-            // TV only: a soft accent fill behind the focused link (no-op on touch).
-            .tvFocusFill(MaterialTheme.shapes.small, debugLabel = debugLabel)
+        modifier = modifier
+            .heightIn(min = BarHeight)
+            // TV only: a soft accent fill behind the focused half (no-op on touch).
+            .tvFocusFill(RectangleShape, debugLabel = debugLabel)
             .clickable(onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 2.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = color,
             textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
+        Spacer(modifier = Modifier.width(4.dp))
         Icon(
             imageVector = icon,
             contentDescription = null,
+            tint = color,
+            modifier = Modifier.size(20.dp).rotate(iconRotation),
+        )
+    }
+}
+
+/** A source in [heroBottomBar]'s opened list: its name over its version, and the way to it. */
+@Composable
+private fun OtherSourceRow(source: HeroOtherSource) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .tvFocusFill(RectangleShape, debugLabel = "hero-other-source")
+            .clickable(onClick = source.onClick)
+            .padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = source.name,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            source.version?.let { version ->
+                Text(
+                    text = stringResource(R.string.version_FORMAT, version),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+            contentDescription = null,
             tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp),
+            modifier = Modifier.size(22.dp),
         )
     }
 }

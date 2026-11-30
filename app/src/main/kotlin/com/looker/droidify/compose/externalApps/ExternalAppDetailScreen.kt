@@ -135,7 +135,9 @@ import com.looker.droidify.compose.components.SplitViewToggleAction
 import com.looker.droidify.compose.components.SupportedLanguages
 import com.looker.droidify.compose.components.SupportedLanguagesSection
 import com.looker.droidify.compose.components.TranslateAction
-import com.looker.droidify.compose.components.heroFooter
+import com.looker.droidify.compose.components.HeroOtherSource
+import com.looker.droidify.compose.components.heroBottomBar
+import com.looker.droidify.compose.components.heroStatus
 import com.looker.droidify.compose.components.VersionsCardDivider
 import com.looker.droidify.compose.components.VersionsCard
 import com.looker.droidify.compose.components.tvDpadDownTo
@@ -187,8 +189,8 @@ fun ExternalAppDetailScreen(
     viewModel: ExternalAppsViewModel,
     onBackClick: () -> Unit,
     onFixGithubToken: () -> Unit,
-    // Opens the catalogue page of the same app, by package name.
-    onOpenCatalogueApp: (String) -> Unit,
+    // Opens the app's catalogue page, its version card on the repository given.
+    onOpenCatalogueApp: (packageName: String, repoId: Int) -> Unit,
 ) {
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
@@ -245,11 +247,11 @@ fun ExternalAppDetailScreen(
 
     val app = remember(apps, appKey) { apps.firstOrNull { it.key == appKey } }
     // The repositories offering the same app: the page links to its catalogue page.
-    val catalogueRepoNames by remember(app?.packageName) { viewModel.catalogueRepoNames(app?.packageName) }
+    val catalogueOffers by remember(app?.packageName) { viewModel.catalogueOffers(app?.packageName) }
         .collectAsStateWithLifecycle(emptyList())
     // The catalogue's side of the same app, when a repository offers it: its versions are tabs of this
     // page's version list, and where its updates come from is said under the installed version.
-    val catalogue = app?.packageName?.takeIf { catalogueRepoNames.isNotEmpty() }?.let { catalogueViewModel(it) }
+    val catalogue = app?.packageName?.takeIf { catalogueOffers.isNotEmpty() }?.let { catalogueViewModel(it) }
 
     // Make sure the app knows the package id it installs under, so a copy already on the device (installed
     // from any channel) is recognised as installed instead of showing "Install". Keyed on the resolved app
@@ -684,6 +686,16 @@ fun ExternalAppDetailScreen(
         val followedNote = followedVariant?.let { (variant, anyAbi) ->
             stringResource(R.string.followed_variant_FORMAT, apkVariantLabel(variant, anyAbi))
         }
+        // The repositories offering the app too, each opening its catalogue page on that repository.
+        val otherSources = remember(catalogueOffers, app.packageName) {
+            app.packageName?.let { packageName ->
+                catalogueOffers.map { offer ->
+                    HeroOtherSource(name = offer.name, version = offer.version) {
+                        onOpenCatalogueApp(packageName, offer.repoId)
+                    }
+                }
+            }.orEmpty()
+        }
 
         // Split view only: the left pane (hero card + links + versions) scrolls on its own, separately
         // from the right pane, so a long version list there doesn't overflow the pane uncontrolled. Its
@@ -766,13 +778,14 @@ fun ExternalAppDetailScreen(
                         )
                     }
                 },
-                footer = heroFooter(
-                    infoText = footerText,
-                    note = listOfNotNull(followedNote, catalogue?.let { catalogueSourceNote(it) })
-                        .joinToString("\n")
-                        .ifEmpty { null },
-                    alsoOn = catalogueRepoNames.takeIf { it.isNotEmpty() }?.joinToString(),
-                    onAlsoOnClick = app.packageName?.let { packageName -> { onOpenCatalogueApp(packageName) } },
+                footer = heroStatus(
+                    installed = footerText,
+                    isWarning = signatureMismatch,
+                    updates = catalogue?.let { catalogueSourceNote(it) },
+                    note = followedNote,
+                ),
+                bottomBar = heroBottomBar(
+                    otherSources = otherSources,
                     onViewVersionsClick = if (!releaseHistory.isNullOrEmpty()) {
                         {
                             coroutineScope.launch {
@@ -786,7 +799,6 @@ fun ExternalAppDetailScreen(
                     } else {
                         null
                     },
-                    isWarning = signatureMismatch,
                     // Null means the release list is still being fetched (empty means there is
                     // genuinely none), the same distinction the version section further down draws.
                     isLoadingVersions = releaseHistory == null,

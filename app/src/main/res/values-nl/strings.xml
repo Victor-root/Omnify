@@ -532,7 +532,11 @@
     <string name="follow_source_reinstall_FORMAT">Verwijderen en installeren vanaf %1$s</string>
     <string name="follow_source_keep_FORMAT">%1$s behouden</string>
     <string name="follow_source_system_DESC">%1$s maakt deel uit van het systeem: Android kan het niet vervangen door een build die met een andere sleutel is ondertekend.</string>
-    <string name="also_on_FORMAT">Ook op %1$s · Pagina openen</string>
+    <string name="also_on_FORMAT">Ook op %1$s</string>
+    <plurals name="also_on_sources_COUNT">
+        <item quantity="one">Ook op %d bron</item>
+        <item quantity="other">Ook op %d bronnen</item>
+    </plurals>
     <string name="other_sources">Andere bronnen</string>
     <string name="install_version_downgrade_DESC">Er is een nieuwere versie geïnstalleerd. Android kan een app niet rechtstreeks downgraden, dus de geïnstalleerde versie moet eerst worden verwijderd (je verliest de gegevens ervan). Verwijder de app, daarna wordt deze versie meteen geïnstalleerd.</string>
     <string name="delete_apk_on_install">APK verwijderen na installatie</string>

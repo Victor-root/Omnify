@@ -240,7 +240,12 @@
     <string name="follow_source_reinstall_FORMAT">Odinstalovat a nainstalovat z %1$s</string>
     <string name="follow_source_keep_FORMAT">Ponechat %1$s</string>
     <string name="follow_source_system_DESC">%1$s je součástí systému: Android ji nemůže nahradit verzí podepsanou jiným klíčem.</string>
-    <string name="also_on_FORMAT">Také v %1$s · Otevřít její stránku</string>
+    <string name="also_on_FORMAT">Také v %1$s</string>
+    <plurals name="also_on_sources_COUNT">
+        <item quantity="one">Také v %d zdroji</item>
+        <item quantity="few">Také v %d zdrojích</item>
+        <item quantity="other">Také v %d zdrojích</item>
+    </plurals>
     <string name="other_sources">Další zdroje</string>
     <string name="install_version_downgrade_DESC">Je nainstalována novější verze. Android nemůže aplikaci přímo vrátit na starší verzi, takže je nutné nainstalovanou verzi nejdřív odinstalovat (přijdete o její data). Odinstalujte ji a tato verze se hned poté nainstaluje.</string>
     <string name="install_types">Instalace</string>

@@ -65,6 +65,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -165,7 +166,9 @@ import com.looker.droidify.compose.components.SupportedLanguagesSection
 import com.looker.droidify.compose.components.TranslateAction
 import com.looker.droidify.compose.components.rememberInstalledCodeCapabilities
 import com.looker.droidify.compose.components.summaryOr
-import com.looker.droidify.compose.components.heroFooter
+import com.looker.droidify.compose.components.HeroOtherSource
+import com.looker.droidify.compose.components.heroBottomBar
+import com.looker.droidify.compose.components.heroStatus
 import com.looker.droidify.compose.components.tvBringIntoViewOnFocus
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.tvDpadKeyLog
@@ -253,6 +256,8 @@ fun AppDetailScreen(
     onBackClick: () -> Unit,
     onCategoryClick: (String) -> Unit,
     viewModel: AppDetailViewModel,
+    // The repository the version card opens on, when the link that opened the page names one.
+    openOnRepo: Int? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val categoryNames by viewModel.categoryNames.collectAsStateWithLifecycle()
@@ -650,6 +655,7 @@ fun AppDetailScreen(
                     useSplitView = useSplitView,
                     showIncompatibleVersions = showIncompatibleVersions,
                     contentPadding = padding,
+                    openOnRepo = openOnRepo,
                     onIconBitmap = iconAccent.onIconBitmap,
                 )
             }
@@ -853,6 +859,8 @@ private fun AppDetail(
     showIncompatibleVersions: Boolean,
     // The Scaffold's, kept clear of inside the scrolling content (see aroundScroll).
     contentPadding: PaddingValues,
+    // The repository the version card opens on, when the link that opened the page names one.
+    openOnRepo: Int?,
     onIconBitmap: ((source: String, bitmap: () -> Bitmap?) -> Unit)? = null,
 ) {
     // Not app.packages: that's only the single repo apps.first() picked as "the" app (see the ViewModel's
@@ -924,9 +932,11 @@ private fun AppDetail(
         onInstallVersion = onInstallVersion,
         onUninstall = onUninstall,
     )
+    val pickedSource = remember { mutableStateOf<FollowedSource?>(openOnRepo?.let { FollowedSource.Repository(it) }) }
     val listSources = sources.copy(
         updating = updatingSource,
         onFollowTab = followState.followTab(installedInfo, packages, updatingName),
+        picked = pickedSource,
     )
     val isTelevision = LocalIsTelevision.current
     val coroutineScope = rememberCoroutineScope()
@@ -962,6 +972,36 @@ private fun AppDetail(
     // known the moment the catalogue is synced, whether or not the app is installed yet, unlike
     // [installedSignerRaw]. Lets a never-installed app still be checked before installing.
     val expectedSigners = installablePackage?.manifest?.signer
+    val jumpToVersions: () -> Unit = {
+        coroutineScope.launch {
+            if (useSplitView) {
+                leftPaneScrollState.scrollToVersions(leftPaneVersionsAnchor, versionsTopPx, header)
+            } else {
+                scrollState.scrollToVersions(versionsAnchor, versionsTopPx, header)
+                if (isTelevision) {
+                    repeat(20) {
+                        if (runCatching { lastVersionFocusRequester.requestFocus() }.isSuccess) {
+                            return@launch
+                        }
+                        delay(50)
+                    }
+                }
+            }
+        }
+    }
+    // The sources the version card offers besides the one it opens on: picking one shows it there.
+    val tabs = remember(packages, sources.external) { sourceTabs(packages, sources.external) }
+    val firstShown = updatingSource?.takeIf { updating -> tabs.any { it.source == updating } }
+        ?: installableRepo?.let { FollowedSource.Repository(it.id) }
+        ?: tabs.firstOrNull()?.source
+    val otherSources = remember(tabs, firstShown, useSplitView) {
+        tabs.takeIf { it.size > 1 }.orEmpty().filter { it.source != firstShown }.map { tab ->
+            HeroOtherSource(name = tab.name, version = tab.version) {
+                pickedSource.value = tab.source
+                jumpToVersions()
+            }
+        }
+    }
     // The hero card content is identical in both layouts below (nothing moved out of it) — kept as one
     // lambda so the single-column and split-view branches can never drift apart on it.
     val headerCard: @Composable () -> Unit = {
@@ -999,27 +1039,8 @@ private fun AppDetail(
             },
             sourceNote = sourceNote,
             primaryActionFocusRequester = primaryActionFocusRequester,
-            onViewVersionsClick = if (packages.isNotEmpty()) {
-                {
-                    coroutineScope.launch {
-                        if (useSplitView) {
-                            leftPaneScrollState.scrollToVersions(leftPaneVersionsAnchor, versionsTopPx, header)
-                        } else {
-                            scrollState.scrollToVersions(versionsAnchor, versionsTopPx, header)
-                            if (isTelevision) {
-                                repeat(20) {
-                                    if (runCatching { lastVersionFocusRequester.requestFocus() }.isSuccess) {
-                                        return@launch
-                                    }
-                                    delay(50)
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                null
-            },
+            otherSources = otherSources,
+            onViewVersionsClick = jumpToVersions.takeIf { packages.isNotEmpty() },
             modifier = Modifier.padding(horizontal = 16.dp),
             onIconBitmap = onIconBitmap,
         )
@@ -1546,6 +1567,8 @@ internal data class VersionSources(
     val updating: FollowedSource? = null,
     val onFollowTab: ((SourceTab) -> Unit)? = null,
     val prereleases: CataloguePrereleaseChoice? = null,
+    // The source the card shows, when the page picks it too (the hero card's other sources).
+    val picked: MutableState<FollowedSource?>? = null,
 )
 
 /** A catalogue app's pre-release choice ([mode]), changed through [onModeChange]. */
@@ -1594,7 +1617,8 @@ private fun VersionsSection(
     val tabs = remember(packages, sources.external) { sourceTabs(packages, sources.external) }
     // Opens on [openOn], else the source the updates come from, else the repo that provides the
     // device-suggested version. A source the user picks stays picked for as long as it is there.
-    var pickedSource by remember { mutableStateOf<FollowedSource?>(null) }
+    val ownPick = remember { mutableStateOf<FollowedSource?>(null) }
+    var pickedSource by (sources.picked ?: ownPick)
     val selectedSource = pickedSource?.takeIf { picked -> tabs.any { it.source == picked } }
         ?: openOn?.takeIf { open -> tabs.any { it.source == open } }
         ?: sources.updating?.takeIf { updating -> tabs.any { it.source == updating } }
@@ -2098,6 +2122,7 @@ private fun AppHeaderCard(
     // Where the app's updates come from, when more than one source offers it.
     sourceNote: String?,
     primaryActionFocusRequester: FocusRequester,
+    otherSources: List<HeroOtherSource>,
     onViewVersionsClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onIconBitmap: ((source: String, bitmap: () -> Bitmap?) -> Unit)? = null,
@@ -2222,8 +2247,8 @@ private fun AppHeaderCard(
         // mismatch (see InstalledInfo.signatureMismatch) means whatever that is belongs to a different
         // app that happens to share this package name, not to this catalogue entry — say so instead of
         // implying the version/source shown is this app's own state.
-        footer = heroFooter(
-            infoText = installedInfo?.let { info ->
+        footer = heroStatus(
+            installed = installedInfo?.let { info ->
                 when {
                     // A catalogue entry like microG shares its package id with real Google Play
                     // Services (see isGoogleServicesProviderPackage). An installer of Google Play
@@ -2240,10 +2265,10 @@ private fun AppHeaderCard(
                     else -> stringResource(R.string.installed_version_source, info.version, info.source)
                 }
             },
-            onViewVersionsClick = onViewVersionsClick,
             isWarning = installedInfo?.signatureMismatch == true,
-            note = sourceNote,
+            updates = sourceNote,
         ),
+        bottomBar = heroBottomBar(otherSources = otherSources, onViewVersionsClick = onViewVersionsClick),
     )
 }
 

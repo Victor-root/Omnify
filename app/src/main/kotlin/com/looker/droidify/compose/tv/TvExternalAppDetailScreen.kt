@@ -129,11 +129,11 @@ fun TvExternalAppDetailScreen(
 
     val app = remember(apps, appKey) { apps.firstOrNull { it.key == appKey } }
     // The repositories offering the same app: the page links to its catalogue page.
-    val catalogueRepoNames by remember(app?.packageName) { viewModel.catalogueRepoNames(app?.packageName) }
+    val catalogueOffers by remember(app?.packageName) { viewModel.catalogueOffers(app?.packageName) }
         .collectAsStateWithLifecycle(emptyList())
     // The catalogue's side of the same app, when a repository offers it: its versions are pills of this
     // page's version list.
-    val catalogue = app?.packageName?.takeIf { catalogueRepoNames.isNotEmpty() }?.let { catalogueViewModel(it) }
+    val catalogue = app?.packageName?.takeIf { catalogueOffers.isNotEmpty() }?.let { catalogueViewModel(it) }
     TvDetailOpenTiming("external app detail", ready = app != null)
 
     if (app == null) {
@@ -365,7 +365,7 @@ fun TvExternalAppDetailScreen(
                             },
                             onTranslate = { readme?.html?.let(viewModel::translateReadme) },
                             onShowOriginal = viewModel::showOriginalReadme,
-                            onOtherSourcesClick = app.packageName?.takeIf { catalogueRepoNames.isNotEmpty() }
+                            onOtherSourcesClick = app.packageName?.takeIf { catalogueOffers.isNotEmpty() }
                                 ?.let { packageName -> { onOpenCatalogueApp(packageName) } },
                             onChangelogClick = changelogLink?.url?.let {
                                 {

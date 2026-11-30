@@ -200,7 +200,13 @@
     <string name="follow_source_reinstall_FORMAT">Видалити та встановити з %1$s</string>
     <string name="follow_source_keep_FORMAT">Залишити %1$s</string>
     <string name="follow_source_system_DESC">%1$s є частиною системи: Android не може замінити його збіркою, підписаною іншим ключем.</string>
-    <string name="also_on_FORMAT">Також у %1$s · Відкрити сторінку</string>
+    <string name="also_on_FORMAT">Також у %1$s</string>
+    <plurals name="also_on_sources_COUNT">
+        <item quantity="one">Також у %d джерелі</item>
+        <item quantity="few">Також у %d джерелах</item>
+        <item quantity="many">Також у %d джерелах</item>
+        <item quantity="other">Також у %d джерелах</item>
+    </plurals>
     <string name="other_sources">Інші джерела</string>
     <string name="install_version_downgrade_DESC">Встановлено новішу версію. Android не може понизити версію застосунку на місці, тому спершу потрібно видалити встановлену версію (її дані буде втрачено). Видаліть її, і цю версію буде встановлено одразу після цього.</string>
     <string name="install_types">Встановлення</string>
