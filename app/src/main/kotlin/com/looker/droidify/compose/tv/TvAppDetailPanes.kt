@@ -162,12 +162,15 @@ private fun Modifier.stayWithinPaneVertically(entry: FocusRequester? = null): Mo
 /**
  * How the left pane of a TV detail page scrolls a newly focused element into view.
  *
- * While [headerHasFocus], the pane goes back to its top: the whole header fits the screen, and bringing
- * just the focused button into view left the icon and name above it cut off, with nothing focusable up
- * there to reach them by. Anywhere else the platform's own rule applies, which on a TV aims to set the
- * focused element at a fixed height on the screen. Near either end of the pane that height can't be
- * reached, so the distance is held to what [scroll] can actually move rather than asking for a scroll
- * that never completes. One spec for both TV detail screens, which used to carry a copy each.
+ * While [headerHasFocus], the pane goes back to its top when the focused element can be seen from there:
+ * bringing just the focused button into view left the icon and name above it cut off, with nothing
+ * focusable up there to reach them by. A header taller than the screen (a long line on what is installed,
+ * say) has buttons that can't be seen from the top, and going back there left the focus on one below the
+ * screen's edge: those are brought into view like anything else. Anywhere else the platform's own rule
+ * applies, which on a TV aims to set the focused element at a fixed height on the screen. Near either
+ * end of the pane that height can't be reached, so the distance is held to what [scroll] can actually
+ * move rather than asking for a scroll that never completes. One spec for both TV detail screens, which
+ * used to carry a copy each.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -179,7 +182,8 @@ internal fun rememberTvLeftPaneBringIntoViewSpec(
     return remember(defaultSpec, scroll) {
         object : BringIntoViewSpec {
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-                if (headerHasFocus()) return -scroll.value.toFloat()
+                // Where the element's bottom would stand with the pane at its top.
+                if (headerHasFocus() && offset + size + scroll.value <= containerSize) return -scroll.value.toFloat()
                 val wanted = defaultSpec.calculateScrollDistance(offset, size, containerSize)
                 val reachable = wanted.coerceIn(
                     -scroll.value.toFloat(),
