@@ -47,6 +47,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -142,6 +145,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 
 /** Which content the couch/remote home is showing. Driven entirely by the left rail; unlike the phone
  *  build these aren't swipeable tabs but discrete destinations, one D-pad move apart. */
@@ -967,6 +975,7 @@ private fun TvAppRows(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TvCarousel(
     title: String,
@@ -1005,45 +1014,80 @@ private fun TvCarousel(
             fontSize = 20.sp,
             modifier = Modifier.padding(start = TvOverscan + 8.dp),
         )
-        LazyRow(
-            state = rowState,
-            // A little vertical padding so a focused card's scale-up isn't clipped at the row edges.
-            contentPadding = PaddingValues(horizontal = TvOverscan + 8.dp, vertical = 6.dp),
-            horizontalArrangement = spacedBy(18.dp),
-        ) {
-            items(apps, key = { it.appId }, contentType = { "tv-app" }) { app ->
-                TvAppCard(
-                    name = app.name,
-                    onClick = { onAppClick(title, app.packageName.name) },
-                    modifier = Modifier.restoreFocusTarget(
-                        restoreFocusId == rowFocusId(title, "app:${app.packageName.name}"),
-                        restoreRequester,
-                    ),
-                    isInstalled = app.packageName.name in installedPackages,
-                ) {
-                    AppMinimalIcon(
-                        app = app,
+        val defaultSpec = LocalBringIntoViewSpec.current
+        val scrollSpec = remember(defaultSpec) { CarouselScrollSpec(defaultSpec) }
+        var rowHasFocus by remember { mutableStateOf(false) }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides scrollSpec) {
+            LazyRow(
+                state = rowState,
+                // A little vertical padding so a focused card's scale-up isn't clipped at the row edges.
+                contentPadding = PaddingValues(horizontal = TvOverscan + 8.dp, vertical = 6.dp),
+                horizontalArrangement = spacedBy(18.dp),
+                modifier = Modifier
+                    .onFocusChanged {
+                        if (it.hasFocus && !rowHasFocus) scrollSpec.entered = true
+                        rowHasFocus = it.hasFocus
+                    }
+                    .onPreviewKeyEvent {
+                        if (it.type == KeyEventType.KeyDown && (it.key == Key.DirectionLeft || it.key == Key.DirectionRight)) {
+                            scrollSpec.entered = false
+                        }
+                        false
+                    },
+            ) {
+                items(apps, key = { it.appId }, contentType = { "tv-app" }) { app ->
+                    TvAppCard(
+                        name = app.name,
+                        onClick = { onAppClick(title, app.packageName.name) },
+                        modifier = Modifier.restoreFocusTarget(
+                            restoreFocusId == rowFocusId(title, "app:${app.packageName.name}"),
+                            restoreRequester,
+                        ),
                         isInstalled = app.packageName.name in installedPackages,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    ) {
+                        AppMinimalIcon(
+                            app = app,
+                            isInstalled = app.packageName.name in installedPackages,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 }
-            }
-            items(externalApps, key = { "ext-${it.key}" }, contentType = { "tv-ext" }) { app ->
-                TvAppCard(
-                    name = app.label,
-                    onClick = { onExternalAppClick(title, app.key) },
-                    modifier = Modifier.restoreFocusTarget(
-                        restoreFocusId == rowFocusId(title, "ext:${app.key}"),
-                        restoreRequester,
-                    ),
-                    isInstalled = app.key in externalInstalledKeys,
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        ExternalAppIcon(app = app, isInstalled = app.key in externalInstalledKeys, size = TileSize - 20.dp)
+                items(externalApps, key = { "ext-${it.key}" }, contentType = { "tv-ext" }) { app ->
+                    TvAppCard(
+                        name = app.label,
+                        onClick = { onExternalAppClick(title, app.key) },
+                        modifier = Modifier.restoreFocusTarget(
+                            restoreFocusId == rowFocusId(title, "ext:${app.key}"),
+                            restoreRequester,
+                        ),
+                        isInstalled = app.key in externalInstalledKeys,
+                    ) {
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                            ExternalAppIcon(app = app, isInstalled = app.key in externalInstalledKeys, size = TileSize - 20.dp)
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * How a carousel scrolls to its focused card. Along the row (left, right) as the platform does, which
+ * on a TV keeps the focused card at a fixed place. Coming into the row from another one ([entered]), only
+ * as far as the card needs to be seen, and not at all when it already is: the platform's rule moved the
+ * row under the card just landed on, lining it up with the row above instead of simply going down to the
+ * card under the one that was focused.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private class CarouselScrollSpec(private val default: BringIntoViewSpec) : BringIntoViewSpec {
+    var entered = false
+
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = when {
+        !entered -> default.calculateScrollDistance(offset, size, containerSize)
+        offset < 0f -> offset
+        offset + size > containerSize -> offset + size - containerSize
+        else -> 0f
     }
 }
 
