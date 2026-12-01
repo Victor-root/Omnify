@@ -91,7 +91,8 @@ fun VersionsCard(
                 }
             }
             tabs?.let { sources ->
-                Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), content = sources)
+                // Nothing under them: the line below keeps its own room, the same above as below it.
+                Column(modifier = Modifier.fillMaxWidth().padding(top = 12.dp), content = sources)
             }
             header?.invoke(this)
             content()

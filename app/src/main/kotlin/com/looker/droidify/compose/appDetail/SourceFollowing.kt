@@ -474,7 +474,7 @@ internal fun SourceStatusRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .padding(horizontal = VersionsCardHeaderPadding + 6.dp),
+            .padding(horizontal = VersionsCardHeaderPadding + 6.dp, vertical = 8.dp),
     ) {
         if (onFollow == null) {
             Icon(
