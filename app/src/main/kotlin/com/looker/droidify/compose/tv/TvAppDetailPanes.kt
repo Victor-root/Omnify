@@ -166,8 +166,10 @@ private fun Modifier.stayWithinPaneVertically(entry: FocusRequester? = null): Mo
  * bringing just the focused button into view left the icon and name above it cut off, with nothing
  * focusable up there to reach them by. A header taller than the screen (a long line on what is installed,
  * say) has buttons that can't be seen from the top, and going back there left the focus on one below the
- * screen's edge: those are brought into view like anything else. Anywhere else the platform's own rule
- * applies, which on a TV aims to set the focused element at a fixed height on the screen. Near either
+ * screen's edge: those are scrolled just into view, with a little room to spare. Not by the platform's
+ * rule: a focused button asks for itself and for the frame around it, a few pixels apart, and that rule
+ * puts each at the same fixed height, so the pane shook between the two for as long as the focus stayed.
+ * Anywhere else the platform's own rule applies, which on a TV aims to set the focused element at a fixed height on the screen. Near either
  * end of the pane that height can't be reached, so the distance is held to what [scroll] can actually
  * move rather than asking for a scroll that never completes. One spec for both TV detail screens, which
  * used to carry a copy each.
@@ -182,9 +184,19 @@ internal fun rememberTvLeftPaneBringIntoViewSpec(
     return remember(defaultSpec, scroll) {
         object : BringIntoViewSpec {
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-                // Where the element's bottom would stand with the pane at its top.
-                if (headerHasFocus() && offset + size + scroll.value <= containerSize) return -scroll.value.toFloat()
-                val wanted = defaultSpec.calculateScrollDistance(offset, size, containerSize)
+                val wanted = when {
+                    !headerHasFocus() -> defaultSpec.calculateScrollDistance(offset, size, containerSize)
+                    // Where the element's bottom would stand with the pane at its top.
+                    offset + size + scroll.value <= containerSize -> -scroll.value.toFloat()
+                    else -> {
+                        val margin = containerSize * HEADER_SCROLL_MARGIN
+                        when {
+                            offset < margin -> offset - margin
+                            offset + size > containerSize - margin -> offset + size - (containerSize - margin)
+                            else -> 0f
+                        }
+                    }
+                }
                 val reachable = wanted.coerceIn(
                     -scroll.value.toFloat(),
                     (scroll.maxValue - scroll.value).toFloat(),
@@ -391,3 +403,6 @@ internal fun TvScreenshots(
 private val OPEN_KEYS = setOf(Key.DirectionCenter, Key.Enter, Key.NumPadEnter)
 
 private const val TAG = "TvAppDetailPanes"
+
+/** The room kept between a header button scrolled into view and the pane's edge, in shares of its height. */
+private const val HEADER_SCROLL_MARGIN = 0.08f
