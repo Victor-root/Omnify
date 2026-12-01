@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,6 +56,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -66,6 +68,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -114,7 +117,6 @@ import com.looker.droidify.compose.components.UpdateRingIcon
 import com.looker.droidify.compose.components.animatedBackground
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.tvBringIntoViewOnFocus
-import com.looker.droidify.compose.components.tvFocusFill
 import com.looker.droidify.compose.components.tvTypeOnOk
 import com.looker.droidify.compose.components.EMPTY_STATE_EXIT_MS
 import com.looker.droidify.compose.components.rememberDepartures
@@ -585,6 +587,11 @@ private val RailNeutralBg = androidx.compose.ui.graphics.Color(0xFF1B1B1C)      
 private val RailNeutralContent = androidx.compose.ui.graphics.Color(0xFFBDC1C6) // dark onSurfaceVariant
 private val RailNeutralStrong = androidx.compose.ui.graphics.Color.White        // dark onSurface
 
+private val RailButtonShape = RoundedCornerShape(16.dp)
+
+/** How long a rail button takes to turn into the focused pill, or back. */
+private const val RAIL_FOCUS_MS = 120
+
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -676,7 +683,7 @@ private fun TvNavRail(
             // room for it (beside the progress bar it was cut off), and the label becomes the bar. Both
             // go back to the sync glyph and its label once the sync is over.
             iconContent = if (syncing && syncFraction != null) {
-                { SyncPercent(fraction = syncFraction, color = RailNeutralContent) }
+                { SyncPercent(fraction = syncFraction, color = LocalContentColor.current) }
             } else {
                 null
             },
@@ -687,13 +694,13 @@ private fun TvNavRail(
                         // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
                         LinearWavyProgressIndicator(
                             modifier = Modifier.width(80.dp).graphicsLayer(),
-                            color = RailNeutralContent,
-                            trackColor = RailNeutralContent.copy(alpha = 0.24f),
+                            color = LocalContentColor.current,
+                            trackColor = LocalContentColor.current.copy(alpha = 0.24f),
                         )
                     } else {
                         Text(
                             text = syncLabel,
-                            color = RailNeutralContent,
+                            color = LocalContentColor.current,
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -754,8 +761,24 @@ private fun TvRailButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    // Accent (selected) follows the theme; the resting colour is the fixed dark-palette neutral.
-    val tint = if (selected) MaterialTheme.colorScheme.primary else RailNeutralContent
+    // The focused button is a white pill with dark content, so it can't be missed on any screen: the
+    // accent tint it used to take was barely there on the rail's near-black, worse still on a washed-out
+    // TV. The section shown keeps the accent, so where focus is and where the page is never look alike.
+    var focused by remember { mutableStateOf(false) }
+    val fill by animateColorAsState(
+        if (focused) RailNeutralStrong else RailNeutralStrong.copy(alpha = 0f),
+        animationSpec = tween(RAIL_FOCUS_MS),
+        label = "tvRailFill",
+    )
+    val tint by animateColorAsState(
+        when {
+            focused -> RailNeutralBg
+            selected -> MaterialTheme.colorScheme.primary
+            else -> RailNeutralContent
+        },
+        animationSpec = tween(RAIL_FOCUS_MS),
+        label = "tvRailTint",
+    )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         // The caller's modifier (e.g. restoreFocusTarget's focusRequester) must wrap the actual focus
@@ -763,7 +786,9 @@ private fun TvRailButton(
         // param, which is the working reference for this exact pattern.
         modifier = modifier
             .fillMaxWidth()
-            .tvFocusFill(RoundedCornerShape(16.dp))
+            .clip(RailButtonShape)
+            .onFocusChanged { focused = it.isFocused }
+            .animatedBackground(RailButtonShape) { fill }
             .tvBringIntoViewOnFocus()
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -773,7 +798,8 @@ private fun TvRailButton(
             // lambda at each percentage and would restart the crossfade every time.
             Crossfade(targetState = iconContent != null, label = "tvRailIcon") { replaced ->
                 when {
-                    replaced -> iconContent?.invoke()
+                    // The colour the button's own icon takes, for what stands in for it.
+                    replaced -> CompositionLocalProvider(LocalContentColor provides tint) { iconContent?.invoke() }
                     preserveIconColor -> androidx.compose.foundation.Image(
                         painter = icon,
                         contentDescription = label,
@@ -807,7 +833,7 @@ private fun TvRailButton(
         }
         Spacer(Modifier.width(14.dp))
         if (labelContent != null) {
-            labelContent()
+            CompositionLocalProvider(LocalContentColor provides tint) { labelContent() }
         } else {
             Text(
                 text = label,
