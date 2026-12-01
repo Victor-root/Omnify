@@ -13,6 +13,7 @@ import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,6 +52,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Placeable
@@ -67,10 +74,12 @@ import com.looker.droidify.compose.components.accentFill
 import com.looker.droidify.compose.components.SectionHeading
 import com.looker.droidify.compose.components.premiumCardBorder
 import com.looker.droidify.compose.components.tvFocusFill
+import com.looker.droidify.compose.components.tvActionFocusScale
 import com.looker.droidify.compose.components.tvFocusScale
 import com.looker.droidify.compose.externalApps.ExternalAppIcon
 import com.looker.droidify.data.model.AppMinimal
 import com.looker.droidify.external.ExternalApp
+import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.utility.common.extension.getPackageInfoCompat
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -172,11 +181,28 @@ internal fun UpToDateState(
         transitionSpec = { tween(ENTRANCE_MS, delayMillis = RECENT_DELAY_MS, easing = FastOutSlowInEasing) },
         label = "recent",
     ) { if (it) 1f else 0f }
+    // TV: coming in from the sidebar lands on "Check now", the one thing to do here, whatever row of the
+    // page is level with the sidebar button left.
+    val checkNowFocus = remember { FocusRequester() }
+    val isTelevision = LocalIsTelevision.current
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxWidth()
             .then(if (maxHeight != null) Modifier.heightIn(max = maxHeight) else Modifier)
+            .then(
+                if (isTelevision) {
+                    Modifier
+                        .focusProperties {
+                            onEnter = {
+                                if (requestedFocusDirection == FocusDirection.Right) checkNowFocus.requestFocus()
+                            }
+                        }
+                        .focusGroup()
+                } else {
+                    Modifier
+                },
+            )
             .padding(16.dp),
     ) {
         Column(
@@ -192,6 +218,7 @@ internal fun UpToDateState(
                 frequency = checkInterval?.let { checkFrequency(it) } ?: stringResource(R.string.up_to_date_auto_off),
                 isChecking = isChecking,
                 onCheckNow = onCheckNow,
+                checkNowFocus = checkNowFocus,
                 refreshModifier = Modifier.graphicsLayer {
                     alpha = badge.value.coerceIn(0f, 1f)
                     scaleX = BADGE_START_SCALE + (1f - BADGE_START_SCALE) * badge.value
@@ -224,11 +251,15 @@ private fun UpToDateCard(
     frequency: String,
     isChecking: Boolean,
     onCheckNow: () -> Unit,
+    checkNowFocus: FocusRequester,
     refreshModifier: Modifier,
     modifier: Modifier = Modifier,
 ) {
     val onAccent = MaterialTheme.colorScheme.onPrimary
     val shape = MaterialTheme.shapes.large
+    // A TV gets a wide, worded button instead of the small one in the corner: seen across a room and
+    // the first thing the remote reaches coming from the sidebar.
+    val isTelevision = LocalIsTelevision.current
     CompositionLocalProvider(LocalContentColor provides onAccent) {
         Column(
             modifier = modifier
@@ -251,8 +282,18 @@ private fun UpToDateCard(
                         )
                     }
                 }
-                Spacer(Modifier.width(12.dp))
-                RefreshButton(isChecking = isChecking, onClick = onCheckNow, modifier = refreshModifier)
+                if (!isTelevision) {
+                    Spacer(Modifier.width(12.dp))
+                    RefreshButton(isChecking = isChecking, onClick = onCheckNow, modifier = refreshModifier)
+                }
+            }
+            if (isTelevision) {
+                Spacer(Modifier.height(16.dp))
+                TvCheckNowButton(
+                    isChecking = isChecking,
+                    onClick = onCheckNow,
+                    modifier = refreshModifier.focusRequester(checkNowFocus),
+                )
             }
             Spacer(Modifier.height(16.dp))
             Row(
@@ -281,20 +322,24 @@ private fun UpToDateCard(
     }
 }
 
+/** How far the refresh arrows have turned, while a check runs; null otherwise, so an idle tab draws no
+ *  frames for them. */
+@Composable
+private fun refreshAngle(isChecking: Boolean): State<Float>? = if (isChecking) {
+    rememberInfiniteTransition(label = "refresh").animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(REFRESH_TURN_MS, easing = LinearEasing)),
+        label = "angle",
+    )
+} else {
+    null
+}
+
 /** Checks for updates now, its arrows turning while a check runs. */
 @Composable
 private fun RefreshButton(isChecking: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    // Only while a check runs, so an idle tab draws no frames for it.
-    val angle = if (isChecking) {
-        rememberInfiniteTransition(label = "refresh").animateFloat(
-            initialValue = 0f,
-            targetValue = 360f,
-            animationSpec = infiniteRepeatable(tween(REFRESH_TURN_MS, easing = LinearEasing)),
-            label = "angle",
-        )
-    } else {
-        null
-    }
+    val angle = refreshAngle(isChecking)
     // Brighter while focused, so the D-pad landing on it shows on the accent.
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -318,6 +363,41 @@ private fun RefreshButton(isChecking: Boolean, onClick: () -> Unit, modifier: Mo
             modifier = Modifier
                 .size(22.dp)
                 .graphicsLayer { rotationZ = angle?.value ?: 0f },
+        )
+    }
+}
+
+/** [RefreshButton] on a TV: the card's width, filled with its contrasting colour, the accent on it, and
+ *  worded. */
+@Composable
+private fun TvCheckNowButton(isChecking: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val angle = refreshAngle(isChecking)
+    val container = LocalContentColor.current
+    val content = MaterialTheme.colorScheme.primary
+    Button(
+        onClick = onClick,
+        enabled = !isChecking,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = container,
+            contentColor = content,
+            disabledContainerColor = container,
+            disabledContentColor = content,
+        ),
+        // Rests a little smaller and grows back to the card's width on focus: grown past it, it spilled out.
+        modifier = modifier.fillMaxWidth().height(56.dp).tvActionFocusScale(fillWidth = true, debugLabel = "tv-check-now"),
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_sync),
+            contentDescription = null,
+            modifier = Modifier
+                .size(22.dp)
+                .graphicsLayer { rotationZ = angle?.value ?: 0f },
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = stringResource(R.string.up_to_date_check_now),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
         )
     }
 }
