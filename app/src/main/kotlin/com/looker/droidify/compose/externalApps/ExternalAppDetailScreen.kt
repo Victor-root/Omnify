@@ -197,7 +197,6 @@ fun ExternalAppDetailScreen(
     val installStates by viewModel.installStates.collectAsStateWithLifecycle()
     val installedVersions by viewModel.installedVersions.collectAsStateWithLifecycle()
     val deviceVersions by viewModel.deviceVersions.collectAsStateWithLifecycle()
-    val installSources by viewModel.installSources.collectAsStateWithLifecycle()
     val signatureMismatches by viewModel.signatureMismatches.collectAsStateWithLifecycle()
     val installConflict by viewModel.installConflict.collectAsStateWithLifecycle()
     val readme by viewModel.readme.collectAsStateWithLifecycle()
@@ -290,21 +289,12 @@ fun ExternalAppDetailScreen(
     // source's app then isn't installed (installedVersions leaves it out), and the footer says what holds
     // the package instead, and that installing this one means uninstalling it first.
     val signatureMismatch = appKey in signatureMismatches
-    // A system app can't be uninstalled, so the footer below shouldn't tell the user to do it (the same
-    // distinction the installConflict dialog above already makes).
-    val isMismatchedSystemApp = signatureMismatches[appKey] == true
     // Read straight off installedVersions (not the separately-collected installedKeys StateFlow) so the
     // button and the footer's "Installé : …" text always agree within the same composition — two
     // independently-collected StateFlows can otherwise land on different frames for a moment.
     val isInstalled = installedVersion != null
     val uriHandler = LocalUriHandler.current
     val context = LocalContext.current
-    // Same distinction as the catalogue screen: a tracked app that happens to share its package id with
-    // real Google Play Services (e.g. microG, see isGoogleServicesProviderPackage) shows a dedicated
-    // message instead of the generic mismatch one when Google's own build is what's actually installed.
-    val isMismatchedGenuineGoogleServices = signatureMismatch && app?.packageName?.let { pkg ->
-        isGoogleServicesProviderPackage(pkg) && context.isInstalledFromGooglePlay(pkg)
-    } == true
     // The installed APK's actual signing certificate (lowercase hex; not anything the source repo itself
     // could claim, this reads the real, on-device signature), so it can be shown, compared, and copied,
     // e.g. against a build the user just compiled themselves. Null when not installed, the package id
@@ -656,38 +646,8 @@ fun ExternalAppDetailScreen(
         val capabilities = app.rememberCapabilities(readmeHtml, declaredCapabilities) or
             rememberInstalledCodeCapabilities(app.packageName.takeIf { isInstalled }, installedVersion)
 
-        // The installed version, if any — folded into the card's footer, mirroring how the F-Droid
-        // catalogue card shows its installed version there. Also names where it actually came from when
-        // known, same as the catalogue card — makes a copy installed by a different client obvious
-        // instead of silently offering "Launch" with no explanation for why "Update" never appears.
-        // signatureMismatch (computed above) means whatever that is belongs to a different app that
-        // happens to share this package name, not to this tracked source — say so instead of implying
-        // the version/source shown is this app's own state.
-        val footerText = (if (signatureMismatch) deviceVersions[appKey] else installedVersion)?.let { version ->
-            val source = installSources[appKey] ?: stringResource(R.string.installer_unknown)
-            when {
-                isMismatchedGenuineGoogleServices ->
-                    stringResource(R.string.installed_signature_mismatch_google_services, version)
-                signatureMismatch && isMismatchedSystemApp ->
-                    stringResource(R.string.installed_signature_mismatch_system, version, source)
-                signatureMismatch -> stringResource(R.string.installed_signature_mismatch, version, source)
-                installSources[appKey] != null -> stringResource(R.string.installed_version_source, version, source)
-                else -> stringResource(R.string.external_installed_version, version)
-            }
-        }
-
-        // The file this source is kept on, when one was picked among its release's APKs (or its APK
-        // filter picks one): said under the installed version, by what it is ("Universal · freenet").
-        val followedVariant = remember(releaseHistory, app.apkFilter, app.latestTag) {
-            if (app.apkFilter.isNullOrBlank()) return@remember null
-            val release = releaseHistory?.firstOrNull { it.tag == app.latestTag } ?: return@remember null
-            val variants = apkVariants(release.assets).takeIf { it.size > 1 } ?: return@remember null
-            val picked = selectApkAsset(release.assets, filter = app.apkFilter, releaseTag = release.tag)
-            variants.firstOrNull { it.asset == picked }?.let { it to variants.any { variant -> variant.abi != null } }
-        }
-        val followedNote = followedVariant?.let { (variant, anyAbi) ->
-            stringResource(R.string.followed_variant_FORMAT, apkVariantLabel(variant, anyAbi))
-        }
+        val footerText = externalInstalledStatus(app, viewModel)
+        val followedNote = followedVariantNote(app, releaseHistory)
 
         // Split view only: the left pane (hero card + links + versions) scrolls on its own, separately
         // from the right pane, so a long version list there doesn't overflow the pane uncontrolled. Its
@@ -1751,6 +1711,51 @@ private fun ExternalReleaseList(
             },
         )
     }
+}
+
+/**
+ * What an app page says of the copy on the device for the tracked [app], shared by the phone's and the
+ * TV's: its version and where it came from, mirroring the catalogue's. When what holds its package name
+ * isn't a build of this source (signed by someone else, see [ExternalAppsViewModel.signatureMismatches]),
+ * it says so, rather than passing that version off as this app's; real Google Play Services under a
+ * microG-like package gets its own words, and a system app isn't told to uninstall itself. Null while
+ * nothing is installed under the package.
+ */
+@Composable
+internal fun externalInstalledStatus(app: ExternalApp, viewModel: ExternalAppsViewModel): String? {
+    val installedVersions by viewModel.installedVersions.collectAsStateWithLifecycle()
+    val deviceVersions by viewModel.deviceVersions.collectAsStateWithLifecycle()
+    val signatureMismatches by viewModel.signatureMismatches.collectAsStateWithLifecycle()
+    val installSources by viewModel.installSources.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val mismatch = app.key in signatureMismatches
+    val version = (if (mismatch) deviceVersions[app.key] else installedVersions[app.key]) ?: return null
+    val source = installSources[app.key] ?: stringResource(R.string.installer_unknown)
+    val genuineGoogleServices = mismatch && app.packageName?.let { pkg ->
+        isGoogleServicesProviderPackage(pkg) && context.isInstalledFromGooglePlay(pkg)
+    } == true
+    return when {
+        genuineGoogleServices -> stringResource(R.string.installed_signature_mismatch_google_services, version)
+        mismatch && signatureMismatches[app.key] == true ->
+            stringResource(R.string.installed_signature_mismatch_system, version, source)
+        mismatch -> stringResource(R.string.installed_signature_mismatch, version, source)
+        installSources[app.key] != null -> stringResource(R.string.installed_version_source, version, source)
+        else -> stringResource(R.string.external_installed_version, version)
+    }
+}
+
+/** The file [app] is kept on, when one was picked among its release's APKs (or its APK filter picks
+ *  one), by what it is ("Universal · freenet"), out of [releases]: said under the installed version. */
+@Composable
+internal fun followedVariantNote(app: ExternalApp, releases: List<Release>?): String? {
+    val followed = remember(releases, app.apkFilter, app.latestTag) {
+        if (app.apkFilter.isNullOrBlank()) return@remember null
+        val release = releases?.firstOrNull { it.tag == app.latestTag } ?: return@remember null
+        val variants = apkVariants(release.assets).takeIf { it.size > 1 } ?: return@remember null
+        val picked = selectApkAsset(release.assets, filter = app.apkFilter, releaseTag = release.tag)
+        variants.firstOrNull { it.asset == picked }?.let { it to variants.any { variant -> variant.abi != null } }
+    } ?: return null
+    return stringResource(R.string.followed_variant_FORMAT, apkVariantLabel(followed.first, followed.second))
 }
 
 /** Versions shown before the "show more" toggle, matching the F-Droid catalogue's version list. */

@@ -6,6 +6,8 @@ import androidx.compose.material.icons.filled.Translate
 import androidx.compose.ui.platform.LocalContext
 import com.looker.droidify.compose.appDetail.PermissionsSection
 import com.looker.droidify.compose.appDetail.automaticBuild
+import com.looker.droidify.compose.components.heroStatus
+import com.looker.droidify.compose.appDetail.installedStatus
 import com.looker.droidify.compose.appDetail.capabilities
 import com.looker.droidify.compose.appDetail.updateBuild
 import com.looker.droidify.compose.components.CapabilityBadges
@@ -392,16 +394,6 @@ fun TvAppDetailScreen(
                                     size = installablePackage?.apk?.size?.toString(),
                                     onSourceCodeClick = null,
                                 )
-                                sourceNote?.let { note ->
-                                    Text(
-                                        text = note,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier.fillMaxWidth(),
-                                    )
-                                }
-
                                 // Action buttons (Install/Update/Launch + Uninstall) sharing the pane's width,
                                 // then the favourite and hide toggles, discreet since they are rarely used.
                                 Box(modifier = Modifier.onFocusChanged { actionsHaveFocus = it.hasFocus }) {
@@ -420,6 +412,12 @@ fun TvAppDetailScreen(
                                         primaryActionFocusRequester = primaryFocus,
                                     )
                                 }
+                                // What is installed and where its updates come from, as on the phone's card.
+                                heroStatus(
+                                    installed = installedInfo?.let { installedStatus(it) },
+                                    isWarning = installedInfo?.signatureMismatch == true,
+                                    updates = sourceNote,
+                                )?.invoke()
                                 TvSecondaryActions(
                                     isFavourite = isFavourite,
                                     onToggleFavourite = viewModel::toggleFavourite,

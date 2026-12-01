@@ -54,6 +54,10 @@ import com.looker.droidify.R
 import com.looker.droidify.data.FollowedSource
 import com.looker.droidify.compose.appDetail.CatalogueInstallConflictDialog
 import com.looker.droidify.compose.appDetail.catalogueViewModel
+import com.looker.droidify.compose.components.heroStatus
+import com.looker.droidify.compose.externalApps.followedVariantNote
+import com.looker.droidify.compose.externalApps.externalInstalledStatus
+import com.looker.droidify.compose.appDetail.catalogueSourceNote
 import com.looker.droidify.compose.appDetail.DownloadStatus
 import com.looker.droidify.compose.components.CertificateSection
 import com.looker.droidify.compose.components.DescriptionTranslation
@@ -103,6 +107,7 @@ fun TvExternalAppDetailScreen(
     val readmeJavaScriptEnabled by viewModel.readmeJavaScriptEnabled.collectAsStateWithLifecycle()
     val releaseHistory by viewModel.releaseHistory.collectAsStateWithLifecycle()
     val deviceVersions by viewModel.deviceVersions.collectAsStateWithLifecycle()
+    val signatureMismatches by viewModel.signatureMismatches.collectAsStateWithLifecycle()
     val hasPrereleaseChoice by viewModel.hasPrereleaseChoice.collectAsStateWithLifecycle()
     val sdkInfoByApkUrl by viewModel.sdkInfoByApkUrl.collectAsStateWithLifecycle()
     val expectedSignersByApkUrl by viewModel.expectedSignersByApkUrl.collectAsStateWithLifecycle()
@@ -352,6 +357,13 @@ fun TvExternalAppDetailScreen(
                                 primaryActionFocusRequester = primaryFocus,
                             )
                         }
+                        // What is installed and where its updates come from, as on the phone's card.
+                        heroStatus(
+                            installed = externalInstalledStatus(app, viewModel),
+                            isWarning = app.key in signatureMismatches,
+                            updates = catalogue?.let { catalogueSourceNote(it) },
+                            note = followedVariantNote(app, releaseHistory),
+                        )?.invoke()
                         TvSecondaryActions(
                             isFavourite = app.key in favourites,
                             onToggleFavourite = { viewModel.toggleFavourite(app) },

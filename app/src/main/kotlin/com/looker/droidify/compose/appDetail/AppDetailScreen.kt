@@ -2264,28 +2264,33 @@ private fun AppHeaderCard(
         // app that happens to share this package name, not to this catalogue entry — say so instead of
         // implying the version/source shown is this app's own state.
         footer = heroStatus(
-            installed = installedInfo?.let { info ->
-                when {
-                    // A catalogue entry like microG shares its package id with real Google Play
-                    // Services (see isGoogleServicesProviderPackage). An installer of Google Play
-                    // plus a signer mismatch means Google's own build is what's actually installed,
-                    // not a microG catalogue entry that merely looks like it should update it.
-                    info.signatureMismatch && info.looksLikeGenuineGoogleServices ->
-                        stringResource(R.string.installed_signature_mismatch_google_services, info.version)
-                    // A system app can't be uninstalled, so don't tell the user to do it (see the
-                    // signatureConflict dialog above, which already makes the same distinction).
-                    info.signatureMismatch && info.isSystemApp ->
-                        stringResource(R.string.installed_signature_mismatch_system, info.version, info.source)
-                    info.signatureMismatch ->
-                        stringResource(R.string.installed_signature_mismatch, info.version, info.source)
-                    else -> stringResource(R.string.installed_version_source, info.version, info.source)
-                }
-            },
+            installed = installedInfo?.let { installedStatus(it) },
             isWarning = installedInfo?.signatureMismatch == true,
             updates = sourceNote,
         ),
         bottomBar = heroBottomBar(sources = sources, onViewVersionsClick = onViewVersionsClick),
     )
+}
+
+/**
+ * What an app page says of the copy on the device ([info]), shared by the phone's and the TV's: its real
+ * version and where it came from (a fork installed over the upstream package keeps its own version). A
+ * signer mismatch (see [InstalledInfo.signatureMismatch]) means it belongs to a different app sharing this
+ * package name, which it says instead of passing that off as this entry's own state.
+ */
+@Composable
+internal fun installedStatus(info: InstalledInfo): String = when {
+    // A catalogue entry like microG shares its package id with real Google Play Services (see
+    // isGoogleServicesProviderPackage). An installer of Google Play plus a signer mismatch means Google's
+    // own build is what's actually installed, not a microG catalogue entry that merely looks like it.
+    info.signatureMismatch && info.looksLikeGenuineGoogleServices ->
+        stringResource(R.string.installed_signature_mismatch_google_services, info.version)
+    // A system app can't be uninstalled, so don't tell the user to do it (see the signatureConflict
+    // dialog, which already makes the same distinction).
+    info.signatureMismatch && info.isSystemApp ->
+        stringResource(R.string.installed_signature_mismatch_system, info.version, info.source)
+    info.signatureMismatch -> stringResource(R.string.installed_signature_mismatch, info.version, info.source)
+    else -> stringResource(R.string.installed_version_source, info.version, info.source)
 }
 
 @Composable
