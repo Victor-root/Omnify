@@ -589,6 +589,9 @@ private val RailNeutralStrong = androidx.compose.ui.graphics.Color.White        
 
 private val RailButtonShape = RoundedCornerShape(16.dp)
 
+/** The orange of the Git mark in Omnify's logo (ic_omnify_logo). */
+private val OmnifyLogoOrange = androidx.compose.ui.graphics.Color(0xFFFFB780)
+
 /** How long a rail button takes to turn into the focused pill, or back. */
 private const val RAIL_FOCUS_MS = 120
 
@@ -709,13 +712,13 @@ private fun TvNavRail(
                 }
             },
         ) { onSync() }
-        // External sources are GitHub/GitLab repos: the orange Git mark from the Omnify logo (rendered
-        // untinted so it keeps its fixed brand orange) — a small visual rhyme with the app's own icon.
+        // External sources are GitHub/GitLab repos: the Git mark of the phone's External tab, in the
+        // orange of the Omnify logo's own — a small visual rhyme with the app's own icon.
         TvRailButton(
-            painterResource(R.drawable.ic_tv_external_git),
+            painterResource(R.drawable.ic_home_tab_external),
             stringResource(R.string.tab_external),
             selected = section == TvSection.EXTERNAL,
-            preserveIconColor = true,
+            iconColor = OmnifyLogoOrange,
         ) { onSelect(TvSection.EXTERNAL) }
         Spacer(Modifier.weight(1f))
         // The app-scope filter: flips every list between TV-made apps and the whole catalogue. Its label
@@ -748,9 +751,9 @@ private fun TvRailButton(
     label: String,
     selected: Boolean,
     badge: Int? = null,
-    // When true the glyph keeps its own colours (used for the orange Git brand mark) instead of being
-    // tinted by the focus/selected state like every other rail icon.
-    preserveIconColor: Boolean = false,
+    // A colour the glyph keeps (the orange Git mark) instead of following the focus and selected state
+    // like every other rail icon.
+    iconColor: androidx.compose.ui.graphics.Color? = null,
     // Overrides the plain label Text below with custom content (the sync button's text-or-progress-bar
     // swap) while the icon, badge, focus and click handling stay exactly the same either way. Null
     // (every other button) renders [label] as the plain Text below, unchanged.
@@ -800,15 +803,10 @@ private fun TvRailButton(
                 when {
                     // The colour the button's own icon takes, for what stands in for it.
                     replaced -> CompositionLocalProvider(LocalContentColor provides tint) { iconContent?.invoke() }
-                    preserveIconColor -> androidx.compose.foundation.Image(
-                        painter = icon,
-                        contentDescription = label,
-                        modifier = Modifier.size(26.dp),
-                    )
                     else -> Icon(
                         painter = icon,
                         contentDescription = label,
-                        tint = tint,
+                        tint = iconColor ?: tint,
                         modifier = Modifier.size(26.dp),
                     )
                 }
