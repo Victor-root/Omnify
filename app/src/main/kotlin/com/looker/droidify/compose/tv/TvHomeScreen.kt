@@ -826,6 +826,8 @@ private fun TvRailButton(
                         text = if (badge > 9) "9+" else badge.toString(),
                         color = MaterialTheme.colorScheme.onPrimary,
                         fontSize = 10.sp,
+                        // The text style's own line is far taller than the badge, which set the digit low.
+                        lineHeight = 10.sp,
                         fontWeight = FontWeight.Bold,
                     )
                 }
