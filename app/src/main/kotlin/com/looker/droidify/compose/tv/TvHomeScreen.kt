@@ -75,7 +75,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
@@ -391,12 +393,14 @@ fun TvHomeScreen(
     // double-press-to-exit flow: the first press toasts a hint, a second within the window closes the app.
     val scope = rememberCoroutineScope()
     var railFocused by remember { mutableStateOf(false) }
+    val railSectionFocus = remember { FocusRequester() }
     var armedToExit by remember { mutableStateOf(false) }
     val exitHint = stringResource(R.string.tv_press_back_again)
     BackHandler {
         if (!railFocused) {
             armedToExit = false
-            runCatching { railFocus.requestFocus() }
+            // On the section shown, as moving left to the rail does.
+            runCatching { railSectionFocus.requestFocus() }
         } else if (armedToExit) {
             (context as? Activity)?.finish()
         } else {
@@ -421,6 +425,7 @@ fun TvHomeScreen(
             onToggleTvOnly = viewModel::toggleTvOnly,
             restoreFocusId = restoreFocusId,
             restoreRequester = restoreRequester,
+            sectionFocus = railSectionFocus,
             modifier = Modifier
                 .focusRequester(railFocus)
                 .onFocusChanged { railFocused = it.hasFocus },
@@ -622,6 +627,8 @@ private fun TvNavRail(
     // Repositories" apart from "switching tabs normally", since neither screen is a TvSection at all.
     restoreFocusId: String?,
     restoreRequester: FocusRequester,
+    // The button of the section shown, where the focus comes back to the rail.
+    sectionFocus: FocusRequester,
     modifier: Modifier = Modifier,
     onSelect: (TvSection) -> Unit,
     onSearch: () -> Unit,
@@ -633,12 +640,19 @@ private fun TvNavRail(
     // build's Journal, pushed Settings out of reach), while filling at least the whole height so the
     // flexible spacer below still sends the last group to the bottom when everything fits. Focus
     // moving down scrolls it along, through each button's tvBringIntoViewOnFocus.
+    // Coming back to the rail from the content lands on the section shown rather than on whichever button
+    // happens to be level with where the focus was. Only by the D-pad: a button asked for by name (the
+    // one that opened Repositories or Settings, on the way back from them) keeps the focus.
+    fun sectionTarget(of: TvSection): Modifier = if (section == of) Modifier.focusRequester(sectionFocus) else Modifier
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxHeight()
             .width(RailWidth)
             .background(RailNeutralBg)
             .then(modifier)
+            .focusProperties {
+                onEnter = { if (requestedFocusDirection == FocusDirection.Left) sectionFocus.requestFocus() }
+            }
             .focusGroup(),
     ) {
     Column(
@@ -674,14 +688,30 @@ private fun TvNavRail(
             )
         }
         // A single, consistent Tabler icon set (tabler.io) for the whole rail.
-        TvRailButton(painterResource(R.drawable.ic_tv_search), stringResource(R.string.search), false) { onSearch() }
-        TvRailButton(painterResource(R.drawable.ic_tv_explore), stringResource(R.string.available), section == TvSection.EXPLORE) { onSelect(TvSection.EXPLORE) }
-        TvRailButton(painterResource(R.drawable.ic_tv_installed), stringResource(R.string.installed), section == TvSection.INSTALLED) { onSelect(TvSection.INSTALLED) }
+        TvRailButton(
+            painterResource(R.drawable.ic_tv_search),
+            stringResource(R.string.search),
+            false,
+            modifier = sectionTarget(TvSection.SEARCH),
+        ) { onSearch() }
+        TvRailButton(
+            painterResource(R.drawable.ic_tv_explore),
+            stringResource(R.string.available),
+            section == TvSection.EXPLORE,
+            modifier = sectionTarget(TvSection.EXPLORE),
+        ) { onSelect(TvSection.EXPLORE) }
+        TvRailButton(
+            painterResource(R.drawable.ic_tv_installed),
+            stringResource(R.string.installed),
+            section == TvSection.INSTALLED,
+            modifier = sectionTarget(TvSection.INSTALLED),
+        ) { onSelect(TvSection.INSTALLED) }
         TvRailButton(
             icon = painterResource(R.drawable.ic_tv_updates),
             label = stringResource(R.string.updates),
             selected = section == TvSection.UPDATES,
             badge = updatesCount.takeIf { it > 0 },
+            modifier = sectionTarget(TvSection.UPDATES),
         ) { onSelect(TvSection.UPDATES) }
         // Not a section (nothing to select, mirrors Repositories/Settings below): fires the same
         // catalogue-plus-external sync the phone header's own button does. TV never had a way to
@@ -727,6 +757,7 @@ private fun TvNavRail(
             stringResource(R.string.tab_external),
             selected = section == TvSection.EXTERNAL,
             iconColor = OmnifyLogoOrange,
+            modifier = sectionTarget(TvSection.EXTERNAL),
         ) { onSelect(TvSection.EXTERNAL) }
         Spacer(Modifier.weight(1f))
         // The app-scope filter: flips every list between TV-made apps and the whole catalogue. Its label
