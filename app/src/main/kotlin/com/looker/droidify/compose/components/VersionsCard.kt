@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.looker.droidify.R
 import com.looker.droidify.compose.theme.LocalAccentBarColor
 import com.looker.droidify.compose.theme.LocalOnAccentBarColor
+import com.looker.droidify.compose.theme.accentHeaderShape
 
 /**
  * An app page's version list as one card: a band in the header's accent holding the "Versions" title
@@ -67,6 +68,8 @@ fun VersionsCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    // Rounded off over the card like the screen's own header over the page.
+                    .accentHeaderShape()
                     .background(LocalAccentBarColor.current)
                     .padding(vertical = 4.dp),
             ) {
