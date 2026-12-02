@@ -13,7 +13,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,11 +26,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,7 +40,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -75,13 +71,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -591,24 +584,6 @@ fun TvHomeScreen(
 // Navigation rail
 // ---------------------------------------------------------------------------------------------------
 
-private val RailWidth = 180.dp
-
-// The rail always uses the dark theme's own NEUTRAL colours (its exact values, see withNeutralSurfaces) so
-// light mode shows the same dark sidebar as dark mode. Only the neutrals are fixed: the accent (selection,
-// focus, badge) still comes from MaterialTheme so a custom accent colour keeps working.
-private val RailNeutralBg = androidx.compose.ui.graphics.Color(0xFF1B1B1C)      // dark surfaceContainerLow
-private val RailNeutralContent = androidx.compose.ui.graphics.Color(0xFFBDC1C6) // dark onSurfaceVariant
-private val RailNeutralStrong = androidx.compose.ui.graphics.Color.White        // dark onSurface
-
-private val RailButtonShape = RoundedCornerShape(16.dp)
-
-/** The orange of the Git mark in Omnify's logo (ic_omnify_logo). */
-private val OmnifyLogoOrange = androidx.compose.ui.graphics.Color(0xFFFFB780)
-
-/** How long a rail button takes to turn into the focused pill, or back. */
-private const val RAIL_FOCUS_MS = 120
-
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun TvNavRail(
@@ -636,33 +611,11 @@ private fun TvNavRail(
     onRepos: () -> Unit,
     onSettings: () -> Unit,
 ) {
-    // Scrolls once its buttons outgrow the screen (a TV's short effective height, plus the debug
-    // build's Journal, pushed Settings out of reach), while filling at least the whole height so the
-    // flexible spacer below still sends the last group to the bottom when everything fits. Focus
-    // moving down scrolls it along, through each button's tvBringIntoViewOnFocus.
     // Coming back to the rail from the content lands on the section shown rather than on whichever button
     // happens to be level with where the focus was. Only by the D-pad: a button asked for by name (the
     // one that opened Repositories or Settings, on the way back from them) keeps the focus.
     fun sectionTarget(of: TvSection): Modifier = if (section == of) Modifier.focusRequester(sectionFocus) else Modifier
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxHeight()
-            .width(RailWidth)
-            .background(RailNeutralBg)
-            .then(modifier)
-            .focusProperties {
-                onEnter = { if (requestedFocusDirection == FocusDirection.Left) sectionFocus.requestFocus() }
-            }
-            .focusGroup(),
-    ) {
-    Column(
-        modifier = Modifier
-            .verticalScroll(rememberScrollState())
-            .heightIn(min = maxHeight)
-            .padding(horizontal = 12.dp, vertical = TvOverscan),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = spacedBy(4.dp),
-    ) {
+    TvRail(sectionFocus = sectionFocus, modifier = modifier) {
         // The Omnify brand mark + wordmark anchor the rail. The launcher art keeps its own colours, so
         // it's an untinted Image, not a tinted Icon. The launcher PNG carries a chunk of transparent
         // safe-zone padding at the bottom, so the wordmark is pulled up (negative spacing, scaled down
@@ -781,110 +734,8 @@ private fun TvNavRail(
             modifier = Modifier.restoreFocusTarget(restoreFocusId == "rail:settings", restoreRequester),
         ) { onSettings() }
     }
-    }
 }
 
-@Composable
-private fun TvRailButton(
-    icon: Painter,
-    label: String,
-    selected: Boolean,
-    badge: Int? = null,
-    // A colour the glyph keeps (the orange Git mark) instead of following the focus and selected state
-    // like every other rail icon.
-    iconColor: androidx.compose.ui.graphics.Color? = null,
-    // Overrides the plain label Text below with custom content (the sync button's text-or-progress-bar
-    // swap) while the icon, badge, focus and click handling stay exactly the same either way. Null
-    // (every other button) renders [label] as the plain Text below, unchanged.
-    labelContent: (@Composable () -> Unit)? = null,
-    // Takes the icon's place while set (the sync button's percentage), the icon coming back with a
-    // crossfade once it is null again.
-    iconContent: (@Composable () -> Unit)? = null,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    // The focused button is a white pill with dark content, so it can't be missed on any screen: the
-    // accent tint it used to take was barely there on the rail's near-black, worse still on a washed-out
-    // TV. The section shown keeps the accent, so where focus is and where the page is never look alike.
-    var focused by remember { mutableStateOf(false) }
-    val fill by animateColorAsState(
-        if (focused) RailNeutralStrong else RailNeutralStrong.copy(alpha = 0f),
-        animationSpec = tween(RAIL_FOCUS_MS),
-        label = "tvRailFill",
-    )
-    val tint by animateColorAsState(
-        when {
-            focused -> RailNeutralBg
-            selected -> MaterialTheme.colorScheme.primary
-            else -> RailNeutralContent
-        },
-        animationSpec = tween(RAIL_FOCUS_MS),
-        label = "tvRailTint",
-    )
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        // The caller's modifier (e.g. restoreFocusTarget's focusRequester) must wrap the actual focus
-        // target, so it has to come before clickable, not after, matching TvAppCard's own modifier
-        // param, which is the working reference for this exact pattern.
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RailButtonShape)
-            .onFocusChanged { focused = it.isFocused }
-            .animatedBackground(RailButtonShape) { fill }
-            .tvBringIntoViewOnFocus()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            // Keyed on whether there is a replacement, not on the replacement itself, which is a new
-            // lambda at each percentage and would restart the crossfade every time.
-            Crossfade(targetState = iconContent != null, label = "tvRailIcon") { replaced ->
-                when {
-                    // The colour the button's own icon takes, for what stands in for it.
-                    replaced -> CompositionLocalProvider(LocalContentColor provides tint) { iconContent?.invoke() }
-                    else -> Icon(
-                        painter = icon,
-                        contentDescription = label,
-                        tint = iconColor ?: tint,
-                        modifier = Modifier.size(26.dp),
-                    )
-                }
-            }
-            if (badge != null) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
-                ) {
-                    Text(
-                        text = if (badge > 9) "9+" else badge.toString(),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        fontSize = 10.sp,
-                        // The text style's own line is far taller than the badge, which set the digit low.
-                        lineHeight = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.width(14.dp))
-        if (labelContent != null) {
-            CompositionLocalProvider(LocalContentColor provides tint) { labelContent() }
-        } else {
-            Text(
-                text = label,
-                color = tint,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
 
 // ---------------------------------------------------------------------------------------------------
 // Explore: carousels
