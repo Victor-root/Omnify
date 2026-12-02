@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
@@ -38,7 +37,6 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.animatedBackground
 import com.looker.droidify.compose.components.rememberTvTyping
-import com.looker.droidify.compose.components.tvFocusFill
 import com.looker.droidify.compose.components.tvTypeOnOk
 
 @Composable
@@ -86,8 +84,7 @@ fun TextInputSettingItem(
         modifier = modifier
             .fillMaxWidth()
             .animatedBackground { highlightColor.copy(alpha = highlightAlpha.value * 0.24f) }
-            // TV only: a soft accent fill behind the focused row (no-op on touch).
-            .tvFocusFill(RoundedCornerShape(12.dp))
+            .settingRowFocusFill()
             .settingRowClick(enabled) { showDialog = true }
             .padding(settingRowPadding),
     ) {

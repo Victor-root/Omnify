@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,10 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import com.looker.droidify.compose.components.SelectionDialog
-import com.looker.droidify.compose.components.tvFocusFill
-import com.looker.droidify.compose.theme.LocalIsTelevision
 
 @Composable
 fun <T> SelectionSettingItem(
@@ -42,18 +38,13 @@ fun <T> SelectionSettingItem(
 ) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
 
-    // TV gets a roomier focus highlight (bigger inset, larger corner radius) so it doesn't hug the text;
-    // the phone metrics are left exactly as they were.
-    val isTv = LocalIsTelevision.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .then(if (isTv) Modifier.padding(horizontal = 8.dp, vertical = 2.dp) else Modifier)
-            // TV only: a soft accent fill behind the focused row (no-op on touch).
-            .tvFocusFill(RoundedCornerShape(if (isTv) 18.dp else 12.dp))
+            .settingRowFocusFill()
             .settingRowClick(enabled) { showDialog = true }
-            .then(if (isTv) Modifier.padding(16.dp) else Modifier.padding(settingRowPadding)),
+            .padding(settingRowPadding),
     ) {
         SettingLeadingIcon(icon, enabled)
         Column(modifier = Modifier.weight(1f)) {

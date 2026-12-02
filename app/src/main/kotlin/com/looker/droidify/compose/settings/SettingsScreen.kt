@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.Alignment
@@ -57,17 +59,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import com.looker.droidify.compose.components.AccentAlertDialog
+import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.externalApps.prereleaseModeDescription
 import com.looker.droidify.compose.externalApps.prereleaseModeName
 import com.looker.droidify.compose.settings.components.SettingIconTile
 import com.looker.droidify.compose.settings.components.SettingLeadingIcon
+import com.looker.droidify.compose.settings.components.SettingsSection
 import com.looker.droidify.compose.settings.components.settingRowClick
 import com.looker.droidify.compose.settings.components.settingRowPadding
 import com.looker.droidify.compose.settings.components.settingTitleStyle
 import com.looker.droidify.compose.settings.components.settingsCard
 import com.looker.droidify.compose.tv.TvAccentBackground
-import com.looker.droidify.compose.tv.TvAccentHeader
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -99,6 +102,10 @@ import com.looker.droidify.compose.settings.components.WarningBanner
 import com.looker.droidify.compose.settings.transfer.DeviceTransferReceiveDialog
 import com.looker.droidify.compose.settings.transfer.DeviceTransferSendDialog
 import com.looker.droidify.compose.settings.transfer.PairedDevicesDialog
+import com.looker.droidify.compose.tv.TvRail
+import com.looker.droidify.compose.tv.TvRailButton
+import com.looker.droidify.compose.tv.TvRailTitle
+import com.looker.droidify.compose.tv.WideRailWidth
 import com.looker.droidify.data.backup.BackupCategory
 import com.looker.droidify.datastore.model.AutoSync
 import com.looker.droidify.datastore.model.BackgroundStyle
@@ -292,6 +299,14 @@ fun SettingsScreen(
     val contentFocusRequester = remember { FocusRequester() }
     TvInitialFocus(contentFocusRequester)
     val header = rememberCollapsibleHeader()
+    // A television shows one section at a time, picked in a sidebar like the home's; a phone runs through
+    // them all (null). Opened to fix the GitHub token, it starts on that token's section.
+    var tvSection by rememberSaveable {
+        mutableStateOf(if (highlightGithubToken) SettingsSection.EXTERNAL_SOURCES else SettingsSection.PERSONALIZATION)
+    }
+    val shownSection = tvSection.takeIf { isTelevision }
+    val sectionFocus = remember { FocusRequester() }
+    LaunchedEffect(shownSection) { if (shownSection != null) settingsListState.scrollToItem(0) }
 
     // On TV the accent wash spans the whole screen (behind the header too, so there's no seam), so the
     // Scaffold is transparent and the wash is drawn behind it. On phone the Scaffold keeps its own
@@ -302,10 +317,8 @@ fun SettingsScreen(
         modifier = header.scaffoldModifier,
         containerColor = if (isTelevision) Color.Transparent else MaterialTheme.colorScheme.background,
         topBar = {
-            if (isTelevision) {
-                // Match the other TV screens (a large accent title) instead of the phone's solid accent bar.
-                TvAccentHeader(title = stringResource(R.string.settings))
-            } else {
+            // A television names the page at the head of its sidebar instead.
+            if (!isTelevision) {
                 TopAppBar(
                     colors = accentTopAppBarColors(),
                     expandedHeight = AccentBarHeight,
@@ -319,12 +332,32 @@ fun SettingsScreen(
         if (!isTelevision) FloatingAppCardsBackground(
             Modifier.padding(contentPadding.forFloatingBackground()),
         )
+        Row(modifier = Modifier.fillMaxSize()) {
+        if (isTelevision) {
+            TvRail(sectionFocus = sectionFocus, width = WideRailWidth) {
+                TvRailTitle(painterResource(R.drawable.ic_tv_settings), stringResource(R.string.settings))
+                SettingsSection.entries.filter { it != SettingsSection.DEBUG || BuildConfig.TRACES }.forEach { section ->
+                    TvRailButton(
+                        icon = painterResource(section.icon),
+                        label = stringResource(section.title),
+                        selected = section == tvSection,
+                        labelLines = 2,
+                        modifier = if (section == tvSection) Modifier.focusRequester(sectionFocus) else Modifier,
+                    ) { tvSection = section }
+                }
+            }
+        }
         LazyColumn(
             state = settingsListState,
-            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+            contentPadding = if (isTelevision) {
+                PaddingValues(start = 24.dp, end = TvOverscan, top = TvOverscan, bottom = TvOverscan)
+            } else {
+                PaddingValues(bottom = contentPadding.calculateBottomPadding())
+            },
             modifier = Modifier
-                .fillMaxSize()
-                .padding(contentPadding.aroundScroll())
+                .weight(1f)
+                .fillMaxHeight()
+                .then(if (isTelevision) Modifier else Modifier.padding(contentPadding.aroundScroll()))
                 .focusRequester(contentFocusRequester)
                 .focusGroup(),
         ) {
@@ -348,7 +381,7 @@ fun SettingsScreen(
                 }
             }
 
-            settingsCard(title = R.string.prefs_personalization, icon = R.drawable.ic_tabler_palette) {
+            settingsCard(SettingsSection.PERSONALIZATION, shownSection) {
                 row {
                     LanguageSetting(
                         icon = painterResource(R.drawable.ic_language),
@@ -473,7 +506,7 @@ fun SettingsScreen(
                 }
             }
 
-            settingsCard(title = R.string.updates, icon = R.drawable.ic_home_tab_updates) {
+            settingsCard(SettingsSection.UPDATES, shownSection) {
                 row {
                     SwitchSettingItem(
                         title = stringResource(R.string.auto_update),
@@ -520,7 +553,7 @@ fun SettingsScreen(
                 }
             }
 
-            settingsCard(title = R.string.sync_repositories, icon = R.drawable.ic_tabler_refresh) {
+            settingsCard(SettingsSection.SYNC, shownSection) {
                 row {
                     AutoSyncSetting(
                         icon = painterResource(R.drawable.ic_sync),
@@ -579,7 +612,7 @@ fun SettingsScreen(
                 }
             }
 
-            settingsCard(title = R.string.install_types, icon = R.drawable.ic_apk_install) {
+            settingsCard(SettingsSection.INSTALL, shownSection) {
                 row {
                     InstallerTypeSetting(
                         icon = painterResource(R.drawable.ic_apk_install),
@@ -623,7 +656,7 @@ fun SettingsScreen(
                 }
             }
 
-            settingsCard(title = R.string.proxy, icon = R.drawable.ic_public) {
+            settingsCard(SettingsSection.PROXY, shownSection) {
                 row {
                     ProxyTypeSetting(
                         icon = painterResource(R.drawable.ic_proxy),
@@ -657,7 +690,7 @@ fun SettingsScreen(
             // refreshing otherwise (no other error surfaces from a background refresh), so it's called
             // out right here, next to the field that fixes it, not just on the External tab where the
             // symptom shows up.
-            if (githubTokenInvalid) {
+            if (githubTokenInvalid && (shownSection == null || shownSection == SettingsSection.EXTERNAL_SOURCES)) {
                 item {
                     WarningBanner(
                         title = stringResource(R.string.external_token_invalid_title),
@@ -667,7 +700,7 @@ fun SettingsScreen(
                 }
             }
 
-            settingsCard(title = R.string.external_sources_title, icon = R.drawable.ic_home_tab_external) {
+            settingsCard(SettingsSection.EXTERNAL_SOURCES, shownSection) {
                 row(key = GITHUB_TOKEN_ITEM_KEY) {
                     TextInputSettingItem(
                         title = stringResource(R.string.github_token),
@@ -708,7 +741,7 @@ fun SettingsScreen(
                 }
             }
 
-            settingsCard(title = R.string.translation_section, icon = R.drawable.ic_language) {
+            settingsCard(SettingsSection.TRANSLATION, shownSection) {
                 row {
                     SelectionSettingItem(
                         title = stringResource(R.string.translation_engine),
@@ -775,7 +808,7 @@ fun SettingsScreen(
             }
 
             if (BuildConfig.TRACES) {
-                settingsCard(title = R.string.debug_section, icon = R.drawable.ic_bug_report) {
+                settingsCard(SettingsSection.DEBUG, shownSection) {
                     row {
                         SwitchSettingItem(
                             title = stringResource(R.string.show_diagnostics_button),
@@ -788,7 +821,7 @@ fun SettingsScreen(
                 }
             }
 
-            settingsCard(title = R.string.import_export, icon = R.drawable.ic_save) {
+            settingsCard(SettingsSection.IMPORT_EXPORT, shownSection) {
                 row {
                     ActionSettingItem(
                         title = stringResource(R.string.backup_title),
@@ -841,7 +874,7 @@ fun SettingsScreen(
                 }
             }
 
-            settingsCard(title = R.string.custom_buttons_section, icon = R.drawable.ic_tabler_link) {
+            settingsCard(SettingsSection.CUSTOM_BUTTONS, shownSection) {
                 row {
                     CustomButtonsSettingItem(
                         buttons = customButtons,
@@ -852,7 +885,7 @@ fun SettingsScreen(
                 }
             }
 
-            settingsCard(title = R.string.author, icon = R.drawable.ic_person) {
+            settingsCard(SettingsSection.AUTHOR, shownSection) {
                 row {
                     AuthorRow(
                         icon = painterResource(R.drawable.ic_person),
@@ -872,7 +905,7 @@ fun SettingsScreen(
                 }
             }
 
-            settingsCard(title = R.string.special_credits, icon = R.drawable.ic_github) {
+            settingsCard(SettingsSection.CREDITS, shownSection) {
                 row {
                     ActionSettingItem(
                         title = FOXY_DROID_TITLE,
@@ -893,10 +926,13 @@ fun SettingsScreen(
             }
 
             // The version on a card of its own, without a band.
-            settingsCard {
-                row { VersionFooter(onEasterEgg = onOpenEasterEgg) }
+            if (shownSection == null || shownSection == SettingsSection.CREDITS) {
+                settingsCard {
+                    row { VersionFooter(onEasterEgg = onOpenEasterEgg) }
+                }
             }
             item { Spacer(Modifier.height(16.dp)) }
+        }
         }
     }
     }

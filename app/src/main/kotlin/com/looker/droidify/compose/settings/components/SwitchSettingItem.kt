@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -16,7 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.unit.dp
-import com.looker.droidify.compose.components.tvFocusFill
 import com.looker.droidify.compose.theme.LocalIsTelevision
 
 @Composable
@@ -37,10 +35,9 @@ fun SwitchSettingItem(
             verticalAlignment = Alignment.CenterVertically,
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 2.dp)
-                .tvFocusFill(RoundedCornerShape(18.dp))
+                .settingRowFocusFill()
                 .clickable(enabled = enabled) { onCheckedChange(!checked) }
-                .padding(horizontal = 16.dp, vertical = 16.dp),
+                .padding(settingRowPadding),
         ) {
             SettingLeadingIcon(icon, enabled)
             Column(modifier = Modifier.weight(1f)) {
@@ -49,7 +46,7 @@ fun SwitchSettingItem(
             }
             Spacer(modifier = Modifier.width(16.dp))
             // Display-only (onCheckedChange = null) so it isn't a second focus target; the row toggles it.
-            Switch(checked = checked, onCheckedChange = null, enabled = enabled)
+            Switch(checked = checked, onCheckedChange = null, enabled = enabled, colors = settingSwitchColors())
         }
         return
     }

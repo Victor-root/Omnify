@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,14 +31,15 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import com.looker.droidify.compose.components.tvFocusFill
 import com.looker.droidify.compose.theme.LocalAccentBarColor
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.compose.theme.LocalOnAccentBarColor
 
 /*
- * The parts every setting row shares. On a touch screen the rows sit in rounded cards (see
- * settingsCard) and look like AukDialer's: a leading icon on a tile in the full accent, a medium-weight
- * title, a row that rounds off and gives a little when pressed. A television keeps its own plainer rows,
+ * The parts every setting row shares. The rows sit in rounded cards (see settingsCard) and look like
+ * AukDialer's: a leading icon on a tile in the full accent and, on a touch screen, a medium-weight title
+ * and a row that rounds off and gives a little when pressed. A television keeps its own roomier rows,
  * built around the focus fill that marks the row the remote is on.
  */
 
@@ -58,18 +60,6 @@ private const val DISABLED_ALPHA = 0.38f
 @Composable
 internal fun SettingLeadingIcon(icon: Painter?, enabled: Boolean) {
     if (icon == null) return
-    if (LocalIsTelevision.current) {
-        Icon(
-            painter = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.let {
-                if (enabled) it else it.copy(alpha = DISABLED_ALPHA)
-            },
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.width(20.dp))
-        return
-    }
     SettingIconTile(LocalAccentBarColor.current, Modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) {
         Icon(
             painter = icon,
@@ -97,7 +87,7 @@ internal fun SettingIconTile(color: Color, modifier: Modifier = Modifier, conten
 /** Around a row's content. */
 internal val settingRowPadding: PaddingValues
     @Composable get() = if (LocalIsTelevision.current) {
-        PaddingValues(horizontal = 16.dp, vertical = 12.dp)
+        PaddingValues(16.dp)
     } else {
         PaddingValues(horizontal = 8.dp, vertical = 10.dp)
     }
@@ -109,6 +99,14 @@ internal val settingTitleStyle: TextStyle
     } else {
         MaterialTheme.typography.titleMedium
     }
+
+/** On a television, the fill marking the row the remote is on, inset from the card's sides and rounded
+ *  alike for every kind of row, so that their icons line up down the card. Nothing on a touch screen. */
+@Composable
+internal fun Modifier.settingRowFocusFill(): Modifier =
+    if (LocalIsTelevision.current) padding(horizontal = 8.dp, vertical = 2.dp).tvFocusFill(RowFocusShape) else this
+
+private val RowFocusShape = RoundedCornerShape(18.dp)
 
 /** A row opening something on a tap: on a touch screen, rounded and giving a little while pressed. */
 @Composable

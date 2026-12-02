@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.looker.droidify.compose.components.TvOverscan
@@ -52,6 +53,9 @@ import com.looker.droidify.compose.components.animatedBackground
 import com.looker.droidify.compose.components.tvBringIntoViewOnFocus
 
 internal val RailWidth = 180.dp
+
+/** The sidebar of a page whose sections have longer names than the home's (Settings'). */
+internal val WideRailWidth = 260.dp
 
 // The rail always uses the dark theme's own NEUTRAL colours (its exact values, see withNeutralSurfaces) so
 // light mode shows the same dark sidebar as dark mode. Only the neutrals are fixed: the accent (selection,
@@ -74,18 +78,20 @@ private const val RAIL_FOCUS_MS = 120
  * effective height, plus the debug build's Journal, pushed Settings out of reach), while filling at least
  * the whole height so a flexible spacer still sends a last group to the bottom when everything fits;
  * focus moving down scrolls it along, through each button's tvBringIntoViewOnFocus. Coming into it from
- * the content on the left, the focus lands on [sectionFocus], the button of what is shown.
+ * the content on the left, the focus lands on [sectionFocus], the button of what is shown. A page whose
+ * buttons have longer names takes a wider one ([width]).
  */
 @Composable
 internal fun TvRail(
     sectionFocus: FocusRequester,
     modifier: Modifier = Modifier,
+    width: Dp = RailWidth,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxHeight()
-            .width(RailWidth)
+            .width(width)
             .background(RailNeutralBg)
             .then(modifier)
             .focusProperties {
@@ -153,6 +159,8 @@ internal fun TvRailButton(
     // Takes the icon's place while set (the sync button's percentage), the icon coming back with a
     // crossfade once it is null again.
     iconContent: (@Composable () -> Unit)? = null,
+    // How many lines [label] may run to, for the longer names some pages give their buttons.
+    labelLines: Int = 1,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
@@ -232,7 +240,7 @@ internal fun TvRailButton(
                 color = tint,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 1,
+                maxLines = labelLines,
                 overflow = TextOverflow.Ellipsis,
             )
         }
