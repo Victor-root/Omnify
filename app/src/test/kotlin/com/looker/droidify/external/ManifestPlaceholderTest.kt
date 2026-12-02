@@ -33,6 +33,18 @@ class ManifestPlaceholderTest {
     }
 
     @Test
+    fun `the base name wins over a variant written before it`() {
+        // framasoft/peertube/mobile-application's flavours, nightly first.
+        val build = """
+            productFlavors {
+                create("nightly") { manifestPlaceholders["applicationLabel"] = "PeerTube Nightly" }
+                create("production") { manifestPlaceholders["applicationLabel"] = "PeerTube" }
+            }
+        """.trimIndent()
+        assertEquals("PeerTube", manifestPlaceholderValue(build, "applicationLabel"))
+    }
+
+    @Test
     fun `the put form is read too`() {
         val build = """manifestPlaceholders.put("appLabel", "Fluxer")"""
         assertEquals("Fluxer", manifestPlaceholderValue(build, "appLabel"))

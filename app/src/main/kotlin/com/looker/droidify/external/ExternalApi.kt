@@ -2116,8 +2116,12 @@ internal fun substituteManifestPlaceholders(value: String, valueOf: (String) -> 
 /**
  * The value a build file gives one `manifestPlaceholders` entry, in the spellings both Gradle DSLs
  * offer: `manifestPlaceholders["k"] = "v"` and `.put("k", "v")`, Groovy's `manifestPlaceholders.k = "v"`,
- * and the map form (`= [k: "v"]` / `+= mapOf("k" to "v")`). Earliest in the file wins whichever spelling
- * found it, so a `defaultConfig` entry beats the per-build-type overrides written after it.
+ * and the map form (`= [k: "v"]` / `+= mapOf("k" to "v")`).
+ *
+ * Variants of a name extend it ("Fluxer Canary", "PeerTube Nightly"), so the value every other one
+ * starts with is the app's own, wherever it is written: framasoft/peertube/mobile-application declares
+ * its "nightly" flavour before its "production" one. Values that share no such base leave the earliest
+ * in the file, so a `defaultConfig` entry beats the per-build-type overrides written after it.
  *
  * A value that isn't a plain string literal (a variable, a version-catalog lookup) matches nothing and
  * comes back null, which the caller reads as "can't tell" rather than risking a wrong name.
@@ -2126,15 +2130,18 @@ internal fun manifestPlaceholderValue(buildFile: String, name: String): String? 
     val key = Regex.escape(name)
     // The value itself, in either quote style: the one part every spelling below ends with.
     val quoted = """["']([^"']*)["']"""
-    return listOf(
+    val values = listOf(
         Regex("""manifestPlaceholders\s*(?:\[\s*|\.put\s*\(\s*)["']$key["']\s*(?:\]\s*=|,)\s*$quoted"""),
         Regex("""manifestPlaceholders\s*\.\s*$key\s*=\s*$quoted"""),
         Regex("""manifestPlaceholders\s*\+?=\s*(?:mapOf\s*)?[\[(][^\])]*?["']?$key["']?\s*(?:to|:)\s*$quoted"""),
     )
-        .mapNotNull { it.find(buildFile) }
-        .minByOrNull { it.range.first }
-        ?.groupValues
-        ?.get(1)
+        .flatMap { it.findAll(buildFile) }
+        .sortedBy { it.range.first }
+        .map { it.groupValues[1] }
+    return values
+        .filter { base -> base.isNotEmpty() && values.all { it.startsWith(base) } }
+        .minByOrNull { it.length }
+        ?: values.firstOrNull()
 }
 
 /** Orders a module's value files so the app name is found fast: strings.xml, the conventional
