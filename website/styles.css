@@ -449,17 +449,6 @@ a { color: inherit; }
   overflow-x: clip;
   padding: clamp(20px, 2vw, 28px) 0 clamp(56px, 8vw, 96px);
 }
-/* Beside the screenshots, on a computer, the hero is the whole first screen: it fills what the header
-   (72px and its border) leaves and sits in the middle of it, rather than starting under the header and
-   ending wherever its text does. */
-@media (min-width: 981px) {
-  .hero {
-    display: flex;
-    align-items: center;
-    min-height: calc(100svh / var(--zoom) - 73px);
-    padding-block: 32px;
-  }
-}
 
 .aurora {
   position: absolute;
@@ -605,6 +594,32 @@ a { color: inherit; }
 .s1 { height: 84%; left: 0;    top: 10%; transform: rotate(-7deg); z-index: 1; }
 .s2 { height: 96%; left: 30%;  top: 2%;  transform: rotate(2deg);  z-index: 3; }
 .s3 { height: 76%; right: -2%; top: 20%; transform: rotate(9deg);  z-index: 2; }
+
+/* Beside the screenshots, on a computer, the hero is the whole first screen: it fills what the header
+   (72px and its border) leaves and sits in the middle of it, rather than starting under the header and
+   ending wherever its text does. A laptop's screen is too short for it at its full size, so the title,
+   the intro, the gaps between them and the phones also follow the screen's height (--screen, divided
+   back from the zoom) and give up just enough size for the whole hero to fit. */
+@media (min-width: 981px) {
+  .hero {
+    --screen: calc(100svh / var(--zoom));
+    display: flex;
+    align-items: center;
+    min-height: calc(var(--screen) - 73px);
+    padding-block: min(32px, calc(var(--screen) * 0.03));
+  }
+  .hero h1 {
+    font-size: min(clamp(2.6rem, 6.2vw, 4.4rem), calc(var(--screen) * 0.07));
+    margin-top: min(22px, calc(var(--screen) * 0.022));
+  }
+  .lede {
+    font-size: min(clamp(1.02rem, 1.6vw, 1.18rem), max(0.9rem, calc(var(--screen) * 0.023)));
+    margin-top: min(22px, calc(var(--screen) * 0.022));
+  }
+  .hero-cta { margin-top: min(32px, calc(var(--screen) * 0.032)); }
+  .hero-meta { margin-top: min(30px, calc(var(--screen) * 0.03)); }
+  .hero-shots { height: min(clamp(400px, 46vw, 560px), calc(var(--screen) - 73px - 96px)); }
+}
 
 /* ---------- Strip ---------- */
 
