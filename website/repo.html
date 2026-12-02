@@ -39,6 +39,10 @@
      is plain static HTML with no template step, so a fourth page repeats them the same way. -->
 <svg class="sprite" aria-hidden="true" focusable="false">
   <defs>
+    <!-- The app's own External tab icon (ic_home_tab_external): the Git mark at the heart of its logo. -->
+    <g id="i-external"><g transform="translate(12 12) scale(1.16) translate(-12 -12)"><path transform="rotate(45 12 12)" d="M7.53 4.93h8.94a2.6 2.6 0 0 1 2.6 2.6v8.94a2.6 2.6 0 0 1 -2.6 2.6h-8.94a2.6 2.6 0 0 1 -2.6 -2.6v-8.94a2.6 2.6 0 0 1 2.6 -2.6z"/><path d="M12 9.6v4.8M13.1 9.1l1.8 1.8M10.9 6.9l-1.8 -1.8M10.6 8a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M14.6 12a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M10.6 16a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0"/></g></g>
+    <g id="i-grid"><path d="M4 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M14 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M4 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/><path d="M14 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z"/></g>
+    <g id="i-tv"><path d="M3 7m0 1a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v9a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z"/><path d="M16 3l-4 4l-4 -4"/></g>
     <g id="i-github"><path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5"/></g>
     <g id="i-copy"><path d="M7 7m0 2.667a2.667 2.667 0 0 1 2.667 -2.667h8.666a2.667 2.667 0 0 1 2.667 2.667v8.666a2.667 2.667 0 0 1 -2.667 2.667h-8.666a2.667 2.667 0 0 1 -2.667 -2.667z"/><path d="M4.012 16.737a2.005 2.005 0 0 1 -1.012 -1.737v-10c0 -1.1 .9 -2 2 -2h10c.75 0 1.158 .385 1.5 1"/></g>
     <g id="i-check"><path d="M5 12l5 5l10 -10"/></g>
@@ -68,11 +72,11 @@
       <span>Omnify</span>
     </a>
     <nav class="nav-links" id="nav-links" aria-label="Main">
-      <a href="index.html#sources" data-i18n="nav.sources">External sources</a>
-      <a href="index.html#features" data-i18n="nav.features">Features</a>
-      <a href="index.html#opensource" data-i18n="nav.opensource">Open source</a>
-      <a href="index.html#tv" data-i18n="nav.tv">Android TV</a>
-      <a href="index.html#download" data-i18n="nav.download">Download</a>
+      <a href="index.html#sources" class="nav-external"><svg class="ico" viewBox="0 0 24 24"><use href="#i-external"/></svg><span data-i18n="nav.sources">External sources</span></a>
+      <a href="index.html#features"><svg class="ico" viewBox="0 0 24 24"><use href="#i-grid"/></svg><span data-i18n="nav.features">Features</span></a>
+      <a href="index.html#opensource"><svg class="ico" viewBox="0 0 24 24"><use href="#i-code"/></svg><span data-i18n="nav.opensource">Open source</span></a>
+      <a href="index.html#tv"><svg class="ico" viewBox="0 0 24 24"><use href="#i-tv"/></svg><span data-i18n="nav.tv">Android TV</span></a>
+      <a href="index.html#download"><svg class="ico" viewBox="0 0 24 24"><use href="#i-download"/></svg><span data-i18n="nav.download">Download</span></a>
     </nav>
     <div class="nav-actions">
       <div class="accent-picker">

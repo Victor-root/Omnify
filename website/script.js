@@ -243,7 +243,7 @@
     }
   }
 
-  /* The hero's three phones, in the current colour and in the page's own theme. */
+  /* The hero's three phones and the Android TV, in the current colour and in the page's own theme. */
   function applyHeroShots() {
     if (!currentAccent) return;
     var set = (isDark() && currentAccent.shotsDark) || currentAccent.shots || [];
@@ -251,6 +251,9 @@
     for (var i = 0; i < shots.length; i++) {
       if (set[i]) swapShot(shots[i], set[i]);
     }
+    var tv = document.querySelector(".tv-shot img");
+    var tvSrc = (isDark() && currentAccent.tvShotDark) || currentAccent.tvShot;
+    if (tv && tvSrc) swapShot(tv, tvSrc);
   }
 
   function applyAccent(accent) {
@@ -261,9 +264,6 @@
     root.style.setProperty("--on-brand", accent.onBrand || "#ffffff");
 
     applyHeroShots();
-
-    var tv = document.querySelector(".tv-shot img");
-    if (tv && accent.tvShot) swapShot(tv, accent.tvShot);
 
     /* The phone in the security section: its bars carry the accent, so they change with it exactly
        as the hero's screenshots do, through the same decode-then-assign swap. */
@@ -320,7 +320,7 @@
        is instant rather than showing a gap while the new set loads. */
     var preload = function () {
       ACCENTS.forEach(function (accent) {
-        (accent.shots || []).concat(accent.shotsDark || [], accent.tvShot || [], accent.chrome || []).forEach(warm);
+        (accent.shots || []).concat(accent.shotsDark || [], accent.tvShot || [], accent.tvShotDark || [], accent.chrome || []).forEach(warm);
       });
     };
     if (window.requestIdleCallback) {
@@ -411,7 +411,7 @@
       setMenu(!links.classList.contains("open"));
     });
     links.addEventListener("click", function (event) {
-      if (event.target.tagName === "A") setMenu(false);
+      if (event.target.closest("a")) setMenu(false);
     });
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape") setMenu(false);

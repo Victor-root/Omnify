@@ -40,7 +40,7 @@ private repository by link or badge your own project. Thirteen languages, light 
 <picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/shizuku-dark.webp"><img width="200" alt="Shizuku's page, with its README" src="website/assets/screenshots/shizuku-light.webp" /></picture>
 </p>
 <p align="center">
-<img width="720" alt="Omnify on Android TV" src="website/assets/screenshots/tv-green.webp" />
+<picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/tv-green-dark.webp"><img width="720" alt="Omnify on Android TV" src="website/assets/screenshots/tv-green.webp" /></picture>
 </p>
 
 ---

@@ -17,13 +17,14 @@
  *            aurora blobs, swatches. The CSS derives a lighter or darker
  *            counterpart from it for anything that has to read as text.
  *   brand2   the secondary tone: the headline gradient's tail, the second blob
- *   onBrand  text drawn on top of brand at full strength. A dark accent wants
- *            white here, a light one wants ink.
+ *   onBrand  text drawn on top of brand at full strength: white, as the app
+ *            draws it on its accent, unless an accent is too light for it.
  *   shots    the three hero screenshots, in the order they are stacked:
  *            left (tilted back), centre (in front), right (tilted forward)
  *   shotsDark the same three, shot in the app's dark theme, shown when the
  *            page is dark
  *   tvShot   the Android TV screenshot further down the page
+ *   tvShotDark the same, in the app's dark theme
  *   chrome   the phone's status, app and navigation bars, lifted off the shots
  *            above and laid over the card the security section draws
  */
@@ -33,7 +34,7 @@ window.OMNIFY_ACCENTS = [
     id: "green",
     brand: "#4caf50",
     brand2: "#ffb780",
-    onBrand: "#06130c",
+    onBrand: "#ffffff",
     shots: [
       "assets/screenshots/green-1.webp",
       "assets/screenshots/green-2.webp",
@@ -45,6 +46,7 @@ window.OMNIFY_ACCENTS = [
       "assets/screenshots/green-3-dark.webp"
     ],
     tvShot: "assets/screenshots/tv-green.webp",
+    tvShotDark: "assets/screenshots/tv-green-dark.webp",
     chrome: "assets/screenshots/device-chrome-green.webp"
   },
   {
@@ -63,6 +65,7 @@ window.OMNIFY_ACCENTS = [
       "assets/screenshots/red-3-dark.webp"
     ],
     tvShot: "assets/screenshots/tv-red.webp",
+    tvShotDark: "assets/screenshots/tv-red-dark.webp",
     chrome: "assets/screenshots/device-chrome-red.webp"
   },
   {
@@ -81,6 +84,7 @@ window.OMNIFY_ACCENTS = [
       "assets/screenshots/purple-3-dark.webp"
     ],
     tvShot: "assets/screenshots/tv-purple.webp",
+    tvShotDark: "assets/screenshots/tv-purple-dark.webp",
     chrome: "assets/screenshots/device-chrome-purple.webp"
   }
 ];

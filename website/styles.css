@@ -238,7 +238,7 @@ a { color: inherit; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20px;
+  gap: 14px;
   height: 72px;
 }
 
@@ -254,24 +254,41 @@ a { color: inherit; }
 }
 .brand img { width: 34px; height: 34px; }
 .nav .brand { color: var(--on-brand); }
+/* The app's own launcher tile: the logo on black, as the app's header shows it. */
+.nav .brand img {
+  box-sizing: content-box;
+  width: 30px; height: 30px;
+  padding: 4px;
+  border-radius: 11px;
+  background: #1a1c1b;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18);
+}
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   margin-inline: auto;
 }
 .nav-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   text-decoration: none;
   color: var(--on-brand);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 500;
   white-space: nowrap;
-  padding: 8px 14px;
+  padding: 8px 9px;
   border-radius: 14px;
   transition: color 0.2s, background 0.2s;
 }
-.nav-links a:hover { background: var(--brand-deep); }
+.nav-links .ico { width: 18px; height: 18px; flex: none; }
+/* White under the pointer, the way the app paints the tab you are on. */
+.nav-links a:hover { background: #fff; color: var(--brand); }
+/* External sources keep the orange the app gives them, the orange of the logo's own Git mark. */
+.nav-links .nav-external .ico { color: #ffb780; }
+.nav-links .nav-external:hover .ico { color: #e8873a; }
 
 .nav-actions {
   display: flex;
@@ -294,6 +311,10 @@ a { color: inherit; }
   transition: background 0.2s, border-color 0.2s, transform 0.2s;
 }
 .icon-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+/* The GitHub button is its mark alone: the download section and the footer both name the link, and
+   the header's room goes to the seven sections. */
+.nav-gh span { display: none; }
+.nav .nav-gh { width: 40px; height: 40px; padding: 0; border-radius: 11px; }
 .nav .icon-btn, .nav .nav-gh {
   border-color: transparent;
   background: var(--brand-deep);
@@ -301,7 +322,8 @@ a { color: inherit; }
 }
 .nav .icon-btn:hover, .nav .nav-gh:hover {
   border-color: transparent;
-  background: color-mix(in srgb, var(--brand) 62%, #000);
+  background: #fff;
+  color: var(--brand);
 }
 .icon-btn:active { transform: scale(0.94); }
 .icon-btn > .ico { grid-area: 1 / 1; }
@@ -1093,6 +1115,7 @@ a { color: inherit; }
 .feature {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   column-gap: 16px;
   align-items: start;
   padding: 22px;
@@ -1149,7 +1172,7 @@ a { color: inherit; }
 .oss-points .feature-ico .ico { width: 20px; height: 20px; }
 .oss-points li > div { display: grid; gap: 3px; min-width: 0; }
 .oss-points strong { font-size: 15px; font-weight: 650; }
-.oss-points span { font-size: 14px; color: var(--dim); }
+.oss-points li > div > span { font-size: 14px; color: var(--dim); }
 
 /* ---------- TV ---------- */
 
@@ -1820,15 +1843,10 @@ a { color: inherit; }
   .split-visual { max-width: 520px; margin-inline: auto; width: 100%; }
 }
 
-/* Between the header's own width and the point it folds into a button, the room it has stops being
-   generous and starts being just enough: the links close up, and the GitHub button drops its label,
-   which the download section and the footer both repeat anyway. */
-@media (max-width: 1400px) {
-  .nav-inner { gap: 14px; }
-  .nav-links { gap: 2px; }
-  .nav-links a { padding: 8px 10px; font-size: 14.5px; }
-  .nav-gh span { display: none; }
-  .nav-gh { padding-inline: 13px; }
+/* Seven links with their icons need the header's whole 1440px in Russian, the longest of the thirteen
+   languages. Narrower, the links keep their names and give up their icons, until they fold away. */
+@media (max-width: 1440px) {
+  .nav-links .ico { display: none; }
 }
 
 /* Seven links, a wordmark and four controls need 1250px to sit side by side in Russian, the longest
@@ -1856,6 +1874,7 @@ a { color: inherit; }
   .nav-links.open { display: flex; }
   /* The folded links hang in a panel of the page's own colour, not on the header's accent. */
   .nav-links a { padding: 13px 14px; font-size: 16px; color: var(--text); }
+  .nav-links .ico { display: block; }
   .nav-links a:hover { background: var(--surface-2); }
   .nav-burger[aria-expanded="true"] .ico-open { display: none; }
   .nav-burger[aria-expanded="true"] .ico-close { display: block; }
