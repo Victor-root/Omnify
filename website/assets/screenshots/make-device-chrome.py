@@ -41,10 +41,10 @@ SCREEN = (60, 55, 1344, 2992)
 
 # The status bar's own depth, the one thing here that can't be read off the
 # colour: it and the app bar are the same colour and meet without a seam.
-STATUS_HEIGHT = 168
+STATUS_HEIGHT = 136
 
 # Everything right of the back arrow in the app bar, which is the page's name.
-TITLE_FROM = 110
+TITLE_FROM = 160
 
 # How far a pixel may drift from the bar's colour and still count as the bar.
 BAR_TOLERANCE = 26
@@ -67,7 +67,9 @@ def main():
             return all(abs(pixel[i] - bar[i]) < BAR_TOLERANCE for i in range(3))
 
         middle = sw // 2
-        appbar_bottom = max(y for y in range(150, 700) if is_bar(pixels[middle, y])) + 1
+        # The first row down that is no longer the bar, not the last bar-coloured one: an icon of the
+        # accent's own colour in the grid below read as more bar, and cleared half a row of apps.
+        appbar_bottom = next(y for y in range(STATUS_HEIGHT + 40, sh) if not is_bar(pixels[middle, y]))
         nav_top = min(y for y in range(sh - 1, sh - 400, -1) if is_bar(pixels[middle, y]))
 
         for y in range(STATUS_HEIGHT, appbar_bottom):

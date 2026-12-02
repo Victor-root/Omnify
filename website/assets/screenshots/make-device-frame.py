@@ -21,8 +21,10 @@ What is kept and what is dropped:
     navigation bar included: both are drawn in the accent colour of whichever
     set the shot came from, and the page lets a visitor change that colour.
 
-The screen is found row by row rather than as a fixed rectangle, so the corners
-come out following the bezel's own curve instead of a radius guessed to match.
+The glass is cleared by its own geometry: the screen rectangle and corner radius
+of Android Studio's Pixel 10 Pro XL layout, the same ones the screenshots were
+framed with. Read off the pixels instead, a dark icon touching the edge of the
+screen passed for more bezel and was left behind as a black mark on the glass.
 
 Requires Pillow (pip install pillow).
 """
@@ -38,10 +40,10 @@ except ImportError:
 SOURCE = "green-2.png"
 OUTPUT = "device-frame.png"
 
-# The bezel is the only long run of near-black across a row. A shorter one is a
-# seam in the metal edge, which is why a run has to earn its place by length.
-BEZEL_DARK = 34
-BEZEL_MIN_RUN = 12
+# The glass in the source image, from the device art's layout file: where the
+# screen sits, its size, and the radius of its corners.
+SCREEN = (60, 55, 1344, 2992)
+RADIUS = 108
 
 # The camera, measured off the source rather than assumed: a disc centred on the
 # screen's own midline. Restored whole to FEATHER_FROM, then faded out, so its
@@ -51,56 +53,31 @@ FEATHER_FROM = 45.0
 FEATHER_TO = 49.0
 
 
-def dark(pixel):
-    return pixel[0] < BEZEL_DARK and pixel[1] < BEZEL_DARK and pixel[2] < BEZEL_DARK
-
-
-def bezel_runs(line):
-    """Every run of near-black at least BEZEL_MIN_RUN long, as (start, end).
-
-    Runs touching either end of the line are dropped. Across the curved top and
-    bottom of the phone the metal edge turns dark too, and that shadow reads as a
-    run of its own, sitting outside the bezel and running off the image. Taking
-    it for the bezel cleared the bezel along with the screen, which showed as the
-    top of the frame going missing.
-    """
-    runs, start = [], None
-    for i, pixel in enumerate(line):
-        if dark(pixel):
-            if start is None:
-                start = i
-        else:
-            if start is not None and i - start >= BEZEL_MIN_RUN:
-                runs.append((start, i - 1))
-            start = None
-    if start is not None and len(line) - start >= BEZEL_MIN_RUN:
-        runs.append((start, len(line) - 1))
-    return [r for r in runs if r[0] > 1 and r[1] < len(line) - 2]
+def on_glass(x, y):
+    """Whether the pixel centre (x, y) lies on the rounded screen."""
+    sx, sy, sw, sh = SCREEN
+    px, py = x + 0.5 - sx, y + 0.5 - sy
+    if not (0 <= px < sw and 0 <= py < sh):
+        return False
+    cx = min(max(px, RADIUS), sw - RADIUS)
+    cy = min(max(py, RADIUS), sh - RADIUS)
+    return (px - cx) ** 2 + (py - cy) ** 2 <= RADIUS ** 2
 
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     image = Image.open(os.path.join(here, SOURCE)).convert("RGBA")
-    width, height = image.size
     original = image.copy()
     pixels = image.load()
     source = original.load()
 
-    # Where the glass starts and stops vertically, read down the middle of the
-    # phone. Rows outside it also have a bezel run on either side, being the two
-    # sides of the rounded top and bottom, and clearing between those would punch
-    # the end off the frame rather than the screen out of it.
-    column = bezel_runs([source[width // 2, y] for y in range(height)])
-    screen_top, screen_bottom = column[0][1] + 1, column[-1][0] - 1
-
+    sx, sy, sw, sh = SCREEN
     cleared = 0
-    for y in range(screen_top, screen_bottom + 1):
-        runs = bezel_runs([source[x, y] for x in range(width)])
-        if len(runs) < 2:
-            continue
-        for x in range(runs[0][1] + 1, runs[-1][0]):
-            pixels[x, y] = (0, 0, 0, 0)
-            cleared += 1
+    for y in range(sy, sy + sh):
+        for x in range(sx, sx + sw):
+            if on_glass(x, y):
+                pixels[x, y] = (0, 0, 0, 0)
+                cleared += 1
 
     cx, cy = CAMERA_CENTRE
     for y in range(int(cy - FEATHER_TO) - 1, int(cy + FEATHER_TO) + 2):

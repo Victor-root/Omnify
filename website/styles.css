@@ -957,15 +957,15 @@ a { color: inherit; }
 /* The app bar's contents, laid over the bar image (see make-device-chrome.py) rather than baked into
    it: the name has to change language, and the buttons have to sit beside it wherever it ends. Every
    number is measured off the shots the bar comes from, on a 1344 by 2992 screen where one cqw is 14.72
-   of those pixels: the title's ink starts 174px in, the back arrow's ink is centred on 227px down, and
-   the row is centred on that same line. The left edge is 10px short of the title's ink so the first
+   of those pixels: the title's ink starts 217px in, the back arrow's ink is centred on 275px down, and
+   the row is centred on that same line. The left edge is 12px short of the title's ink so the first
    letter's own side bearing lands it there. */
 .device-appbar {
   position: absolute;
   z-index: 3;
-  left: 11.14cqw;
-  right: 5.22cqw;
-  top: 15.45cqw;
+  left: 13.93cqw;
+  right: 4.11cqw;
+  top: 18.72cqw;
   transform: translateY(-50%);
   display: flex;
   align-items: center;
@@ -982,14 +982,14 @@ a { color: inherit; }
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 4.2cqw;
+  font-size: 5.25cqw;
   font-weight: 500;
   line-height: 1;
 }
 /* The gap is what is left of a button's own width once the glyph inside it is taken out, so the three
    sit at the pitch the app's bar puts them at. */
-.device-actions { display: flex; align-items: center; flex: none; gap: 7.25cqw; }
-.device-action { width: 4.9cqw; height: 4.9cqw; flex: none; }
+.device-actions { display: flex; align-items: center; flex: none; gap: 5.57cqw; }
+.device-action { width: 6.13cqw; height: 6.13cqw; flex: none; }
 
 /* Measured off the shots the bars come from: the top band is 327px of a 2992px screen, the
    navigation bar 144px. In cqw, not per cent: a vertical padding in per cent resolves against the
