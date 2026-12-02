@@ -105,7 +105,8 @@ import com.looker.droidify.compose.settings.transfer.PairedDevicesDialog
 import com.looker.droidify.compose.tv.TvRail
 import com.looker.droidify.compose.tv.TvRailButton
 import com.looker.droidify.compose.tv.TvRailTitle
-import com.looker.droidify.compose.tv.WideRailWidth
+import com.looker.droidify.compose.tv.tvEntersAtTop
+import com.looker.droidify.compose.tv.rememberTvRailWidth
 import com.looker.droidify.data.backup.BackupCategory
 import com.looker.droidify.datastore.model.AutoSync
 import com.looker.droidify.datastore.model.BackgroundStyle
@@ -334,9 +335,11 @@ fun SettingsScreen(
         )
         Row(modifier = Modifier.fillMaxSize()) {
         if (isTelevision) {
-            TvRail(sectionFocus = sectionFocus, width = WideRailWidth) {
+            val railSections = SettingsSection.entries.filter { it != SettingsSection.DEBUG || BuildConfig.TRACES }
+            val railWidth = rememberTvRailWidth(railSections.map { stringResource(it.title) })
+            TvRail(sectionFocus = sectionFocus, width = railWidth) {
                 TvRailTitle(painterResource(R.drawable.ic_tv_settings), stringResource(R.string.settings))
-                SettingsSection.entries.filter { it != SettingsSection.DEBUG || BuildConfig.TRACES }.forEach { section ->
+                railSections.forEach { section ->
                     TvRailButton(
                         icon = painterResource(section.icon),
                         label = stringResource(section.title),
@@ -358,6 +361,7 @@ fun SettingsScreen(
                 .weight(1f)
                 .fillMaxHeight()
                 .then(if (isTelevision) Modifier else Modifier.padding(contentPadding.aroundScroll()))
+                .tvEntersAtTop(contentFocusRequester) { !settingsListState.canScrollBackward }
                 .focusRequester(contentFocusRequester)
                 .focusGroup(),
         ) {

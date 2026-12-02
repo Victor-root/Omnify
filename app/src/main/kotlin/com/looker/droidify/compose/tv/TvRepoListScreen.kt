@@ -227,7 +227,14 @@ fun TvRepoListScreen(
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         TvAccentBackground()
         Row(modifier = Modifier.fillMaxSize()) {
-            TvRail(sectionFocus = tabFocus) {
+            val railWidth = rememberTvRailWidth(
+                RepoTab.entries.map { stringResource(it.label) } + listOf(
+                    stringResource(R.string.sync),
+                    stringResource(R.string.sync_cancelled),
+                    stringResource(R.string.external_add),
+                ),
+            )
+            TvRail(sectionFocus = tabFocus, width = railWidth) {
                 TvRailTitle(painterResource(R.drawable.ic_tabler_box), stringResource(R.string.repositories))
                 RepoTab.entries.forEach { tab ->
                     TvRailButton(
@@ -238,10 +245,18 @@ fun TvRepoListScreen(
                     ) { selectedTab = tab }
                 }
                 Spacer(Modifier.weight(1f))
-                TvRailSyncButton(syncing = isSyncing || isRefreshingExternal, syncFraction = syncFraction) {
-                    viewModel.sync()
-                    externalViewModel.refresh(force = true)
-                }
+                TvRailSyncButton(
+                    syncing = isSyncing || isRefreshingExternal,
+                    syncFraction = syncFraction,
+                    onClick = {
+                        viewModel.sync()
+                        externalViewModel.refresh(force = true)
+                    },
+                    onCancel = {
+                        viewModel.cancelSync()
+                        externalViewModel.cancelRefresh()
+                    },
+                )
                 // The rail's width holds a word: "Add a source" was cut short there.
                 TvRailButton(
                     icon = painterResource(R.drawable.ic_tabler_plus),
@@ -255,6 +270,7 @@ fun TvRepoListScreen(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
+                        .tvEntersAtTop(contentFocus) { !listStates[selectedTab.ordinal].canScrollBackward }
                         .focusRequester(contentFocus)
                         .focusGroup(),
                     // The count above the card, centred in the room it leaves over it (see RepoTabCaption).

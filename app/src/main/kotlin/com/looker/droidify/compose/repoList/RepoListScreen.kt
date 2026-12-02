@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -97,6 +99,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.drawable.toBitmap
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -1208,9 +1211,42 @@ internal fun AddSourceChooserDialog(
     // Null where no file picker can reach the export (see hasFilePicker): the option is left out.
     onChooseObtainium: (() -> Unit)?,
 ) {
+    val options = buildList {
+        add(
+            AddSourceChoice(R.drawable.ic_tabler_box, R.string.add_source_fdroid, R.string.add_source_fdroid_desc, onChooseFdroid),
+        )
+        add(
+            AddSourceChoice(
+                R.drawable.ic_apk_install,
+                R.string.add_source_external,
+                R.string.add_source_external_desc,
+                onChooseExternal,
+            ),
+        )
+        add(
+            AddSourceChoice(R.drawable.ic_person, R.string.add_source_account, R.string.add_source_account_desc, onChooseAccount),
+        )
+        if (onChooseObtainium != null) {
+            add(
+                AddSourceChoice(
+                    R.drawable.ic_download,
+                    R.string.add_source_obtainium,
+                    R.string.add_source_obtainium_desc,
+                    onChooseObtainium,
+                ),
+            )
+        }
+    }
+    val isTelevision = LocalIsTelevision.current
     // Laid out here rather than by AlertDialog, whose fixed margins around its buttons left a wide band
-    // between the scrolling options and Cancel, cutting the list off well above the dialog's bottom.
-    BasicAlertDialog(onDismissRequest = onDismiss) {
+    // between the scrolling options and Cancel, cutting the list off well above the dialog's bottom. A
+    // television lays the choices side by side, as tiles across a wider dialog, all of them in sight
+    // where a list ran past the bottom of the screen.
+    BasicAlertDialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = !isTelevision),
+        modifier = if (isTelevision) Modifier.fillMaxWidth(0.82f) else Modifier,
+    ) {
         DialogBackdropBlur()
         Surface(
             modifier = accentDialogBackground(),
@@ -1224,49 +1260,45 @@ internal fun AddSourceChooserDialog(
                     color = AlertDialogDefaults.titleContentColor,
                     modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
                 )
-                // Scrolls: the dialog caps its height, and on a small or large-font screen the last options
-                // would otherwise be squeezed out of sight.
-                Column(
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 24.dp),
-                ) {
-                    AddSourceOption(
-                        iconRes = R.drawable.ic_tabler_box,
-                        title = stringResource(R.string.add_source_fdroid),
-                        description = stringResource(R.string.add_source_fdroid_desc),
-                        onClick = onChooseFdroid,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    AddSourceOption(
-                        iconRes = R.drawable.ic_apk_install,
-                        title = stringResource(R.string.add_source_external),
-                        description = stringResource(R.string.add_source_external_desc),
-                        onClick = onChooseExternal,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    AddSourceOption(
-                        iconRes = R.drawable.ic_person,
-                        title = stringResource(R.string.add_source_account),
-                        description = stringResource(R.string.add_source_account_desc),
-                        onClick = onChooseAccount,
-                    )
-                    if (onChooseObtainium != null) {
-                        Spacer(Modifier.height(8.dp))
-                        AddSourceOption(
-                            iconRes = R.drawable.ic_download,
-                            title = stringResource(R.string.add_source_obtainium),
-                            description = stringResource(R.string.add_source_obtainium_desc),
-                            onClick = onChooseObtainium,
-                        )
+                if (isTelevision) {
+                    // The first tile takes the focus, so the remote starts on a choice.
+                    val firstTile = remember { FocusRequester() }
+                    LaunchedEffect(Unit) { runCatching { firstTile.requestFocus() } }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier
+                            .height(IntrinsicSize.Max)
+                            .padding(horizontal = 24.dp, vertical = 8.dp),
+                    ) {
+                        options.forEachIndexed { index, option ->
+                            AddSourceTile(
+                                option = option,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .then(if (index == 0) Modifier.focusRequester(firstTile) else Modifier),
+                            )
+                        }
+                    }
+                } else {
+                    // Scrolls: the dialog caps its height, and on a small or large-font screen the last
+                    // options would otherwise be squeezed out of sight.
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 24.dp),
+                    ) {
+                        options.forEach { AddSourceOption(it) }
                     }
                 }
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier
                         .align(Alignment.End)
-                        .padding(top = 4.dp, end = 16.dp),
+                        .padding(top = 4.dp, end = 16.dp)
+                        .tvFocusScale(),
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
@@ -1275,41 +1307,82 @@ internal fun AddSourceChooserDialog(
     }
 }
 
+/** One choice of the add-source chooser: its icon, name and explanation, and what picking it does. */
+private class AddSourceChoice(
+    @param:DrawableRes val icon: Int,
+    @param:StringRes val title: Int,
+    @param:StringRes val description: Int,
+    val onClick: () -> Unit,
+)
+
 /** One tappable option (icon + bold title + explanation) in the add-source chooser. */
 @Composable
-private fun AddSourceOption(
-    iconRes: Int,
-    title: String,
-    description: String,
-    onClick: () -> Unit,
-) {
+private fun AddSourceOption(option: AddSourceChoice) {
     Surface(
-        onClick = onClick,
+        onClick = option.onClick,
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceVariant,
-        // TV only: a soft accent fill layered over the card on focus (no-op on touch).
-        modifier = Modifier.fillMaxWidth().tvFocusFill(MaterialTheme.shapes.medium),
+        modifier = Modifier.fillMaxWidth(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(16.dp),
         ) {
             Icon(
-                painter = painterResource(iconRes),
+                painter = painterResource(option.icon),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(28.dp),
             )
             Spacer(Modifier.size(16.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium)
+                Text(text = stringResource(option.title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = description,
+                    text = stringResource(option.description),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+/** A television's [AddSourceOption]: its icon on a tile in the accent above its name and explanation,
+ *  growing a little and filling with the accent while the remote is on it. */
+@Composable
+private fun AddSourceTile(option: AddSourceChoice, modifier: Modifier = Modifier) {
+    Surface(
+        onClick = option.onClick,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier = modifier
+            .tvFocusScale(focusedScale = 1.05f)
+            .tvFocusFill(MaterialTheme.shapes.large),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.padding(20.dp),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(52.dp)
+                    .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(16.dp)),
+            ) {
+                Icon(
+                    painter = painterResource(option.icon),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+            Text(text = stringResource(option.title), style = MaterialTheme.typography.titleMedium)
+            Text(
+                text = stringResource(option.description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

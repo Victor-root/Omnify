@@ -1,5 +1,6 @@
 package com.looker.droidify.compose.tv
 
+import android.os.SystemClock
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -31,7 +32,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,24 +48,36 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.looker.droidify.R
+import com.looker.droidify.compose.components.CANCELLED_SHOWN_MS
 import com.looker.droidify.compose.components.SyncPercent
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.animatedBackground
 import com.looker.droidify.compose.components.tvBringIntoViewOnFocus
+import kotlinx.coroutines.delay
 
 internal val RailWidth = 180.dp
 
-/** The sidebar of a page whose sections have longer names than the home's (Settings'). */
-internal val WideRailWidth = 260.dp
+/** How close two presses of the sidebar's Sync must come to stop a sync: a remote's button is pressed
+ *  slower than a screen is tapped, so the touch double tap's window would miss most of them. */
+private const val DOUBLE_PRESS_MS = 700L
+
+/** The widest a sidebar grows for its buttons' names: past it, a name wraps where its button lets it. */
+private val MaxRailWidth = 280.dp
+
+/** What a sidebar button takes beside its name: the rail's padding and the button's, its icon and the gap
+ *  after it (see TvRail and TvRailButton), with a little room for the bold of the section shown. */
+private val RailButtonChrome = 12.dp * 2 + 12.dp * 2 + 26.dp + 14.dp + 6.dp
 
 // The rail always uses the dark theme's own NEUTRAL colours (its exact values, see withNeutralSurfaces) so
 // light mode shows the same dark sidebar as dark mode. Only the neutrals are fixed: the accent (selection,
@@ -80,19 +95,35 @@ internal val OmnifyLogoOrange = Color(0xFFFFB780)
 private const val RAIL_FOCUS_MS = 120
 
 /**
+ * How wide a [TvRail] stands for buttons named [labels]: enough for the longest on one line, never
+ * narrower than the home's ever was, nor wider than MaxRailWidth. A fixed width cut "Repositories" and
+ * the like short, in a language with longer names than the one it was set for.
+ */
+@Composable
+internal fun rememberTvRailWidth(labels: List<String>): Dp {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+    val density = LocalDensity.current
+    return remember(labels, style, density) {
+        val widest = labels.maxOfOrNull { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width } ?: 0
+        with(density) { widest.toDp() + RailButtonChrome }.coerceIn(RailWidth, MaxRailWidth)
+    }
+}
+
+/**
  * The dark sidebar of the TV screens: the home's sections, a page's own (Repositories', Settings'). Its
  * [content] runs down it, a header first. Scrolls once its buttons outgrow the screen (a TV's short
  * effective height, plus the debug build's Journal, pushed Settings out of reach), while filling at least
  * the whole height so a flexible spacer still sends a last group to the bottom when everything fits;
  * focus moving down scrolls it along, through each button's tvBringIntoViewOnFocus. Coming into it from
- * the content on the left, the focus lands on [sectionFocus], the button of what is shown. A page whose
- * buttons have longer names takes a wider one ([width]).
+ * the content on the left, the focus lands on [sectionFocus], the button of what is shown. Its [width]
+ * fits its buttons' names (see rememberTvRailWidth).
  */
 @Composable
 internal fun TvRail(
     sectionFocus: FocusRequester,
+    width: Dp,
     modifier: Modifier = Modifier,
-    width: Dp = RailWidth,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BoxWithConstraints(
@@ -256,27 +287,45 @@ internal fun TvRailButton(
 
 /**
  * The sidebar's sync button: the catalogue's and the external sources' sync, as the phone's header runs
- * it. While [syncing], its percentage ([syncFraction]) takes the icon's place and a wavy bar its label.
+ * it. While [syncing], its percentage ([syncFraction]) takes the icon's place and a wavy bar its label,
+ * and pressing it twice in a row stops the sync ([onCancel]), as tapping the phone's bar twice does: a
+ * single press then does nothing, rather than asking for a sync already running. "Cancelled" stands in
+ * the label for a moment after.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun TvRailSyncButton(syncing: Boolean, syncFraction: Float?, onClick: () -> Unit) {
+internal fun TvRailSyncButton(
+    syncing: Boolean,
+    syncFraction: Float?,
+    onClick: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    var lastPress by remember { mutableLongStateOf(0L) }
+    var cancelled by remember { mutableStateOf(false) }
+    LaunchedEffect(cancelled) {
+        if (cancelled) {
+            delay(CANCELLED_SHOWN_MS)
+            cancelled = false
+        }
+    }
+    // Shown on past the sync's end while the cancellation is said, as on the phone.
+    val busy = syncing || cancelled
     TvRailButton(
         icon = painterResource(R.drawable.ic_tv_sync),
-        label = stringResource(R.string.sync),
+        label = stringResource(if (syncing) R.string.sync_cancel_action else R.string.sync),
         selected = false,
         // While syncing, the percentage takes the icon's place, where the narrow rail always has
         // room for it (beside the progress bar it was cut off), and the label becomes the bar. Both
         // go back to the sync glyph and its label once the sync is over.
-        iconContent = if (syncing && syncFraction != null) {
+        iconContent = if (syncing && !cancelled && syncFraction != null) {
             { SyncPercent(fraction = syncFraction, color = LocalContentColor.current) }
         } else {
             null
         },
         labelContent = {
-            val syncLabel = stringResource(R.string.sync)
-            Crossfade(targetState = syncing, label = "tvSyncLabel") { isSyncing ->
-                if (isSyncing) {
+            val label = stringResource(if (cancelled) R.string.sync_cancelled else R.string.sync)
+            Crossfade(targetState = busy && !cancelled, label = "tvSyncLabel") { showsBar ->
+                if (showsBar) {
                     // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
                     LinearWavyProgressIndicator(
                         modifier = Modifier.width(80.dp).graphicsLayer(),
@@ -285,7 +334,7 @@ internal fun TvRailSyncButton(syncing: Boolean, syncFraction: Float?, onClick: (
                     )
                 } else {
                     Text(
-                        text = syncLabel,
+                        text = label,
                         color = LocalContentColor.current,
                         style = MaterialTheme.typography.labelLarge,
                         maxLines = 1,
@@ -294,5 +343,26 @@ internal fun TvRailSyncButton(syncing: Boolean, syncFraction: Float?, onClick: (
                 }
             }
         },
-    ) { onClick() }
+    ) {
+        val now = SystemClock.uptimeMillis()
+        when {
+            cancelled -> Unit
+            !syncing -> onClick()
+            now - lastPress <= DOUBLE_PRESS_MS -> {
+                cancelled = true
+                onCancel()
+            }
+            else -> lastPress = now
+        }
+    }
+}
+
+/**
+ * For the list beside a [TvRail]: coming into it from the sidebar while it is still at its top ([atTop])
+ * lands on its first row, rather than on whichever row stands level with the sidebar's button. Scrolled
+ * further down, it lands on the row in front, where the list stays put. [list] is the list's own
+ * requester, asked for focus as if anew, which enters it at its start.
+ */
+internal fun Modifier.tvEntersAtTop(list: FocusRequester, atTop: () -> Boolean): Modifier = focusProperties {
+    onEnter = { if (requestedFocusDirection == FocusDirection.Right && atTop()) list.requestFocus() }
 }

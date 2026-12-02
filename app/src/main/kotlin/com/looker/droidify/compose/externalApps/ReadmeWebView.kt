@@ -154,6 +154,7 @@ fun ReadmeWebView(
                 border = colorScheme.outlineVariant,
                 muted = colorScheme.onSurfaceVariant,
                 isDark = colorScheme.surface.luminance() < 0.5f,
+                wrapsWide = isTelevision,
             )
         }
     }
@@ -352,7 +353,19 @@ private fun wrapReadmeHtml(
     border: Color,
     muted: Color,
     isDark: Boolean,
+    // A television has no way to scroll a block sideways, so a code block's or a table's long lines wrap
+    // there instead of running off its edge (an APK fingerprint, a licence's lines).
+    wrapsWide: Boolean,
 ): String {
+    val wideBlocks = if (wrapsWide) {
+        """
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: visible; }
+      table { display: table; width: 100%; table-layout: fixed; overflow-x: visible; }
+      td, th { overflow-wrap: anywhere; }
+        """
+    } else {
+        ""
+    }
     // GitHub alert (admonition) accent colours, matching github.com light/dark so the coloured left
     // bar and title read the same as on the web.
     val note = if (isDark) "#4493f8" else "#0969da"
@@ -422,6 +435,7 @@ private fun wrapReadmeHtml(
       .markdown-alert-warning .markdown-alert-title { color: $warning; }
       .markdown-alert-caution { border-left-color: $caution; }
       .markdown-alert-caution .markdown-alert-title { color: $caution; }
+      $wideBlocks
     </style>
     </head>
     <body>$body</body>

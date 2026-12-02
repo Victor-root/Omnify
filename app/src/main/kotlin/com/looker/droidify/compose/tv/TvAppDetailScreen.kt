@@ -819,11 +819,13 @@ private fun TvSourceVersions(
     ) { tab ->
         Column(verticalArrangement = spacedBy(12.dp)) {
             if (tabs.size > 1 && onFollowTab != null) {
+                // The button brings itself into view as it takes the focus: a second request for a
+                // slightly larger box than its own made the pane chase two places a few pixels apart,
+                // shaking up and down for as long as the focus stayed on it.
                 FollowSourceRow(
                     updating = tab.source == updating,
                     pinned = pinned,
                     onFollow = { onFollowTab(tab) },
-                    modifier = Modifier.tvBringIntoViewOnFocus(),
                 )
             }
             content(tab)

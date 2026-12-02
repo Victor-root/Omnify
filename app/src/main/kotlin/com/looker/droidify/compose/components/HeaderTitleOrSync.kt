@@ -196,7 +196,7 @@ fun HeaderTitleOrSync(
 }
 
 /** How long the header says a sync was cancelled before the name comes back. */
-private const val CANCELLED_SHOWN_MS = 1400L
+internal const val CANCELLED_SHOWN_MS = 1400L
 
 /**
  * What the sync bar turns into once cancelled: the line, gone flat, draws back into its middle while

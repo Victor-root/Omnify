@@ -110,6 +110,7 @@ import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.UpdateRingIcon
 import com.looker.droidify.compose.components.animatedBackground
 import com.looker.droidify.compose.components.rememberTvTyping
+import com.looker.droidify.compose.components.tvActionFocusScale
 import com.looker.droidify.compose.components.tvBringIntoViewOnFocus
 import com.looker.droidify.compose.components.tvTypeOnOk
 import com.looker.droidify.compose.components.EMPTY_STATE_EXIT_MS
@@ -425,6 +426,10 @@ fun TvHomeScreen(
                 section = TvSection.SEARCH
             },
             onSync = syncEverything,
+            onCancelSync = {
+                viewModel.cancelSync()
+                externalViewModel.cancelRefresh()
+            },
             // Repositories and Settings are separate NavHost destinations, not a TvSection, so their
             // own screen leaving the composition on the way there and this one re-entering it on Back
             // is what needs restoreFocusId (see its own doc comment) to land focus back on the button
@@ -604,6 +609,7 @@ private fun TvNavRail(
     onSelect: (TvSection) -> Unit,
     onSearch: () -> Unit,
     onSync: () -> Unit,
+    onCancelSync: () -> Unit,
     onRepos: () -> Unit,
     onSettings: () -> Unit,
 ) {
@@ -611,7 +617,14 @@ private fun TvNavRail(
     // happens to be level with where the focus was. Only by the D-pad: a button asked for by name (the
     // one that opened Repositories or Settings, on the way back from them) keeps the focus.
     fun sectionTarget(of: TvSection): Modifier = if (section == of) Modifier.focusRequester(sectionFocus) else Modifier
-    TvRail(sectionFocus = sectionFocus, modifier = modifier) {
+    val railWidth = rememberTvRailWidth(
+        listOf(
+            R.string.search, R.string.available, R.string.installed, R.string.updates, R.string.sync,
+            R.string.sync_cancelled, R.string.tab_external, R.string.tv_filter_tv_only, R.string.tv_filter_all,
+            R.string.repositories, R.string.settings,
+        ).map { stringResource(it) },
+    )
+    TvRail(sectionFocus = sectionFocus, width = railWidth, modifier = modifier) {
         // The Omnify brand mark + wordmark anchor the rail. The launcher art keeps its own colours, so
         // it's an untinted Image, not a tinted Icon. The launcher PNG carries a chunk of transparent
         // safe-zone padding at the bottom, so the wordmark is pulled up (negative spacing, scaled down
@@ -665,7 +678,7 @@ private fun TvNavRail(
         // Not a section (nothing to select, mirrors Repositories/Settings below): fires the same
         // catalogue-plus-external sync the phone header's own button does. TV never had a way to
         // trigger a sync by hand before, only ever the periodic background one.
-        TvRailSyncButton(syncing = syncing, syncFraction = syncFraction, onClick = onSync)
+        TvRailSyncButton(syncing = syncing, syncFraction = syncFraction, onClick = onSync, onCancel = onCancelSync)
         // External sources are GitHub/GitLab repos: the Git mark of the phone's External tab, in the
         // orange of the Omnify logo's own — a small visual rhyme with the app's own icon.
         TvRailButton(
@@ -1162,7 +1175,9 @@ private fun TvUpdates(
                 // with no way at all to get out of it.
                 Button(
                     onClick = if (isUpdatingAll) onCancelUpdateAll else onUpdateAll,
-                    modifier = Modifier.tvBringIntoViewOnFocus(),
+                    modifier = Modifier
+                        .tvBringIntoViewOnFocus()
+                        .tvActionFocusScale(fillWidth = false, debugLabel = "updateAll"),
                 ) {
                     Text(
                         text = if (isUpdatingAll) {
