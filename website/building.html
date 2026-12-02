@@ -143,17 +143,17 @@
     </div>
     <div class="grid">
       <div class="feature reveal">
-        <span class="feature-ico" style="--c:var(--brand);--c-on:var(--brand-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-git"/></svg></span>
+        <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-git"/></svg></span>
         <h3 data-i18n="build.req.gitTitle">Git</h3>
         <p data-i18n="build.req.gitBody">To copy the repository onto your machine and pull later changes. Any recent version does.</p>
       </div>
       <div class="feature reveal">
-        <span class="feature-ico" style="--c:var(--brand-2);--c-on:var(--brand-2-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-cpu"/></svg></span>
+        <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-cpu"/></svg></span>
         <h3 data-i18n="build.req.studioTitle">Android Studio</h3>
         <p data-i18n="build.req.studioBody">The simplest way to get the Android SDK, and it settles the Java question on its own. You can build from the command line afterwards and never open it again.</p>
       </div>
       <div class="feature reveal">
-        <span class="feature-ico" style="--c:var(--brand);--c-on:var(--brand-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-folder"/></svg></span>
+        <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-folder"/></svg></span>
         <h3 data-i18n="build.req.roomTitle">Some room</h3>
         <p data-i18n="build.req.roomBody">The build is allowed up to 6 GB of memory, and the SDK plus the download cache take a few gigabytes of disk. A machine with 8 GB of RAM will manage, slowly.</p>
       </div>
@@ -227,7 +227,7 @@ cd Omnify</code></pre>
     </ol>
 
     <div class="callout reveal">
-      <span class="feature-ico" style="--c:var(--brand);--c-on:var(--brand-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-cpu"/></svg></span>
+      <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-cpu"/></svg></span>
       <div>
         <h3 data-i18n="build.run.studioTitle">Rather not use a terminal?</h3>
         <p data-i18n-html="build.run.studioBody">
@@ -292,7 +292,7 @@ cd Omnify</code></pre>
     </div>
 
     <div class="callout callout-warn reveal">
-      <span class="feature-ico" style="--c:var(--brand-2);--c-on:var(--brand-2-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-alert"/></svg></span>
+      <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-alert"/></svg></span>
       <div>
         <h3 data-i18n="build.sign.warnTitle">It cannot replace an install from the releases page</h3>
         <p data-i18n="build.sign.warnBody">
@@ -341,28 +341,28 @@ keyPassword=your key password</code></pre>
     </div>
     <ul class="oss-points faq reveal">
       <li>
-        <span class="feature-ico" style="--c:var(--brand);--c-on:var(--brand-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-folder"/></svg></span>
+        <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-folder"/></svg></span>
         <div>
           <strong data-i18n="build.fix.sdkTitle">"SDK location not found"</strong>
           <span data-i18n-html="build.fix.sdkBody">Create a <code>local.properties</code> file at the root of the project holding one line, <code>sdk.dir=</code> followed by the path to your Android SDK. Opening the project in Android Studio once writes it for you.</span>
         </div>
       </li>
       <li>
-        <span class="feature-ico" style="--c:var(--brand-2);--c-on:var(--brand-2-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-bug"/></svg></span>
+        <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-bug"/></svg></span>
         <div>
           <strong data-i18n="build.fix.staleTitle">It failed right after pulling changes</strong>
           <span data-i18n-html="build.fix.staleBody">Something cached went out of date. Run <code>./gradlew clean --refresh-dependencies</code> and build again.</span>
         </div>
       </li>
       <li>
-        <span class="feature-ico" style="--c:var(--brand);--c-on:var(--brand-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-cpu"/></svg></span>
+        <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-cpu"/></svg></span>
         <div>
           <strong data-i18n="build.fix.memTitle">Gradle runs out of memory</strong>
           <span data-i18n-html="build.fix.memBody">Open <code>gradle.properties</code> at the root and lower the <code>-Xmx6g</code> to what your machine can spare. The build takes longer, it still works.</span>
         </div>
       </li>
       <li>
-        <span class="feature-ico" style="--c:var(--brand-2);--c-on:var(--brand-2-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-device-mobile"/></svg></span>
+        <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-device-mobile"/></svg></span>
         <div>
           <strong data-i18n="build.fix.deviceTitle">The phone is not detected</strong>
           <span data-i18n="build.fix.deviceBody">Turn on USB debugging in the developer options, then accept the prompt that appears on the phone when the cable goes in.</span>

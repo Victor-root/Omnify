@@ -36,6 +36,13 @@
   --on-brand: #ffffff;
   --shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.8);
   --aurora-strength: 0.5;
+  /* The app's own surfaces: cards on the page outlined in the accent, tonal buttons a step of accent
+     over the card, and the darker tone the home header gives the tabs it does not show. */
+  --card: color-mix(in srgb, var(--brand) 6%, #121614);
+  --card-border: color-mix(in srgb, var(--brand) 55%, transparent);
+  --tonal: color-mix(in srgb, var(--brand) 30%, #121614);
+  --brand-deep: color-mix(in srgb, var(--brand) 78%, #000);
+  --dunes-strength: 12%;
 
   /* Scrollbar, same recipe as the GlassKeep site: a thin bar with no arrow buttons, a track faintly
      tinted with the accent and a gradient thumb. Both ends are the accent pair at full strength, so
@@ -80,6 +87,10 @@
     --danger-on: color-mix(in oklab, var(--danger) 72%, #150404);
     --shadow: 0 24px 60px -24px rgba(9, 26, 17, 0.25);
     --aurora-strength: 0.55;
+    --card: #ffffff;
+    --card-border: color-mix(in srgb, var(--brand) 65%, transparent);
+    --tonal: color-mix(in srgb, var(--brand) 30%, #ffffff);
+    --dunes-strength: 16%;
     --scroll-track: color-mix(in srgb, var(--brand) 16%, transparent);
     --scroll-hover-c1: color-mix(in srgb, var(--brand) 82%, #000);
     --scroll-hover-c2: color-mix(in srgb, var(--brand-2) 82%, #000);
@@ -104,6 +115,10 @@
   --danger-on: color-mix(in oklab, var(--danger) 72%, #150404);
   --shadow: 0 24px 60px -24px rgba(9, 26, 17, 0.25);
   --aurora-strength: 0.55;
+  --card: #ffffff;
+  --card-border: color-mix(in srgb, var(--brand) 65%, transparent);
+  --tonal: color-mix(in srgb, var(--brand) 30%, #ffffff);
+  --dunes-strength: 16%;
   --scroll-track: color-mix(in srgb, var(--brand) 16%, transparent);
   --scroll-hover-c1: color-mix(in srgb, var(--brand) 82%, #000);
   --scroll-hover-c2: color-mix(in srgb, var(--brand-2) 82%, #000);
@@ -148,6 +163,21 @@ body {
 }
 
 img { max-width: 100%; display: block; }
+
+/* The app's "Dunes" background: three swells of the accent across the foot of the screen, fixed behind
+   everything as the app keeps them behind every page. A mask rather than a picture, so they take
+   whichever accent is picked; the three shades are the mask's own opacities. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: auto 0 0;
+  height: 55vh;
+  z-index: -1;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--brand) var(--dunes-strength), transparent);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 600' preserveAspectRatio='none'%3E%3Cpath fill-opacity='.45' d='M0 230C170 150 330 150 520 205S880 300 1200 170V600H0Z'/%3E%3Cpath fill-opacity='.7' d='M0 360C210 290 400 300 610 355S960 420 1200 330V600H0Z'/%3E%3Cpath d='M0 480C230 430 430 440 650 480S1000 520 1200 455V600H0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 600' preserveAspectRatio='none'%3E%3Cpath fill-opacity='.45' d='M0 230C170 150 330 150 520 205S880 300 1200 170V600H0Z'/%3E%3Cpath fill-opacity='.7' d='M0 360C210 290 400 300 610 355S960 420 1200 330V600H0Z'/%3E%3Cpath d='M0 480C230 430 430 440 650 480S1000 520 1200 455V600H0Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
 a { color: inherit; }
 
 .sprite { display: none; }
@@ -188,19 +218,17 @@ a { color: inherit; }
 
 /* ---------- Nav ---------- */
 
+/* The app's own header: a block of the accent with rounded lower corners, the darker tone of it behind
+   every control it holds, as the home screen draws its tabs. */
 .nav {
   position: sticky;
   top: 0;
   z-index: 100;
-  border-bottom: 1px solid transparent;
-  transition: border-color 0.3s, background 0.3s, backdrop-filter 0.3s;
+  background: var(--brand);
+  border-radius: 0 0 26px 26px;
+  transition: background 0.3s, box-shadow 0.3s;
 }
-.nav.stuck {
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
-  backdrop-filter: blur(18px) saturate(150%);
-  -webkit-backdrop-filter: blur(18px) saturate(150%);
-  border-bottom-color: var(--border);
-}
+.nav.stuck { box-shadow: 0 12px 30px -14px color-mix(in srgb, var(--brand) 70%, #000); }
 
 /* Wider than the text column below it. The header carries a wordmark, seven links and four controls
    where a paragraph carries only itself, and held to the same width they were crammed together with
@@ -225,6 +253,7 @@ a { color: inherit; }
   flex: none;
 }
 .brand img { width: 34px; height: 34px; }
+.nav .brand { color: var(--on-brand); }
 
 .nav-links {
   display: flex;
@@ -234,14 +263,15 @@ a { color: inherit; }
 }
 .nav-links a {
   text-decoration: none;
-  color: var(--dim);
+  color: var(--on-brand);
   font-size: 15px;
   font-weight: 500;
+  white-space: nowrap;
   padding: 8px 14px;
-  border-radius: 10px;
+  border-radius: 14px;
   transition: color 0.2s, background 0.2s;
 }
-.nav-links a:hover { color: var(--text); background: var(--surface); }
+.nav-links a:hover { background: var(--brand-deep); }
 
 .nav-actions {
   display: flex;
@@ -264,6 +294,15 @@ a { color: inherit; }
   transition: background 0.2s, border-color 0.2s, transform 0.2s;
 }
 .icon-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+.nav .icon-btn, .nav .nav-gh {
+  border-color: transparent;
+  background: var(--brand-deep);
+  color: var(--on-brand);
+}
+.nav .icon-btn:hover, .nav .nav-gh:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--brand) 62%, #000);
+}
 .icon-btn:active { transform: scale(0.94); }
 .icon-btn > .ico { grid-area: 1 / 1; }
 
@@ -356,8 +395,7 @@ a { color: inherit; }
   height: 18px;
   border-radius: 50%;
   background: var(--brand);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand) 45%, transparent),
-    0 0 14px -2px var(--brand);
+  box-shadow: 0 0 0 2px var(--on-brand);
   transition: background 0.3s;
 }
 
@@ -402,8 +440,8 @@ a { color: inherit; }
   align-items: center;
   justify-content: center;
   gap: 9px;
-  padding: 12px 20px;
-  border-radius: 13px;
+  padding: 12px 22px;
+  border-radius: 999px;
   border: 1px solid transparent;
   font-size: 15px;
   font-weight: 600;
@@ -416,11 +454,7 @@ a { color: inherit; }
 .btn:active { transform: translateY(1px) scale(0.99); }
 
 .btn-primary {
-  background: linear-gradient(
-    135deg,
-    var(--brand),
-    color-mix(in oklab, var(--brand) 80%, white)
-  );
+  background: var(--brand);
   color: var(--on-brand);
   box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--brand) 55%, transparent);
 }
@@ -429,14 +463,14 @@ a { color: inherit; }
   transform: translateY(-2px);
 }
 
+/* The app's tonal button, the one beside "Launch": a step of the accent rather than an outline. */
 .btn-ghost {
-  background: var(--surface);
-  border-color: var(--border);
+  background: var(--tonal);
   color: var(--text);
 }
-.btn-ghost:hover { background: var(--surface-2); border-color: var(--border-strong); transform: translateY(-2px); }
+.btn-ghost:hover { background: color-mix(in srgb, var(--brand) 42%, var(--card)); transform: translateY(-2px); }
 
-.btn-lg { padding: 16px 28px; font-size: 16px; border-radius: 15px; }
+.btn-lg { padding: 16px 30px; font-size: 16px; }
 
 /* ---------- Hero ---------- */
 
@@ -501,8 +535,8 @@ a { color: inherit; }
   gap: 9px;
   padding: 7px 15px 7px 12px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 1px solid var(--card-border);
+  background: var(--card);
   font-size: 14px;
   font-weight: 500;
   color: var(--dim);
@@ -644,8 +678,8 @@ a { color: inherit; }
 .strip-list li {
   padding: 8px 16px;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 1px solid var(--card-border);
+  background: var(--card);
   font-size: 14px;
   font-weight: 500;
   color: var(--dim);
@@ -733,10 +767,8 @@ a { color: inherit; }
   z-index: 2;
   width: 100%;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  background: linear-gradient(160deg, var(--surface-2), var(--surface));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--card-border);
+  background: var(--card);
   padding: 22px;
   box-shadow: var(--shadow);
 }
@@ -991,8 +1023,6 @@ a { color: inherit; }
   padding: 3.2cqw 2.95cqw;
   border-radius: 4.5cqw;
   box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
 }
 .device-screen .fake-head { gap: 2.43cqw; }
 .device-screen .fake-head strong { font-size: 3.44cqw; }
@@ -1048,7 +1078,7 @@ a { color: inherit; }
   font-size: 14px;
   color: var(--dim);
 }
-.fake-row:nth-child(odd) { background: var(--surface); }
+.fake-row:nth-child(odd) { background: color-mix(in srgb, var(--brand) 9%, transparent); }
 .fake-row .ico { width: 18px; height: 18px; color: var(--accent); }
 
 /* ---------- Feature grid ---------- */
@@ -1059,29 +1089,34 @@ a { color: inherit; }
   gap: 18px;
   margin-top: 46px;
 }
+/* Laid out as the app lays out a setting: the icon on its tile, the name and what it does beside it. */
 .feature {
-  padding: 28px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: start;
+  padding: 22px;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  transition: transform 0.35s var(--ease), border-color 0.35s, background 0.35s;
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  transition: transform 0.35s var(--ease), background 0.35s;
 }
 .feature:hover {
-  transform: translateY(-5px);
-  border-color: var(--border-strong);
-  background: var(--surface-2);
+  transform: translateY(-4px);
+  background: color-mix(in srgb, var(--brand) 7%, var(--card));
 }
-.feature h3 { margin: 20px 0 0; font-size: 1.18rem; font-weight: 680; letter-spacing: -0.02em; }
-.feature p { margin: 11px 0 0; color: var(--dim); font-size: 15px; }
+.feature > .feature-ico { grid-row: span 2; }
+.feature h3 { margin: 4px 0 0; font-size: 1.1rem; font-weight: 680; letter-spacing: -0.02em; }
+.feature p { margin: 6px 0 0; color: var(--dim); font-size: 15px; }
 
+/* The app's leading icon: a white glyph on a tile of the accent. */
 .feature-ico {
   display: grid;
   place-items: center;
-  width: 50px; height: 50px;
-  border-radius: 15px;
-  color: var(--c-on, var(--c, var(--brand)));
-  background: color-mix(in srgb, var(--c, var(--brand)) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--c, var(--brand)) 30%, transparent);
+  width: 48px; height: 48px;
+  border-radius: 14px;
+  color: var(--on-brand);
+  background: var(--brand);
 }
 
 /* ---------- Open source ---------- */
@@ -1093,14 +1128,8 @@ a { color: inherit; }
   align-items: center;
   padding: clamp(30px, 4.6vw, 60px);
   border-radius: var(--radius-lg);
-  border: 1px solid color-mix(in srgb, var(--brand) 26%, var(--border));
-  background:
-    radial-gradient(
-      120% 100% at 0% 0%,
-      color-mix(in srgb, var(--brand) 11%, transparent),
-      transparent 62%
-    ),
-    var(--surface);
+  border: 1px solid var(--card-border);
+  background: var(--card);
 }
 .oss-head > p { color: var(--dim); margin: 18px 0 0; }
 /* A row of buttons closing a section's copy column, as opposed to .hero-cta's own spacing under a
@@ -1114,8 +1143,7 @@ a { color: inherit; }
   gap: 15px;
   padding: 16px;
   border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg-2) 55%, transparent);
+  background: color-mix(in srgb, var(--brand) 9%, transparent);
 }
 .oss-points .feature-ico { width: 42px; height: 42px; border-radius: 13px; flex: none; }
 .oss-points .feature-ico .ico { width: 20px; height: 20px; }
@@ -1177,9 +1205,9 @@ a { color: inherit; }
 }
 .langs li {
   padding: 10px 18px;
-  border-radius: 13px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border-radius: 999px;
+  border: 1px solid var(--card-border);
+  background: var(--card);
   font-size: 15px;
   font-weight: 500;
 }
@@ -1188,12 +1216,8 @@ a { color: inherit; }
 
 .beta-card {
   border-radius: var(--radius-lg);
-  border: 1px solid color-mix(in srgb, var(--brand-2) 28%, var(--border));
-  background: linear-gradient(
-    150deg,
-    color-mix(in srgb, var(--brand-2) 9%, transparent),
-    var(--surface)
-  );
+  border: 1px solid var(--card-border);
+  background: var(--card);
   padding: clamp(28px, 4.5vw, 52px);
   max-width: 74ch;
 }
@@ -1208,8 +1232,8 @@ a { color: inherit; }
 .verify {
   margin-top: 46px;
   border-radius: var(--radius-lg);
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 1px solid var(--card-border);
+  background: var(--card);
   padding: clamp(24px, 3.4vw, 36px);
 }
 .verify-head h3 { margin: 0; font-size: 1.2rem; font-weight: 680; letter-spacing: -0.02em; }
@@ -1830,12 +1854,9 @@ a { color: inherit; }
     display: none;
   }
   .nav-links.open { display: flex; }
-  .nav-links a { padding: 13px 14px; font-size: 16px; }
-  .nav.stuck, .nav:has(.nav-links.open) {
-    background: color-mix(in srgb, var(--bg) 78%, transparent);
-    backdrop-filter: blur(18px) saturate(150%);
-    -webkit-backdrop-filter: blur(18px) saturate(150%);
-  }
+  /* The folded links hang in a panel of the page's own colour, not on the header's accent. */
+  .nav-links a { padding: 13px 14px; font-size: 16px; color: var(--text); }
+  .nav-links a:hover { background: var(--surface-2); }
   .nav-burger[aria-expanded="true"] .ico-open { display: none; }
   .nav-burger[aria-expanded="true"] .ico-close { display: block; }
 }
