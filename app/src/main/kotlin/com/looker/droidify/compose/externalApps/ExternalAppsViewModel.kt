@@ -1128,8 +1128,7 @@ class ExternalAppsViewModel @Inject constructor(
      * and leaves it open on whatever [failAdd] reported otherwise.
      */
     private fun launchAdd(url: String, block: suspend (base: ExternalApp) -> List<String>) {
-        val ref = parseExternalSource(url)
-        if (ref == null) {
+        if (parseExternalSource(url) == null) {
             failAdd(context.getString(R.string.external_invalid_url))
             return
         }
@@ -1137,12 +1136,8 @@ class ExternalAppsViewModel @Inject constructor(
             _addState.value = AddSourceState.LOADING
             var added = emptyList<String>()
             try {
-                // Known public hosts already carry their provider; any other host is probed to see
-                // whether it's a self-hosted Gitea/Forgejo instance.
-                val provider = ref.provider ?: when {
-                    externalApi.isGiteaInstance(ref.host, ref.owner, ref.repo) -> SourceProvider.CODEBERG
-                    else -> null
-                }
+                val ref = externalApi.resolveSource(url)
+                val provider = ref?.provider
                 if (provider == null) {
                     failAdd(context.getString(R.string.external_unsupported_host))
                     return@launch

@@ -40,15 +40,21 @@ internal class AdaptiveIconComposer(
 ) {
 
     /**
-     * Composes [treePaths]' adaptive launcher icon at [sizePx] square. [AdaptiveIconResult.Unavailable]
+     * Composes [treePaths]' adaptive launcher icon at [sizePx] square, the one named [declaredIcon] (the
+     * manifest's `android:icon`) when there is one. [AdaptiveIconResult.Unavailable]
      * when the repository has none this can draw, or when the result would be pointless (an empty or
      * fully transparent image); [AdaptiveIconResult.ReadFailed] when one of its files couldn't be
      * downloaded, so the caller asks again later instead of settling on the fallback for good.
      */
-    suspend fun compose(treePaths: List<String>, sizePx: Int = ICON_SIZE_PX): AdaptiveIconResult {
+    suspend fun compose(
+        treePaths: List<String>,
+        declaredIcon: String?,
+        sizePx: Int = ICON_SIZE_PX,
+    ): AdaptiveIconResult {
         if (!SdkCheck.isOreo) return AdaptiveIconResult.Unavailable
         return try {
-            composeInternal(treePaths, sizePx)?.let(AdaptiveIconResult::Composed) ?: AdaptiveIconResult.Unavailable
+            composeInternal(treePaths, declaredIcon, sizePx)?.let(AdaptiveIconResult::Composed)
+                ?: AdaptiveIconResult.Unavailable
         } catch (e: UnreadableIconFile) {
             if (BuildConfig.TRACES) Log.d(TAG, "could not download ${e.path}, the icon will be composed again later")
             AdaptiveIconResult.ReadFailed
@@ -78,8 +84,8 @@ internal class AdaptiveIconComposer(
     }
 
     @RequiresApi(Build.VERSION_CODES.O)
-    private suspend fun composeInternal(treePaths: List<String>, sizePx: Int): Bitmap? {
-        val definitionPath = findAdaptiveIconPath(treePaths) ?: return null
+    private suspend fun composeInternal(treePaths: List<String>, declaredIcon: String?, sizePx: Int): Bitmap? {
+        val definitionPath = findAdaptiveIconPath(treePaths, declaredIcon) ?: return null
         val definition = download(definitionPath, readFile).withoutXmlComments()
         val layers = parseAdaptiveIcon(definition) ?: return null
         if (BuildConfig.TRACES) {
@@ -236,17 +242,23 @@ private data class AdaptiveIconLayers(val background: String?, val foreground: S
  * `res/drawable`/`res/drawable-v26`, no `mipmap` folder anywhere in the repo: a `mipmap`-only search
  * found neither the adaptive icon here nor a legacy raster (rankIconPaths in ExternalApi.kt already
  * checks both resource types) and fell all the way back to the source account's avatar.
+ *
+ * The one the manifest names ([declaredIcon]) comes first, whatever it's called (SelfPrivacy's is
+ * `launcher_icon`).
  */
-private fun findAdaptiveIconPath(treePaths: List<String>): String? {
+private fun findAdaptiveIconPath(treePaths: List<String>, declaredIcon: String?): String? {
+    val declaredFile = declaredIcon?.let { "$it.xml" }
     val candidates = treePaths.filter { path ->
         val file = path.substringAfterLast('/')
         val dir = path.substringBeforeLast('/', "").substringAfterLast('/').lowercase()
-        file.endsWith(".xml") && (dir.startsWith("mipmap") || dir.startsWith("drawable")) &&
-            (file.startsWith("ic_launcher") || file.startsWith("ic_app") || file == "launcher.xml")
+        val launcherNamed = file == declaredFile || file.startsWith("ic_launcher") ||
+            file.startsWith("ic_app") || file == "launcher.xml"
+        file.endsWith(".xml") && (dir.startsWith("mipmap") || dir.startsWith("drawable")) && launcherNamed
     }
     if (candidates.isEmpty()) return null
     return candidates.minWithOrNull(
-        compareBy<String> { if (it.substringAfterLast('/') == "ic_launcher.xml") 0 else 1 }
+        compareBy<String> { if (it.substringAfterLast('/') == declaredFile) 0 else 1 }
+            .thenBy { if (it.substringAfterLast('/') == "ic_launcher.xml") 0 else 1 }
             .thenBy { if ("anydpi" in it.lowercase()) 0 else 1 }
             .thenBy { it.length },
     )

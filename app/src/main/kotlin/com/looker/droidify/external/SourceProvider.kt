@@ -84,52 +84,66 @@ fun parseAccountSource(input: String): ExternalAccountRef? {
  *  - `codeberg.org/owner/repo`
  *
  * For GitLab the project path can be nested (groups), so everything before the last segment is kept
- * as [ExternalSourceRef.owner]. Returns null when no `owner/repo` pair can be found or the host is
- * not a supported provider.
+ * as [ExternalSourceRef.owner]. Any other host comes back with no provider, read as a self-hosted
+ * Gitea/Forgejo until [ExternalApi.resolveSource] asks it. Returns null when no `owner/repo` pair can
+ * be found.
  */
 fun parseExternalSource(input: String): ExternalSourceRef? {
-    val trimmed = input.trim()
-    if (trimmed.isEmpty()) return null
-
-    val withoutScheme = trimmed.substringAfter("://", trimmed)
-    val firstSegment = withoutScheme.substringBefore('/').lowercase()
-    val hasHost = firstSegment.contains('.')
-
+    val address = SourceAddress.of(input) ?: return null
     val provider: SourceProvider? = when {
-        "github.com" in firstSegment -> SourceProvider.GITHUB
-        "gitlab.com" in firstSegment -> SourceProvider.GITLAB
-        "codeberg.org" in firstSegment -> SourceProvider.CODEBERG
+        "github.com" in address.firstSegment -> SourceProvider.GITHUB
+        "gitlab.com" in address.firstSegment -> SourceProvider.GITLAB
+        "codeberg.org" in address.firstSegment -> SourceProvider.CODEBERG
         // A bare "owner/repo" with no host is assumed to be GitHub (the most common case).
-        !hasHost -> SourceProvider.GITHUB
-        // Any other host is a possible self-hosted instance; the caller probes whether it's
-        // Gitea/Forgejo. The host is kept so the probe and later API calls can reach it.
+        !address.hasHost -> SourceProvider.GITHUB
+        // Any other host is a possible self-hosted instance; the caller probes which forge it runs
+        // ([ExternalApi.resolveSource]). The host is kept so the probe and later API calls can reach it.
         else -> null
     }
-    val host = if (provider == null) firstSegment else ""
+    val host = if (provider == null) address.firstSegment else ""
+    return projectRef(provider, host, address.segments)
+}
 
-    // Drop the host (when present) and any API prefixes, then everything from GitLab's "/-/" marker
-    // (e.g. ".../owner/repo/-/releases") which is never part of the project path.
-    var path = if (hasHost) withoutScheme.substringAfter('/', "") else withoutScheme
-    path = path
-        .removePrefix("repos/")
-        .removePrefix("api/v4/projects/")
-        .removePrefix("api/v1/repos/")
-        .substringBefore("/-/")
+/**
+ * [input], an address on a host no public provider owns, read as a project on a self-hosted GitLab
+ * rather than as [parseExternalSource]'s flat Gitea/Forgejo owner/repo: its whole path names the
+ * project, nested groups included. Null when [input] names no such host or no project.
+ */
+fun parseSelfHostedGitlabSource(input: String): ExternalSourceRef? {
+    val ref = parseExternalSource(input)?.takeIf { it.provider == null } ?: return null
+    return projectRef(SourceProvider.GITLAB, ref.host, SourceAddress.of(input)?.segments.orEmpty())
+}
 
-    val segments = path.split('/').filter { it.isNotBlank() }
+/**
+ * The project [segments] name on [provider]. GitLab nests groups (owner can be "group/subgroup"), so
+ * everything before the last segment is the owner; GitHub, Codeberg and Gitea/Forgejo (a still unknown
+ * provider is assumed to be one) use a flat owner/repo, so the first two segments are taken.
+ */
+internal fun projectRef(provider: SourceProvider?, host: String, segments: List<String>): ExternalSourceRef? {
     if (segments.size < 2) return null
+    val nested = provider == SourceProvider.GITLAB
+    val owner = if (nested) segments.dropLast(1).joinToString("/") else segments[0]
+    val repo = (if (nested) segments.last() else segments[1]).removeSuffix(".git")
+    return if (owner.isBlank() || repo.isBlank()) null else ExternalSourceRef(provider, host, owner, repo)
+}
 
-    // gitlab.com nests groups (owner can be "group/subgroup"); GitHub, Codeberg and self-hosted
-    // Gitea/Forgejo use a flat owner/repo, so the first two segments are taken.
-    return if (provider == SourceProvider.GITLAB) {
-        val repo = segments.last().removeSuffix(".git")
-        val owner = segments.dropLast(1).joinToString("/")
-        if (owner.isBlank() || repo.isBlank()) null
-        else ExternalSourceRef(provider, host, owner, repo)
-    } else {
-        val owner = segments[0]
-        val repo = segments[1].removeSuffix(".git")
-        if (owner.isBlank() || repo.isBlank()) null
-        else ExternalSourceRef(provider, host, owner, repo)
+/** A pasted project address split up: its first segment (the host, when [hasHost]) and the path
+ *  segments that may name the project, API prefixes and everything from GitLab's "/-/" marker
+ *  (e.g. ".../owner/repo/-/releases", never part of the project path) left out. */
+private class SourceAddress(val firstSegment: String, val hasHost: Boolean, val segments: List<String>) {
+    companion object {
+        fun of(input: String): SourceAddress? {
+            val trimmed = input.trim()
+            if (trimmed.isEmpty()) return null
+            val withoutScheme = trimmed.substringAfter("://", trimmed)
+            val firstSegment = withoutScheme.substringBefore('/').lowercase()
+            val hasHost = firstSegment.contains('.')
+            val path = (if (hasHost) withoutScheme.substringAfter('/', "") else withoutScheme)
+                .removePrefix("repos/")
+                .removePrefix("api/v4/projects/")
+                .removePrefix("api/v1/repos/")
+                .substringBefore("/-/")
+            return SourceAddress(firstSegment, hasHost, path.split('/').filter { it.isNotBlank() })
+        }
     }
 }

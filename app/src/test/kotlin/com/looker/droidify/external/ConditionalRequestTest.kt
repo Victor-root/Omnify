@@ -305,24 +305,33 @@ class ConditionalRequestTest {
 
     @Test
     fun `a source added twice in a row is looked up once`() = runTest {
-        // The add dialog probes a pasted host, and a user correcting a typo lands here twice.
-        assertTrue(api.isGiteaInstance("codeberg.org", "someone", "alpha"))
+        // The add dialog probes a pasted self-hosted host, and a user correcting a typo lands here twice.
+        reply = { aRepo(it) }
+        assertEquals(SourceProvider.CODEBERG, api.resolveSource("git.example.org/someone/alpha")?.provider)
         val afterFirst = sent.size
 
-        assertTrue(api.isGiteaInstance("codeberg.org", "someone", "alpha"))
+        assertEquals(SourceProvider.CODEBERG, api.resolveSource("git.example.org/someone/alpha")?.provider)
 
         assertEquals(afterFirst, sent.size)
     }
 
     @Test
     fun `a different repo on the same host is its own lookup`() = runTest {
-        api.isGiteaInstance("codeberg.org", "someone", "alpha")
+        reply = { aRepo(it) }
+        api.resolveSource("git.example.org/someone/alpha")
         val afterFirst = sent.size
 
-        api.isGiteaInstance("codeberg.org", "someone", "beta")
+        api.resolveSource("git.example.org/someone/beta")
 
         assertTrue(sent.size > afterFirst, "one repo's answer says nothing about another's")
     }
+
+    /** A Gitea/Forgejo instance describing the repo asked for. */
+    private fun MockRequestHandleScope.aRepo(request: HttpRequestData): HttpResponseData = respond(
+        """{"name":"${request.url.segments.last()}","owner":{"login":"someone"}}""",
+        HttpStatusCode.OK,
+        headersOf(HttpHeaders.ETag, "\"repo\""),
+    )
 
     @Test
     fun `a body too large to store is still returned, it is simply asked for again`() = runTest {

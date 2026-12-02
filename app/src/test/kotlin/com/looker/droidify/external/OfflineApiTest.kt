@@ -89,7 +89,7 @@ class OfflineApiTest {
                 "$provider reported repositories it never managed to ask for",
             )
         }
-        assertFalse(api.isGiteaInstance("example.org", "Zverik", "every_door"))
+        assertNull(api.resolveSource("example.org/Zverik/every_door"))
     }
 
     @Test

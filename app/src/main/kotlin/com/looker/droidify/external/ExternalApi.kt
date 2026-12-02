@@ -1,6 +1,7 @@
 package com.looker.droidify.external
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -242,12 +244,32 @@ class ExternalApi @Inject constructor(
         )
     }
 
-    /** Probes whether [host] runs Gitea/Forgejo by hitting its repo API. Lets a pasted URL whose host
-     *  isn't a known public provider be recognised as a self-hosted instance. Never throws. */
-    suspend fun isGiteaInstance(host: String, owner: String, repo: String): Boolean =
-        withContext(Dispatchers.IO) {
-            runCatching { getText("https://$host/api/v1/repos/${repoPath(owner, repo)}") }.getOrNull() != null
-        }
+    /**
+     * The project [url] names, with its provider settled. A public host already names one; any other
+     * host may be a self-hosted Gitea/Forgejo or GitLab, told apart by which of their APIs describes the
+     * project. Only that description counts, not a successful answer alone: a GitLab sends a visitor
+     * of an address it doesn't know (Gitea's API) on to its sign-in page, which loads fine. Null when
+     * [url] names no project, or its host answers as neither. Never throws.
+     */
+    suspend fun resolveSource(url: String): ExternalSourceRef? = withContext(Dispatchers.IO) {
+        val ref = parseExternalSource(url) ?: return@withContext null
+        if (ref.provider != null) return@withContext ref
+        val gitea = getJson(
+            "https://${ref.host}/api/v1/repos/${repoPath(ref.owner, ref.repo)}",
+            GiteaRepoDto.serializer(),
+        )
+        if (gitea != null && gitea.name.isNotEmpty()) return@withContext ref.copy(provider = SourceProvider.CODEBERG)
+        // A GitLab project can sit in nested groups, so it's asked for by the address's whole path, and
+        // named after GitLab's own spelling of it.
+        val gitlab = parseSelfHostedGitlabSource(url) ?: return@withContext null
+        val project = getJson(
+            "https://${gitlab.host}/api/v4/projects/${gitlabProjectPath(gitlab.owner, gitlab.repo)}",
+            GitlabProjectDto.serializer(),
+        ) ?: return@withContext null
+        val owner = project.pathWithNamespace.substringBeforeLast('/', "")
+        val repo = project.pathWithNamespace.substringAfterLast('/')
+        if (owner.isEmpty() || repo.isEmpty()) null else gitlab.copy(owner = owner, repo = repo)
+    }
 
     /**
      * Best-effort application id of the app a source builds, read from its `build.gradle`'s
@@ -277,7 +299,35 @@ class ExternalApi @Inject constructor(
      */
     suspend fun fetchIconCandidates(app: ExternalApp): List<String> = withContext(Dispatchers.IO) {
         val paths = fetchTreePaths(app)
-        rankIconPaths(paths).map { app.readmeBaseUrl + it }
+        iconCandidates(app, paths, declaredIconName(app, paths))
+    }
+
+    /**
+     * [paths]' launcher icons as raw URLs, best first ([rankIconPaths]), or none when the first one
+     * doesn't load as an image: a forge behind an anti-bot wall answers a repository's files with its
+     * challenge page instead (confirmed on gitea.angry.im, whose Anubis lets the API through but not
+     * the files under src/), and an icon that can never load would keep the one read from the APK
+     * ([ExternalRefresher.readApkIconAndName]) from ever showing.
+     */
+    private suspend fun iconCandidates(app: ExternalApp, paths: List<String>, declaredIcon: String?): List<String> {
+        val urls = rankIconPaths(paths, declaredIcon).map { app.readmeBaseUrl + it }
+        val first = urls.firstOrNull() ?: return urls
+        val loads = fetchBytes(first)?.let { bytes ->
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            bounds.outWidth > 0
+        } == true
+        return if (loads) urls else emptyList()
+    }
+
+    /** The resource name of the launcher icon [paths]' app manifest declares (`launcher_icon` for
+     *  `android:icon="@mipmap/launcher_icon"`), null when no manifest names one. */
+    private suspend fun declaredIconName(app: ExternalApp, paths: List<String>): String? {
+        for (manifestPath in pickManifestPaths(paths)) {
+            val xml = fetchRaw(app, manifestPath) ?: continue
+            extractApplicationIconName(xml)?.let { return it }
+        }
+        return null
     }
 
     /**
@@ -295,9 +345,10 @@ class ExternalApi @Inject constructor(
         // instead of caching "nothing found" / "not a TV app" from a transient failure.
         val paths = fetchTreePaths(app)
         if (paths.isEmpty()) return@withContext null
-        val adaptiveIcon = if (includeAdaptiveIcon) composeAdaptiveIcon(app, paths) else null
+        val declaredIcon = declaredIconName(app, paths)
+        val adaptiveIcon = if (includeAdaptiveIcon) composeAdaptiveIcon(app, paths, declaredIcon) else null
         RepoMetadata(
-            iconCandidates = rankIconPaths(paths).map { app.readmeBaseUrl + it },
+            iconCandidates = iconCandidates(app, paths, declaredIcon),
             adaptiveIcon = (adaptiveIcon as? AdaptiveIconResult.Composed)?.bitmap,
             adaptiveIconSettled = adaptiveIcon != AdaptiveIconResult.ReadFailed,
             appName = resolveAppName(app, paths),
@@ -310,11 +361,15 @@ class ExternalApi @Inject constructor(
      * Unavailable when it has none, or on Android 7 and below where the flat raster genuinely is what
      * the device uses. See [AdaptiveIconComposer] for why the raster alone isn't good enough.
      */
-    private suspend fun composeAdaptiveIcon(app: ExternalApp, paths: List<String>): AdaptiveIconResult =
+    private suspend fun composeAdaptiveIcon(
+        app: ExternalApp,
+        paths: List<String>,
+        declaredIcon: String?,
+    ): AdaptiveIconResult =
         AdaptiveIconComposer(
             readFile = { path -> getText(app.readmeBaseUrl + path) },
             readBytes = { path -> fetchBytes(app.readmeBaseUrl + path) },
-        ).compose(paths)
+        ).compose(paths, declaredIcon)
 
     /** Downloads a repo file as raw bytes, bounded like every other fetch here. Null on any failure. */
     private suspend fun fetchBytes(url: String): ByteArray? = runCatching {
@@ -497,16 +552,33 @@ class ExternalApi @Inject constructor(
         val paths = when (app.provider) {
             SourceProvider.GITHUB -> fetchGithubTreePaths(app)
 
-            SourceProvider.CODEBERG -> {
-                val url = "https://${app.effectiveHost}/api/v1/repos/${app.repoPath}" +
-                    "/git/trees/HEAD?recursive=true&per_page=1000"
-                val text = runCatching { getText(url) }.getOrNull() ?: return emptyList()
-                runCatching { parseTreePaths(text, "${app.owner}/${app.repo}") }.getOrNull() ?: emptyList()
-            }
+            SourceProvider.CODEBERG -> fetchGiteaTreePaths(app)
 
             SourceProvider.GITLAB -> fetchGitlabTreePaths(app)
         }
         if (paths.isNotEmpty()) treeCache.putFresh(cacheKey, paths)
+        return paths
+    }
+
+    /**
+     * Gitea/Forgejo page their recursive tree listing (1000 entries a page by default) and flag every
+     * page but the last `truncated`; walk a bounded number of them. Reading the first alone dropped most
+     * of a big repository: on git.selfprivacy.org/SelfPrivacy/selfprivacy.org.app, 1000 of 2658 entries.
+     */
+    private suspend fun fetchGiteaTreePaths(app: ExternalApp): List<String> {
+        val paths = mutableListOf<String>()
+        var listed = 0
+        for (page in 1..GITEA_TREE_MAX_PAGES) {
+            val url = "https://${app.effectiveHost}/api/v1/repos/${app.repoPath}" +
+                "/git/trees/HEAD?recursive=true&per_page=1000&page=$page"
+            val response = getJson(url, TreeResponse.serializer()) ?: break
+            response.tree.forEach { if (it.type == "blob") paths += it.path }
+            listed += response.tree.size
+            // Some versions still flag the last page, so the count tells where the listing ends.
+            val end = response.totalCount?.let { listed >= it } ?: !response.truncated
+            if (end || response.tree.isEmpty()) return paths
+        }
+        Log.d(TAG, "${app.owner}/${app.repo}: Gitea tree listing hit the page cap, likely incomplete")
         return paths
     }
 
@@ -684,17 +756,6 @@ class ExternalApi @Inject constructor(
     private suspend fun fetchRaw(app: ExternalApp, path: String): String? =
         runCatching { getText(app.readmeBaseUrl + path) }.getOrNull()
 
-    /** [repoLabel] is only for the truncation log line below — GitHub/Gitea mark a tree response
-     *  `truncated: true` when the repo is too large for one request (their recursive tree API isn't
-     *  paged like GitLab's), which would otherwise silently drop whole directories with no signal. */
-    private fun parseTreePaths(text: String, repoLabel: String): List<String> {
-        val response = json.decodeFromString(TreeResponse.serializer(), text)
-        if (response.truncated) {
-            Log.d(TAG, "$repoLabel: tree listing truncated by the provider, likely incomplete")
-        }
-        return response.tree.filter { it.type == "blob" }.map { it.path }
-    }
-
     /**
      * The project README as HTML, for display on the detail screen. Fetched as raw Markdown from the
      * provider's branchless raw base and rendered locally ([renderMarkdownToHtml]) for every provider,
@@ -765,7 +826,7 @@ class ExternalApi @Inject constructor(
             }
             if (!enabled) return@runCatching null
             val suffix = if (app.provider == SourceProvider.GITLAB) "-/issues" else "issues"
-            "https://${app.effectiveHost}/${app.repoPath}/$suffix"
+            "${app.webUrl}/$suffix"
         }.getOrNull()
     }
 
@@ -1192,6 +1253,12 @@ class ExternalApi @Inject constructor(
         textRequests.run(url) { withContext(Dispatchers.IO) { requestText(url, github, revalidate = false) } }
     }
 
+    /** [url]'s answer read as [serializer]'s shape; null when it failed or reads as something else (an
+     *  HTML page, say). Never throws. */
+    private suspend fun <T> getJson(url: String, serializer: KSerializer<T>): T? = runCatching {
+        getText(url)?.let { json.decodeFromString(serializer, it) }
+    }.getOrNull()
+
     private suspend fun requestText(url: String, github: Boolean, revalidate: Boolean): String? {
         val cached = responseCache.load(url)
         if (!revalidate && cached != null && responseCache.isFresh(cached)) return cached.body
@@ -1267,6 +1334,8 @@ class ExternalApi @Inject constructor(
     private data class TreeResponse(
         val tree: List<TreeEntry> = emptyList(),
         val truncated: Boolean = false,
+        /** Gitea/Forgejo only: the whole listing's size, across its pages. */
+        @SerialName("total_count") val totalCount: Int? = null,
     )
 
     @Serializable
@@ -1385,8 +1454,13 @@ private data class ScoredIcon(val path: String, val stem: String, val variant: I
  * `app_icon`…) at any path depth, so Flutter/multi-module repos work too. The store icon is the only
  * raster many modern apps ship (their launcher icon being pure adaptive/vector), so it doubles as the
  * fallback for those.
+ *
+ * The icon the manifest names ([declaredIcon]) comes before all of them, whatever it's called: a repo
+ * can keep a template's leftover next to the real one under another launcher name, which then tied it
+ * and won on listing order alone (confirmed on SelfPrivacy, whose Flutter `ic_launcher.png` sat beside
+ * the `launcher_icon.png` its manifest points at).
  */
-private fun rankIconPaths(paths: List<String>): List<String> {
+private fun rankIconPaths(paths: List<String>, declaredIcon: String?): List<String> {
     val candidates = mutableListOf<ScoredIcon>()
 
     // The Fastlane / F-Droid store icon: a full-res composed raster. Scored as a composed square (so it
@@ -1404,7 +1478,11 @@ private fun rankIconPaths(paths: List<String>): List<String> {
         val dir = path.substringBeforeLast('/', "").substringAfterLast('/').lowercase()
         if (!dir.startsWith("mipmap") && !dir.startsWith("drawable")) return@mapNotNull null
         val stem = file.substringBeforeLast('.').lowercase()
-        val variant = iconVariantRank(stem) ?: return@mapNotNull null
+        val variant = if (stem == declaredIcon?.lowercase()) {
+            DECLARED_ICON_RANK
+        } else {
+            iconVariantRank(stem) ?: return@mapNotNull null
+        }
         ScoredIcon(path, stem, variant, densityRank(dir))
     }
         .groupBy { it.stem }
@@ -1622,6 +1700,13 @@ private val I18N_FILE_EXTENSIONS = setOf("arb", "json", "yml", "yaml", "rs", "da
 
 /** How many 100-item pages of GitLab's tree API to walk while looking for the manifest / icons. */
 private const val GITLAB_TREE_MAX_PAGES = 50
+
+/** [iconVariantRank]'s scale, one above its best: the icon the manifest names outranks every guess. */
+private const val DECLARED_ICON_RANK = 5
+
+/** Pages of a Gitea/Forgejo tree listing [ExternalApi.fetchGiteaTreePaths] reads at most, 1000 entries
+ *  each by default. */
+private const val GITEA_TREE_MAX_PAGES = 10
 
 /** How many directory-level requests [ExternalApi.walkGithubTree] issues at most, walking a GitHub repo
  *  whose single recursive tree request came back truncated — same order of magnitude as
@@ -1992,9 +2077,15 @@ private fun manifestOrder(path: String): Int = when {
  * on `<permission>` / `<activity>` elements (which aren't the app name). Returns null when the
  * application element has no label (e.g. a library module's manifest).
  */
-private fun extractApplicationLabel(xml: String): String? {
+private fun extractApplicationLabel(xml: String): String? = applicationAttribute(xml, "label")
+
+/** The resource name in the `<application android:icon="@mipmap/…">` of a manifest, without its type. */
+private fun extractApplicationIconName(xml: String): String? =
+    applicationAttribute(xml, "icon")?.let { Regex("""^@(?:mipmap|drawable)/(\w+)$""").find(it) }?.groupValues?.get(1)
+
+private fun applicationAttribute(xml: String, name: String): String? {
     val applicationTag = Regex("""<application\b[^>]*>""").find(xml)?.value ?: return null
-    return Regex("""\bandroid:label\s*=\s*"([^"]+)"""")
+    return Regex("""\bandroid:$name\s*=\s*"([^"]+)"""")
         .find(applicationTag)
         ?.groupValues
         ?.get(1)

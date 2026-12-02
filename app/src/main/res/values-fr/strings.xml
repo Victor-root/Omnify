@@ -726,7 +726,7 @@
     <string name="external_github_limit_hint_remaining">Astuce : sans jeton GitHub, il vous reste %1$d requêtes sur 60 cette heure. Ajoutez-en un gratuitement dans Paramètres › Sources externes pour passer à 5000.</string>
     <string name="external_remove">Retirer</string>
     <string name="external_check_updates">Rechercher des mises à jour</string>
-    <string name="external_source_url_label">URL du projet (GitHub, GitLab, Codeberg)</string>
+    <string name="external_source_url_label">URL du projet (GitHub, GitLab, Codeberg ou auto-hébergé)</string>
     <string name="external_all_excluded_by_filter">Toutes les versions récentes de %s correspondent à votre filtre d\'exclusion. Modifiez-le ou videz-le pour ajouter cette source.</string>
     <string name="external_none_match_include_filter">Aucune version récente de %s ne contient les mots de votre filtre « Versions à garder ». Modifiez-le ou videz-le.</string>
     <string name="external_prerelease_label">Préversion</string>
@@ -767,7 +767,7 @@
     <string name="external_empty_hint">Ajoutez un projet (ex. github.com/auteur/depot) pour installer et mettre à jour ses APK de release directement.</string>
     <string name="external_empty_tab">Aucune app externe pour l\'instant.\nAjoutez des sources depuis l\'écran Dépôts.</string>
     <string name="external_invalid_url">URL de projet invalide (GitHub, GitLab ou Codeberg)</string>
-    <string name="external_unsupported_host">Hébergeur non pris en charge. Utilisez GitHub, GitLab, Codeberg ou une instance Gitea/Forgejo auto-hébergée.</string>
+    <string name="external_unsupported_host">Hébergeur non pris en charge. Utilisez GitHub, GitLab, Codeberg ou une instance Gitea, Forgejo ou GitLab auto-hébergée.</string>
     <string name="external_pick_app_families">Ce dépôt publie plusieurs applications. Cochez celles que vous voulez suivre.</string>
     <string name="external_family_followed">Déjà suivie</string>
     <string name="external_none_match_apk_filter">Aucune version récente de %s n\'a d\'APK dont le nom correspond à votre filtre d\'APK. Modifiez-le ou videz-le.</string>
@@ -801,14 +801,14 @@
     <string name="external_preinstall_notice">Le nom, l\'icône et la version viennent du dépôt et peuvent être imprécis avant l\'installation. Si ces données vous semblent fausses pour ce projet, ##ouvrez une issue sur GitHub## pour aider à améliorer la détection d\'Omnify.</string>
     <string name="external_add_source">Ajouter une source externe</string>
     <string name="external_add_account">Ajouter un compte</string>
-    <string name="external_account_url_label">URL du compte (GitHub, GitLab, Codeberg)</string>
+    <string name="external_account_url_label">URL du compte (GitHub, GitLab, Codeberg ou auto-hébergé)</string>
     <string name="external_account_adding">Découverte des applis du compte…</string>
     <string name="external_include_forks">Inclure les forks</string>
     <string name="add_source_title">Ajouter une source</string>
     <string name="add_source_fdroid">Dépôt F-Droid</string>
     <string name="add_source_fdroid_desc">Un catalogue que vous synchronisez pour parcourir et installer plein d\'applis depuis une seule adresse (les dépôts F-Droid classiques).</string>
     <string name="add_source_external">Une seule appli</string>
-    <string name="add_source_external_desc">Suivez une seule appli directement depuis ses releases (GitHub, GitLab, Codeberg, ou un Gitea/Forgejo auto-hébergé).</string>
+    <string name="add_source_external_desc">Suivez une seule appli directement depuis ses releases (GitHub, GitLab, Codeberg, ou un Gitea, Forgejo ou GitLab auto-hébergé).</string>
     <string name="add_source_account">Compte entier</string>
     <string name="add_source_account_desc">Ajoutez toutes les applis d\'un compte d\'un coup (ex. github.com/pseudo) : une seule ligne qui regroupe toutes ses applis.</string>
     <string name="add_source_obtainium">Importer depuis Obtainium</string>

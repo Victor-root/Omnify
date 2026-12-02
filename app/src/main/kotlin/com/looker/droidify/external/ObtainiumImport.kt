@@ -173,21 +173,17 @@ private fun sourceRef(url: String, overrideSource: String?): ExternalSourceRef? 
     val uri = runCatching { URI(url.trim()) }.getOrNull() ?: return null
     val host = uri.host?.lowercase() ?: return null
     val segments = uri.path.orEmpty().substringBefore("/-/").split('/').filter { it.isNotBlank() }
-    if (segments.size < 2) return null
     return when (overrideSource) {
         "GitHub" -> parsed.takeIf { it.provider == SourceProvider.GITHUB }
-        // GitLab nests groups, so everything before the last segment is the owner.
-        "GitLab" -> ExternalSourceRef(
-            provider = SourceProvider.GITLAB,
-            host = host.takeUnless { it == publicHost(SourceProvider.GITLAB) }.orEmpty(),
-            owner = segments.dropLast(1).joinToString("/"),
-            repo = segments.last().removeSuffix(".git"),
+        "GitLab" -> projectRef(
+            SourceProvider.GITLAB,
+            host.takeUnless { it == publicHost(SourceProvider.GITLAB) }.orEmpty(),
+            segments,
         )
-        "Codeberg" -> ExternalSourceRef(
-            provider = SourceProvider.CODEBERG,
-            host = host.takeUnless { it == publicHost(SourceProvider.CODEBERG) }.orEmpty(),
-            owner = segments[0],
-            repo = segments[1].removeSuffix(".git"),
+        "Codeberg" -> projectRef(
+            SourceProvider.CODEBERG,
+            host.takeUnless { it == publicHost(SourceProvider.CODEBERG) }.orEmpty(),
+            segments,
         )
         else -> null
     }

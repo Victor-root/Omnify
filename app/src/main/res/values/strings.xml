@@ -741,7 +741,7 @@
     <string name="external_github_limit_hint_remaining">Tip: without a GitHub token, %1$d of 60 requests remain this hour. Add one for free in Settings › External sources to raise it to 5000.</string>
     <string name="external_remove">Remove</string>
     <string name="external_check_updates">Check for updates</string>
-    <string name="external_source_url_label">Project URL (GitHub, GitLab, Codeberg)</string>
+    <string name="external_source_url_label">Project URL (GitHub, GitLab, Codeberg or self-hosted)</string>
     <string name="external_all_excluded_by_filter">All recent releases of %s match your exclude filter. Clear or adjust it to add this source.</string>
     <string name="external_none_match_include_filter">No recent release of %s contains the words of your \"Versions to keep\" filter. Clear or adjust it.</string>
     <string name="external_prerelease_label">Pre-release</string>
@@ -782,7 +782,7 @@
     <string name="external_empty_hint">Add a project (e.g. github.com/owner/repo) to install and update its release APKs directly.</string>
     <string name="external_empty_tab">No external apps yet.\nAdd sources from the Repositories screen.</string>
     <string name="external_invalid_url">Not a valid project URL (GitHub, GitLab or Codeberg)</string>
-    <string name="external_unsupported_host">Unsupported host. Use GitHub, GitLab, Codeberg, or a self-hosted Gitea/Forgejo instance.</string>
+    <string name="external_unsupported_host">Unsupported host. Use GitHub, GitLab, Codeberg, or a self-hosted Gitea, Forgejo or GitLab instance.</string>
     <string name="external_pick_app_families">This repository publishes several apps. Tick the ones you want to follow.</string>
     <string name="external_family_followed">Already followed</string>
     <string name="external_none_match_apk_filter">No recent release of %s has an APK whose name matches your APK filter. Clear or adjust it.</string>
@@ -815,14 +815,14 @@
     <string name="external_preinstall_notice">The name, icon and version shown come from the repository and can be inaccurate before installing. If this data looks wrong for this project, ##open an issue on GitHub## to help improve Omnify\'s detection.</string>
     <string name="external_add_source">Add external source</string>
     <string name="external_add_account">Add an account</string>
-    <string name="external_account_url_label">Account URL (GitHub, GitLab, Codeberg)</string>
+    <string name="external_account_url_label">Account URL (GitHub, GitLab, Codeberg or self-hosted)</string>
     <string name="external_account_adding">Discovering the account\'s apps…</string>
     <string name="external_include_forks">Include forks</string>
     <string name="add_source_title">Add a source</string>
     <string name="add_source_fdroid">F-Droid repository</string>
     <string name="add_source_fdroid_desc">A catalogue you sync to browse and install many apps from one address (the usual F-Droid repositories).</string>
     <string name="add_source_external">Single app</string>
-    <string name="add_source_external_desc">Follow one app straight from its releases (GitHub, GitLab, Codeberg, or a self-hosted Gitea/Forgejo).</string>
+    <string name="add_source_external_desc">Follow one app straight from its releases (GitHub, GitLab, Codeberg, or a self-hosted Gitea, Forgejo or GitLab).</string>
     <string name="add_source_account">Whole account</string>
     <string name="add_source_account_desc">Add every app of an account at once (e.g. github.com/owner): one row that expands to all of its apps.</string>
     <string name="add_source_obtainium">Import from Obtainium</string>

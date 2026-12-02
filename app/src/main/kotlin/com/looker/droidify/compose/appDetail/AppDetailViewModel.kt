@@ -58,8 +58,6 @@ import com.looker.droidify.datastore.model.TranslationEngine
 import com.looker.droidify.external.ExternalApi
 import com.looker.droidify.external.ExternalApp
 import com.looker.droidify.external.ExternalAppRepository
-import com.looker.droidify.external.SourceProvider
-import com.looker.droidify.external.parseExternalSource
 import com.looker.droidify.translation.TranslationManager
 import com.looker.droidify.translation.translateHtml
 import com.looker.droidify.utility.diagnostics.DiagnosticLog
@@ -768,14 +766,8 @@ class AppDetailViewModel @Inject constructor(
                     val success = currentState as? AppDetailState.Success ?: return@collectLatest
                     val sourceUrl = success.app.links?.sourceCode?.takeIf { it.isNotBlank() }
                         ?: return@collectLatest
-                    val ref = parseExternalSource(sourceUrl) ?: return@collectLatest
-                    val provider = ref.provider ?: run {
-                        if (externalApi.isGiteaInstance(ref.host, ref.owner, ref.repo)) {
-                            SourceProvider.CODEBERG
-                        } else {
-                            null
-                        }
-                    } ?: return@collectLatest
+                    val ref = externalApi.resolveSource(sourceUrl) ?: return@collectLatest
+                    val provider = ref.provider ?: return@collectLatest
                     val probe =
                         ExternalApp(provider = provider, host = ref.host, owner = ref.owner, repo = ref.repo)
                     // Whenever the app could end up labelled English-only — the reliable
