@@ -4,7 +4,6 @@ import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
@@ -45,7 +44,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -129,6 +127,7 @@ import com.looker.droidify.BuildConfig
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.AccentIconPillTab
 import com.looker.droidify.compose.components.AccentPillTabRow
+import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.compose.components.accentFill
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.shrinkToFit
@@ -139,8 +138,6 @@ import com.looker.droidify.compose.components.rememberDepartures
 import com.looker.droidify.compose.components.rememberEmptyStateExit
 import com.looker.droidify.compose.components.updateDeparture
 import com.looker.droidify.compose.repoList.RepoIcon
-import com.looker.droidify.compose.theme.EmphasizedAccelerate
-import com.looker.droidify.compose.theme.EmphasizedDecelerate
 import com.looker.droidify.compose.trailUpdatesNav
 import com.looker.droidify.compose.externalApps.ExternalAppTile
 import com.looker.droidify.compose.externalApps.ExternalAppsViewModel
@@ -179,8 +176,6 @@ import com.looker.droidify.utility.common.openBackgroundActivitySettings
 import com.looker.droidify.work.BatchUpdateProgress
 import kotlin.math.abs
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.flow.drop
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -313,49 +308,11 @@ fun AppListScreen(
         PendingAppListTab.clear()
     }
 
-    // The tabs are pages side by side. A swipe moves them with the finger (when page swiping is on), and
-    // the page it settles on becomes the selected tab. A tab picked any other way (its title, a
-    // notification) fades through instead, as the system apps do: the pages fade out, the picked one
-    // is put in place at once and fades in, while the tab pill glides over to it. A whole screen width
-    // slid in a fraction of a second jumps visibly between frames, where a finger's drag does not.
-    val pagerState = rememberPagerState(initialPage = selectedTab.ordinal) { AppTab.entries.size }
-    val pagesAlpha = remember { Animatable(1f) }
-    // Where the tab pill stands while the pages fade through, the pager's own position jumping.
-    val pillPosition = remember { Animatable(selectedTab.ordinal.toFloat()) }
-    var pillGliding by remember { mutableStateOf(false) }
-    // Set while the pages go to a tab picked some other way, so that the page they settle on is not
-    // taken for a choice of the user's.
-    val steering = remember { mutableStateOf(false) }
-    LaunchedEffect(pagerState) {
-        // The first page read is the one the pager started on, nobody's choice: taken for one, it put
-        // the home back on Explore over the Updates tab the notification had just asked for.
-        snapshotFlow { pagerState.settledPage }.drop(1).collect { page ->
-            if (!steering.value) viewModel.selectTab(AppTab.entries[page])
-        }
+    // The tabs' pages, swiped (when page swiping is on) or faded through to a tab picked (see TabPages).
+    val tabPages = rememberTabPages(selectedTab.ordinal, AppTab.entries.size) { page ->
+        viewModel.selectTab(AppTab.entries[page])
     }
-    LaunchedEffect(selectedTab) {
-        val target = selectedTab.ordinal
-        if (pagerState.currentPage != target) {
-            steering.value = true
-            try {
-                pillPosition.snapTo(pagerState.currentPage + pagerState.currentPageOffsetFraction)
-                pillGliding = true
-                launch {
-                    try {
-                        pillPosition.animateTo(target.toFloat(), tween(TAB_PILL_MS, easing = EmphasizedDecelerate))
-                    } finally {
-                        pillGliding = false
-                    }
-                }
-                pagesAlpha.animateTo(0f, tween(TAB_FADE_OUT_MS, easing = EmphasizedAccelerate))
-                pagerState.scrollToPage(target)
-            } finally {
-                steering.value = false
-            }
-        }
-        // Also brings the pages back from a fade cut short by a tab picked again before it ended.
-        pagesAlpha.animateTo(1f, tween(TAB_FADE_IN_MS, easing = EmphasizedDecelerate))
-    }
+    val pagerState = tabPages.pager
 
     // Cold/warm start: the Discover carousels are fed by independent flows that emit in a race, and
     // LazyGrid anchors on its first visible item — so a carousel that finishes loading *above* the
@@ -786,13 +743,7 @@ fun AppListScreen(
                             onToggleTvOnly = viewModel::toggleTvOnly,
                             showDiagnosticsButton = showDiagnosticsButton,
                         )
-                        val tabsPosition = {
-                            if (pillGliding) {
-                                pillPosition.value
-                            } else {
-                                pagerState.currentPage + pagerState.currentPageOffsetFraction
-                            }
-                        }
+                        val tabsPosition = { tabPages.position }
                         if (isTelevision) {
                             AppTabRow(
                                 selectedTab = selectedTab,
@@ -877,7 +828,7 @@ fun AppListScreen(
                 key = { AppTab.entries[it] },
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = pagesAlpha.value },
+                    .graphicsLayer { alpha = tabPages.alpha },
             ) { page ->
             // Built once it comes within a page of the shown one, then kept: building a page again each
             // time it came back cost a whole tab's work in one frame, the Explore one with all its
@@ -2433,12 +2384,6 @@ private fun BackgroundChecksBanner(onOpenSettings: () -> Unit, onDismiss: () -> 
         onDismiss = onDismiss,
     )
 }
-
-/** A tab picked rather than swiped to: how long the pages take to fade out, then in, and how long the
- *  tab pill takes to glide over. */
-private const val TAB_FADE_OUT_MS = 100
-private const val TAB_FADE_IN_MS = 200
-private const val TAB_PILL_MS = 300
 
 /** How long the Updates tab's "Update all" button takes to fade out with the last update, or in with the first. */
 private const val UPDATE_ALL_FADE_MS = 250

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import com.looker.droidify.compose.theme.LocalAccentBarColor
 import com.looker.droidify.compose.theme.LocalIsTelevision
@@ -129,7 +130,8 @@ private fun AccentTabIndicator(position: () -> Float, tabPositions: List<TabPosi
 /**
  * Tabs named by [labels] under an accent header: pills on a touch screen ([AccentPillTabRow]), the header's
  * own tab row on a television ([AccentTabRow]). With [icons], one per label, the pills are the home tabs'
- * own, shown as [style] has it ([AccentIconPillTab]).
+ * own, shown as [style] has it ([AccentIconPillTab]). Given [position], where swipeable pages stand (see
+ * [TabPages.position]), the pills trade colours as the pages move.
  */
 @Composable
 fun AccentTabs(
@@ -139,7 +141,9 @@ fun AccentTabs(
     modifier: Modifier = Modifier,
     icons: List<Int>? = null,
     style: HomeTabsStyle = HomeTabsStyle.ICONS_AND_TEXT,
+    position: (() -> Float)? = null,
 ) {
+    fun shownOf(index: Int): (() -> Float)? = position?.let { { (1f - abs(it() - index)).coerceIn(0f, 1f) } }
     if (LocalIsTelevision.current) {
         AccentTabRow(selectedTabIndex = selectedIndex, modifier = modifier) {
             labels.forEachIndexed { index, label ->
@@ -163,9 +167,15 @@ fun AccentTabs(
                         onClick = { onSelect(index) },
                         name = label,
                         icon = icons[index],
+                        shown = shownOf(index),
                     )
                 } else {
-                    AccentPillTab(selected = index == selectedIndex, onClick = { onSelect(index) }, description = label) { shown ->
+                    AccentPillTab(
+                        selected = index == selectedIndex,
+                        onClick = { onSelect(index) },
+                        description = label,
+                        shown = shownOf(index),
+                    ) { shown ->
                         AccentPillFace(shown) { color, faceModifier ->
                             AccentPillLabel(label, color, faceModifier.padding(horizontal = 12.dp))
                         }

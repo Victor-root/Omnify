@@ -41,6 +41,9 @@ class RepoListViewModel @Inject constructor(
     val homeTabsStyle: StateFlow<HomeTabsStyle> =
         settingsRepository.get { homeTabsStyle }.asStateFlow(HomeTabsStyle.ICONS_AND_TEXT)
 
+    /** Whether this page's tabs follow a horizontal swipe, as the home's do (see Settings' page swiping). */
+    val pageSwiping: StateFlow<Boolean> = settingsRepository.get { homeScreenSwiping }.asStateFlow(false)
+
     /** Whether a project handed to Omnify from outside it (a badge, a shared link) should open the
      *  add dialog for a last look, rather than being added straight away. See Settings. */
     val confirmBadgeAdd: StateFlow<Boolean> =

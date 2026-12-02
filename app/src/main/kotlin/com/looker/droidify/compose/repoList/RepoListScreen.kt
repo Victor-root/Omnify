@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
@@ -63,7 +64,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -114,6 +114,7 @@ import com.looker.droidify.compose.components.accentDialogBackground
 import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.lazySectionCard
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
+import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.tvFocusFill
@@ -162,6 +163,7 @@ fun RepoListScreen(
     val syncFraction by viewModel.syncFraction.collectAsStateWithLifecycle()
     val syncingRepoIds by viewModel.syncingRepoIds.collectAsStateWithLifecycle()
     val homeTabsStyle by viewModel.homeTabsStyle.collectAsStateWithLifecycle()
+    val pageSwiping by viewModel.pageSwiping.collectAsStateWithLifecycle()
 
     // The External sources live alongside the F-Droid repos here: this screen is source management
     // (enable / disable / add / remove). The apps themselves (install, launch…) are on the External
@@ -277,6 +279,10 @@ fun RepoListScreen(
     var selectedTab by rememberSaveable { mutableStateOf(RepoTab.EXTERNAL) }
     // Each tab keeps where it was scrolled to.
     val listStates = RepoTab.entries.map { rememberLazyListState() }
+    // The tabs' pages, swiped as the home's are or faded through to a tab picked (see TabPages).
+    val tabPages = rememberTabPages(selectedTab.ordinal, RepoTab.entries.size) { page ->
+        selectedTab = RepoTab.entries[page]
+    }
 
     // TV / D-pad: the header doesn't release focus downward on its own; this lets "down" drop from the
     // header into the list. No effect on touch.
@@ -338,15 +344,24 @@ fun RepoListScreen(
                     onSelect = { selectedTab = RepoTab.entries[it] },
                     icons = RepoTab.entries.map { it.icon },
                     style = homeTabsStyle,
+                    position = { tabPages.position },
                 )
             }
         },
     ) { contentPadding ->
         FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
         val direction = LocalLayoutDirection.current
-        key(selectedTab) {
+        HorizontalPager(
+            state = tabPages.pager,
+            userScrollEnabled = pageSwiping && !isTelevision,
+            key = { RepoTab.entries[it] },
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = tabPages.alpha },
+        ) { page ->
+            val tab = RepoTab.entries[page]
             LazyColumn(
-                state = listStates[selectedTab.ordinal],
+                state = listStates[page],
                 contentPadding = PaddingValues(
                     start = contentPadding.calculateStartPadding(direction),
                     top = contentPadding.calculateTopPadding(),
@@ -354,11 +369,13 @@ fun RepoListScreen(
                     // The card's end kept clear of the navigation bar, as its top is of the header.
                     bottom = contentPadding.calculateBottomPadding() + 16.dp,
                 ),
+                // Filling the page, so a swipe is caught over all of it, a short list's empty end too.
                 modifier = Modifier
-                    .focusRequester(contentFocusRequester)
+                    .fillMaxSize()
+                    .then(if (tab == selectedTab) Modifier.focusRequester(contentFocusRequester) else Modifier)
                     .focusGroup(),
             ) {
-                when (selectedTab) {
+                when (tab) {
                     RepoTab.EXTERNAL -> repoTab(
                         tab = RepoTab.EXTERNAL,
                         total = regularAccounts.size + regularExternalApps.size,
