@@ -159,6 +159,28 @@
     langBtn.hidden = true;
   }
 
+  /* Which theme the page shows, read here, ahead of the accent colour, because the hero's
+     screenshots come in a light and a dark set. The theme button itself is further down. */
+
+  var darkQuery = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+
+  /* Three modes, cycled in this order by the button in the header. "auto" is the default and means
+     the system decides, which the stylesheet already does on its own, so a first visit is right
+     before this file has run and stays right when the system flips later on. */
+  var THEME_MODES = ["auto", "light", "dark"];
+  var THEME_LABEL_KEYS = {
+    auto: "nav.themeAuto",
+    light: "nav.themeLight",
+    dark: "nav.themeDark"
+  };
+  var themeMode = "auto";
+
+  /* What the page is actually showing. Dark when the system says nothing, matching the CSS default. */
+  function isDark() {
+    if (themeMode !== "auto") return themeMode === "dark";
+    return darkQuery ? darkQuery.matches : true;
+  }
+
   /* ---------- Accent colour ----------
      Repaints the site and swaps the hero and Android TV screenshots for ones
      shot in the same colour, so the page shows off the app's own accent picker
@@ -221,6 +243,16 @@
     }
   }
 
+  /* The hero's three phones, in the current colour and in the page's own theme. */
+  function applyHeroShots() {
+    if (!currentAccent) return;
+    var set = (isDark() && currentAccent.shotsDark) || currentAccent.shots || [];
+    var shots = document.querySelectorAll(".shot");
+    for (var i = 0; i < shots.length; i++) {
+      if (set[i]) swapShot(shots[i], set[i]);
+    }
+  }
+
   function applyAccent(accent) {
     if (!accent) return;
     currentAccent = accent;
@@ -228,10 +260,7 @@
     root.style.setProperty("--brand-2", accent.brand2);
     root.style.setProperty("--on-brand", accent.onBrand || "#ffffff");
 
-    var shots = document.querySelectorAll(".shot");
-    for (var i = 0; i < shots.length; i++) {
-      if (accent.shots && accent.shots[i]) swapShot(shots[i], accent.shots[i]);
-    }
+    applyHeroShots();
 
     var tv = document.querySelector(".tv-shot img");
     if (tv && accent.tvShot) swapShot(tv, accent.tvShot);
@@ -291,7 +320,7 @@
        is instant rather than showing a gap while the new set loads. */
     var preload = function () {
       ACCENTS.forEach(function (accent) {
-        (accent.shots || []).concat(accent.tvShot || [], accent.chrome || []).forEach(warm);
+        (accent.shots || []).concat(accent.shotsDark || [], accent.tvShot || [], accent.chrome || []).forEach(warm);
       });
     };
     if (window.requestIdleCallback) {
@@ -305,27 +334,8 @@
 
   /* ---------- Theme ---------- */
 
-  var darkQuery = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
-
-  /* Three modes, cycled in this order by the button in the header. "auto" is the default and means
-     the system decides, which the stylesheet already does on its own, so a first visit is right
-     before this file has run and stays right when the system flips later on. */
-  var THEME_MODES = ["auto", "light", "dark"];
-  var THEME_LABEL_KEYS = {
-    auto: "nav.themeAuto",
-    light: "nav.themeLight",
-    dark: "nav.themeDark"
-  };
-  var themeMode = "auto";
-
-  /* What the page is actually showing. Dark when the system says nothing, matching the CSS default. */
-  function isDark() {
-    if (themeMode !== "auto") return themeMode === "dark";
-    return darkQuery ? darkQuery.matches : true;
-  }
-
-  /* The gallery screenshots were taken twice, light and dark, so they belong to the page rather than
-     sitting on it as six bright rectangles on a dark background. Swapped through the same path as
+  /* The gallery and hero screenshots were taken twice, light and dark, so they belong to the page
+     rather than sitting on it as bright rectangles on a dark background. Swapped through the same path as
      the accent screenshots above: decoded first, then put in place, so the picture changes in one
      frame instead of blanking and reflowing. */
   function applyShotTheme() {
@@ -334,6 +344,7 @@
       var src = img.getAttribute(attribute);
       if (src) swapShot(img, src);
     });
+    applyHeroShots();
   }
 
   /* The button says which mode is on rather than what clicking would do, so its label changes with

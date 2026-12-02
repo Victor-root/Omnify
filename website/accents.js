@@ -21,6 +21,8 @@
  *            white here, a light one wants ink.
  *   shots    the three hero screenshots, in the order they are stacked:
  *            left (tilted back), centre (in front), right (tilted forward)
+ *   shotsDark the same three, shot in the app's dark theme, shown when the
+ *            page is dark
  *   tvShot   the Android TV screenshot further down the page
  *   chrome   the phone's status, app and navigation bars, lifted off the shots
  *            above and laid over the card the security section draws
@@ -37,6 +39,11 @@ window.OMNIFY_ACCENTS = [
       "assets/screenshots/green-2.webp",
       "assets/screenshots/green-3.webp"
     ],
+    shotsDark: [
+      "assets/screenshots/green-1-dark.webp",
+      "assets/screenshots/green-2-dark.webp",
+      "assets/screenshots/green-3-dark.webp"
+    ],
     tvShot: "assets/screenshots/tv-green.webp",
     chrome: "assets/screenshots/device-chrome-green.webp"
   },
@@ -50,6 +57,11 @@ window.OMNIFY_ACCENTS = [
       "assets/screenshots/red-2.webp",
       "assets/screenshots/red-3.webp"
     ],
+    shotsDark: [
+      "assets/screenshots/red-1-dark.webp",
+      "assets/screenshots/red-2-dark.webp",
+      "assets/screenshots/red-3-dark.webp"
+    ],
     tvShot: "assets/screenshots/tv-red.webp",
     chrome: "assets/screenshots/device-chrome-red.webp"
   },
@@ -62,6 +74,11 @@ window.OMNIFY_ACCENTS = [
       "assets/screenshots/purple-1.webp",
       "assets/screenshots/purple-2.webp",
       "assets/screenshots/purple-3.webp"
+    ],
+    shotsDark: [
+      "assets/screenshots/purple-1-dark.webp",
+      "assets/screenshots/purple-2-dark.webp",
+      "assets/screenshots/purple-3-dark.webp"
     ],
     tvShot: "assets/screenshots/tv-purple.webp",
     chrome: "assets/screenshots/device-chrome-purple.webp"

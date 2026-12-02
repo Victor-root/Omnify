@@ -15,26 +15,27 @@ the page draws them across the full column, everything else is a hero phone.
 ## Naming: the accent sets
 
 `accents.js` points at these by file name, so no code needs editing when a set
-is added or replaced. Each colour needs three hero screenshots and one Android
-TV screenshot:
+is added or replaced. Each colour needs three hero screenshots, the same three
+again in the app's dark theme (shown when the page is dark), and one Android TV
+screenshot:
 
 ```
-<accent-id>-1.png
-<accent-id>-2.png
-<accent-id>-3.png
+<accent-id>-1.png   <accent-id>-1-dark.png
+<accent-id>-2.png   <accent-id>-2-dark.png
+<accent-id>-3.png   <accent-id>-3-dark.png
 tv-<accent-id>.png
 ```
 
 `<accent-id>` is the `id` of the matching entry in `../../accents.js`, so today:
 
 ```
-green-1.png   green-2.png   green-3.png   tv-green.png
-red-1.png     red-2.png     red-3.png     tv-red.png
-purple-1.png  purple-2.png  purple-3.png  tv-purple.png
+green-1.png   green-2.png   green-3.png   tv-green.png    (+ green-1-dark.png ...)
+red-1.png     red-2.png     red-3.png     tv-red.png      (+ red-1-dark.png ...)
+purple-1.png  purple-2.png  purple-3.png  tv-purple.png   (+ purple-1-dark.png ...)
 ```
 
 Adding a fourth colour means adding its entry to `accents.js`, a label to both
-locales in `i18n.js`, and four files named after its id.
+locales in `i18n.js`, and seven files named after its id.
 
 ## What the numbers mean
 
