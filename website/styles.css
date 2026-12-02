@@ -1855,17 +1855,17 @@ a { color: inherit; }
    a laptop's. In steps, about the screen's width over 1600, since zoom takes a number and not a length.
    --zoom carries the same number, for the few sizes taken from the screen's height: a viewport unit
    is zoomed along with everything else, so it has to be divided back to the screen it measures.
-   Each step also needs the height to show the hero whole at that size, about 830px at zoom 1 with the
-   header: a wide but short window scaled by its width alone pushed the hero's last lines off the
-   bottom of the screen. */
+   Each step also needs the height to show the hero whole at that size, about 920px at zoom 1 with the
+   header and some room for fonts that wrap the intro onto one more line (Segoe UI does): a wide but
+   short window scaled by its width alone pushed the hero's last lines onto the bottom of the screen. */
 html { zoom: var(--zoom); }
-@media (min-width: 1800px) and (min-height: 930px) { :root { --zoom: 1.12; } }
-@media (min-width: 2000px) and (min-height: 1040px) { :root { --zoom: 1.25; } }
-@media (min-width: 2240px) and (min-height: 1165px) { :root { --zoom: 1.4; } }
-@media (min-width: 2560px) and (min-height: 1330px) { :root { --zoom: 1.6; } }
-@media (min-width: 2880px) and (min-height: 1495px) { :root { --zoom: 1.8; } }
-@media (min-width: 3200px) and (min-height: 1660px) { :root { --zoom: 2; } }
-@media (min-width: 3600px) and (min-height: 1870px) { :root { --zoom: 2.25; } }
+@media (min-width: 1800px) and (min-height: 1030px) { :root { --zoom: 1.12; } }
+@media (min-width: 2000px) and (min-height: 1150px) { :root { --zoom: 1.25; } }
+@media (min-width: 2240px) and (min-height: 1290px) { :root { --zoom: 1.4; } }
+@media (min-width: 2560px) and (min-height: 1475px) { :root { --zoom: 1.6; } }
+@media (min-width: 2880px) and (min-height: 1660px) { :root { --zoom: 1.8; } }
+@media (min-width: 3200px) and (min-height: 1840px) { :root { --zoom: 2; } }
+@media (min-width: 3600px) and (min-height: 2070px) { :root { --zoom: 2.25; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
