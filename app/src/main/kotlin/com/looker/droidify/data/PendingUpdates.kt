@@ -12,6 +12,7 @@ import com.looker.droidify.external.ExternalApp
 import com.looker.droidify.external.ExternalAppRepository
 import com.looker.droidify.external.ExternalRefresher
 import com.looker.droidify.external.releaseVersionLabel
+import com.looker.droidify.model.InstalledItem
 import com.looker.droidify.utility.notifications.UpdateEntry
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -83,7 +84,8 @@ class PendingUpdates @Inject constructor(
         followedSources.stored,
     ) { _, _, _, _, _ -> }
         .mapLatest {
-            PendingUpdateSet(catalogueUpdates(), externalApps()).also { pending ->
+            val sides = sides()
+            PendingUpdateSet(catalogueUpdates(sides), externalApps(sides)).also { pending ->
                 if (BuildConfig.TRACES) {
                     Log.d(TAG, "pending: ${pending.cataloguePackages} + ${pending.external.map { it.key }}")
                 }
@@ -108,36 +110,45 @@ class PendingUpdates @Inject constructor(
     }
 
     /** The package names [catalogueApps] lists: the catalogue half of everything waiting. */
-    suspend fun cataloguePackages(): Set<String> = catalogueUpdates().keys
+    suspend fun cataloguePackages(): Set<String> = catalogueUpdates(sides()).keys
 
-    /** [cataloguePackages], each with the version code installed. */
-    private suspend fun catalogueUpdates(): Map<String, Long> {
-        val hidden = settingsRepository.get { hiddenApps }.first()
+    /** What both halves read to tell which side updates an installed package, read once for the two. */
+    private class Sides(
+        val hidden: Set<String>,
+        val followed: Map<String, FollowedSource>,
+        val installedApps: List<InstalledItem>,
+        val suggested: Map<String, SuggestedVersion>,
+        val externallyOwned: Set<String>,
+    )
+
+    private suspend fun sides(): Sides {
         val followed = followedSources.current()
         val installedApps = installedRepository.getAllStream().first()
-        val suggested = appRepository.suggestedVersions(
+        val installedSigners = installedApps.associate { it.packageName to it.signature }
+        val suggested = appRepository.suggestedVersions(followed = followed, installedSigners = installedSigners)
+        return Sides(
+            hidden = settingsRepository.get { hiddenApps }.first(),
             followed = followed,
-            installedSigners = installedApps.associate { it.packageName to it.signature },
-        )
-        val externallyOwned = externallySourcedPackages(
-            installedSigners = installedApps.associate { it.packageName to it.signature },
+            installedApps = installedApps,
             suggested = suggested,
-            followed = followed,
+            externallyOwned = externallySourcedPackages(installedSigners, suggested, followed),
         )
-        return installedApps
-            .filter { installed ->
-                installed.packageName !in hidden &&
-                    hasCatalogueUpdate(
-                        installedVersionCode = installed.versionCode,
-                        installedVersionName = installed.version,
-                        installedSigner = installed.signature,
-                        isSystemApp = { isSystemApp(installed.packageName) },
-                        installedFromExternalSource = installed.packageName in externallyOwned,
-                        suggested = suggested[installed.packageName],
-                    )
-            }
-            .associate { it.packageName to it.versionCode }
     }
+
+    /** [cataloguePackages], each with the version code installed. */
+    private fun catalogueUpdates(sides: Sides): Map<String, Long> = sides.installedApps
+        .filter { installed ->
+            installed.packageName !in sides.hidden &&
+                hasCatalogueUpdate(
+                    installedVersionCode = installed.versionCode,
+                    installedVersionName = installed.version,
+                    installedSigner = installed.signature,
+                    isSystemApp = { isSystemApp(installed.packageName) },
+                    installedFromExternalSource = installed.packageName in sides.externallyOwned,
+                    suggested = sides.suggested[installed.packageName],
+                )
+        }
+        .associate { it.packageName to it.versionCode }
 
     /**
      * Installed packages a tracked external source, not the catalogue, is responsible for: the one the
@@ -176,17 +187,24 @@ class PendingUpdates @Inject constructor(
      * [ExternalApp.isUpdatePending] uses the live value to settle it. A source that isn't installed at
      * all therefore yields nothing here: automatic updates update, they never install something new.
      * Nor does a source other than the one the user follows for its package, once they follow one.
+     *
+     * With none followed, a package the catalogue offers too is the catalogue's unless the rule its page
+     * reads ([externalSourceOwns]) gives it to the source, the half [catalogueUpdates] stands aside for.
+     * Taking every such package listed it twice, once from each side, when neither could tell it was
+     * theirs: Étagère, on F-Droid and on framagit.org, installed by hand.
      */
-    suspend fun externalApps(): List<ExternalApp> {
-        val hidden = settingsRepository.get { hiddenApps }.first()
-        val followed = followedSources.current()
-        return externalAppRepository.getApps().filter { app ->
-            if (app.key in hidden) return@filter false
-            if (!app.takesUpdates(app.packageName?.let { followed[it] }) { true }) return@filter false
+    suspend fun externalApps(): List<ExternalApp> = externalApps(sides())
+
+    private suspend fun externalApps(sides: Sides): List<ExternalApp> =
+        externalAppRepository.getApps().filter { app ->
+            if (app.key in sides.hidden) return@filter false
+            val pkg = app.packageName
+            val takes = app.takesUpdates(pkg?.let { sides.followed[it] }) {
+                pkg == null || pkg !in sides.suggested || pkg in sides.externallyOwned
+            }
             // Another build holding the package name isn't this app installed (see installedVersionOf).
-            app.isUpdatePending(externalRefresher.installedVersionOf(app))
+            takes && app.isUpdatePending(externalRefresher.installedVersionOf(app))
         }
-    }
 
     /**
      * Everything waiting, both halves together, as the name and version pairs a notification lists.
