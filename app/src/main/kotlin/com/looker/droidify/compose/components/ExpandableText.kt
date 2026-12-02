@@ -69,9 +69,14 @@ fun ExpandableText(
         }
         (fromAvailableSpace ?: FALLBACK_COLLAPSED_LINES).coerceAtLeast(MIN_COLLAPSED_LINES)
     }
+    // Laying text out measures every character of it, however few lines show: a long description's
+    // dozens of hidden lines cost each opening of its page more than all the rest of the text on it.
+    val shownText = remember(text, expanded, collapsedMaxLines) {
+        if (expanded) text else text.collapsedPart(collapsedMaxLines)
+    }
     Column(modifier = modifier.unfoldingHeight(expanded), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
-            text = text,
+            text = shownText,
             style = style,
             color = color,
             maxLines = if (expanded) Int.MAX_VALUE else collapsedMaxLines,
@@ -90,4 +95,22 @@ fun ExpandableText(
             }
         }
     }
+}
+
+/**
+ * The start of [this] that [maxLines] lines can show, ending where nothing after could: every run between
+ * line breaks takes at least a line, so past the first [maxLines] of them nothing shows. One more run with
+ * something in it is kept, so the text still goes on past the last line shown, which is then ellipsized
+ * and reported as overflowing exactly as with the whole text. [this] itself when there is nothing to cut.
+ */
+internal fun AnnotatedString.collapsedPart(maxLines: Int): AnnotatedString {
+    var start = 0
+    repeat(maxLines) {
+        val lineBreak = text.indexOf('\n', start)
+        if (lineBreak < 0) return this
+        start = lineBreak + 1
+    }
+    while (start < length && text[start] == '\n') start++
+    val end = text.indexOf('\n', start)
+    return if (end < 0) this else subSequence(0, end)
 }
