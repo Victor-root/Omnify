@@ -4,19 +4,19 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -49,16 +50,15 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.TvOverscan
+import com.looker.droidify.compose.components.lazySectionCard
 import com.looker.droidify.compose.components.tvFocusFill
 import com.looker.droidify.compose.components.tvFocusScale
 import com.looker.droidify.compose.externalApps.AddSourceState
@@ -74,9 +74,10 @@ import com.looker.droidify.compose.repoList.OmnifyLogoIcon
 import com.looker.droidify.compose.repoList.EditExternalSourceDialog
 import com.looker.droidify.compose.repoList.RepoIcon
 import com.looker.droidify.compose.repoList.RepoListViewModel
+import com.looker.droidify.compose.repoList.RepoTab
 import com.looker.droidify.compose.repoList.defaultRepoIcon
 import com.looker.droidify.compose.repoList.defaultRepoIconRes
-import com.looker.droidify.compose.settings.components.SettingHeader
+import com.looker.droidify.compose.repoList.repoTab
 import com.looker.droidify.data.model.Repo
 import com.looker.droidify.external.ExternalAccount
 import com.looker.droidify.external.ExternalApp
@@ -192,173 +193,180 @@ fun TvRepoListScreen(
 
     BackHandler { onBackClick() }
 
+    // Laid out as the phone's page, its tabs down a sidebar like the home's: saved, so that coming back
+    // from a repository or a source opened from one lands on it again.
+    var selectedTab by rememberSaveable { mutableStateOf(RepoTab.EXTERNAL) }
+    val listStates = RepoTab.entries.map { rememberLazyListState() }
+    val tabFocus = remember { FocusRequester() }
+    // One of Omnify's own picks: opened and turned on or off, never edited, sent or removed.
+    val curatedSourceRow: @Composable (ExternalApp) -> Unit = { app ->
+        TvSourceRow(
+            app = app,
+            isInstalled = app.key in externalInstalledKeys,
+            onOpen = { onSourceClick(app.key) },
+            onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
+            onEdit = null,
+            onSend = null,
+            onRemove = null,
+        )
+    }
+
     // Android TV must always land the D-pad focus somewhere on entry, or a remote press with nothing
     // focused times out input dispatch and kills the app. Retried briefly because the list isn't laid
-    // out on the very first frame. Entering the list lands on the "+" at its top, so the focus then
-    // steps down once, onto the first row's switch: adding a source is the rarer thing to come here for.
+    // out on the very first frame.
     val contentFocus = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
     LaunchedEffect(Unit) {
         repeat(20) {
-            if (runCatching { contentFocus.requestFocus() }.isSuccess) {
-                focusManager.moveFocus(FocusDirection.Down)
-                return@LaunchedEffect
-            }
+            if (runCatching { contentFocus.requestFocus() }.isSuccess) return@LaunchedEffect
             delay(50)
         }
     }
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         TvAccentBackground()
-        LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .focusRequester(contentFocus)
-            .focusGroup(),
-        contentPadding = PaddingValues(
-            start = TvOverscan + 8.dp,
-            end = TvOverscan + 8.dp,
-            top = TvOverscan,
-            bottom = TvOverscan + 24.dp,
-        ),
-        verticalArrangement = spacedBy(6.dp),
-    ) {
-        item(key = "header", contentType = "title") {
-            Column(verticalArrangement = spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(R.string.repositories),
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TvAddSourceButton(onClick = { showAddChooser = true })
+        Row(modifier = Modifier.fillMaxSize()) {
+            TvRail(sectionFocus = tabFocus) {
+                TvRailTitle(painterResource(R.drawable.ic_tabler_box), stringResource(R.string.repositories))
+                RepoTab.entries.forEach { tab ->
+                    TvRailButton(
+                        icon = painterResource(tab.icon),
+                        label = stringResource(tab.label),
+                        selected = tab == selectedTab,
+                        modifier = if (tab == selectedTab) Modifier.focusRequester(tabFocus) else Modifier,
+                    ) { selectedTab = tab }
                 }
-                if (isSyncing) {
-                    Column {
-                        Text(
-                            text = stringResource(R.string.syncing),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(bottom = 4.dp),
-                        )
-                        // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
-                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().graphicsLayer())
+                Spacer(Modifier.weight(1f))
+                // The rail's width holds a word: "Add a source" was cut short there.
+                TvRailButton(
+                    icon = painterResource(R.drawable.ic_tabler_plus),
+                    label = stringResource(R.string.external_add),
+                    selected = false,
+                ) { showAddChooser = true }
+            }
+            key(selectedTab) {
+                LazyColumn(
+                    state = listStates[selectedTab.ordinal],
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .focusRequester(contentFocus)
+                        .focusGroup(),
+                    contentPadding = PaddingValues(start = 24.dp, end = TvOverscan, top = TvOverscan, bottom = TvOverscan),
+                ) {
+                    if (isSyncing) {
+                        item(key = "syncing", contentType = "syncing") {
+                            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
+                                Text(
+                                    text = stringResource(R.string.syncing),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(bottom = 4.dp),
+                                )
+                                // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
+                                LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().graphicsLayer())
+                            }
+                        }
+                    }
+                    when (selectedTab) {
+                        RepoTab.EXTERNAL -> repoTab(
+                            tab = RepoTab.EXTERNAL,
+                            total = regularAccounts.size + regularExternalApps.size,
+                            enabled = regularAccounts.count { it.enabled } + regularExternalApps.count { it.enabled },
+                        ) {
+                            if (regularAccounts.isEmpty() && regularExternalApps.isEmpty()) {
+                                row("external-empty") {
+                                    Text(
+                                        text = stringResource(R.string.external_empty_hint),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(16.dp),
+                                    )
+                                }
+                            }
+                            regularAccounts.forEach { account ->
+                                row("acc-${account.key}") {
+                                    TvAccountRow(
+                                        account = account,
+                                        appCount = accountAppCounts[account.key] ?: 0,
+                                        isScanning = account.key in scanningAccounts,
+                                        onOpen = { onAccountClick(account.key) },
+                                        onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
+                                        onRescan = { externalViewModel.rescanAccount(account) },
+                                        onRemove = { externalViewModel.removeAccount(account) },
+                                    )
+                                }
+                            }
+                            regularExternalApps.forEach { app ->
+                                row("ext-${app.key}") {
+                                    TvSourceRow(
+                                        app = app,
+                                        isInstalled = app.key in externalInstalledKeys,
+                                        onOpen = { onSourceClick(app.key) },
+                                        onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
+                                        onEdit = { editingExternal = app },
+                                        onSend = { sendingExternal = app },
+                                        onRemove = { externalViewModel.remove(app.key) },
+                                    )
+                                }
+                            }
+                        }
+
+                        RepoTab.FDROID -> repoTab(
+                            tab = RepoTab.FDROID,
+                            total = sortedRepos.size,
+                            enabled = sortedRepos.count { it.enabled },
+                        ) {
+                            sortedRepos.forEach { repo ->
+                                row("repo-${repo.id}") {
+                                    TvRepoRow(
+                                        repo = repo,
+                                        isSyncing = repo.id in syncingRepoIds,
+                                        onOpen = { onRepoClick(repo.id) }.takeUnless { TestRepository.hides(repo.address) },
+                                        onToggle = { viewModel.toggleRepo(repo) },
+                                    )
+                                }
+                            }
+                        }
+
+                        // Omnify's own picks: its repository, the Victor-root account, then the Made-for-TV
+                        // pack in a card of its own.
+                        RepoTab.OMNIFY -> {
+                            repoTab(
+                                tab = RepoTab.OMNIFY,
+                                total = curatedExternalApps.size + curatedAccounts.size + curatedTvApps.size,
+                                enabled = curatedExternalApps.count { it.enabled } +
+                                    curatedAccounts.count { it.enabled } + curatedTvApps.count { it.enabled },
+                            ) {
+                                curatedExternalApps.forEach { app ->
+                                    row("cur-ext-${app.key}") { curatedSourceRow(app) }
+                                }
+                                curatedAccounts.forEach { account ->
+                                    row("cur-acc-${account.key}") {
+                                        TvAccountRow(
+                                            account = account,
+                                            appCount = accountAppCounts[account.key] ?: 0,
+                                            isScanning = account.key in scanningAccounts,
+                                            onOpen = { onAccountClick(account.key) },
+                                            onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
+                                            onRescan = { externalViewModel.rescanAccount(account) },
+                                            onRemove = { externalViewModel.removeAccount(account) },
+                                        )
+                                    }
+                                }
+                            }
+                            if (curatedTvApps.isNotEmpty()) {
+                                item(key = "omnify-picks-tv-subheader", contentType = "subheader") { TvAppsSubheader() }
+                                lazySectionCard {
+                                    curatedTvApps.forEach { app ->
+                                        row("cur-tv-${app.key}") { curatedSourceRow(app) }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
-            Spacer(Modifier.size(8.dp))
         }
-
-        // External sources / accounts the user added themselves.
-        item(key = "external-header", contentType = "header") {
-            SettingHeader(stringResource(R.string.repo_section_external))
-        }
-        if (regularAccounts.isEmpty() && regularExternalApps.isEmpty()) {
-            item(key = "external-empty", contentType = "empty") {
-                Text(
-                    text = stringResource(R.string.external_empty_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(12.dp),
-                )
-            }
-        }
-        items(regularAccounts, key = { "acc-${it.key}" }, contentType = { "account" }) { account ->
-            TvAccountRow(
-                account = account,
-                appCount = accountAppCounts[account.key] ?: 0,
-                isScanning = account.key in scanningAccounts,
-                onOpen = { onAccountClick(account.key) },
-                onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
-                onRescan = { externalViewModel.rescanAccount(account) },
-                onRemove = { externalViewModel.removeAccount(account) },
-            )
-        }
-        items(regularExternalApps, key = { "ext-${it.key}" }, contentType = { "source" }) { app ->
-            TvSourceRow(
-                app = app,
-                isInstalled = app.key in externalInstalledKeys,
-                onOpen = { onSourceClick(app.key) },
-                onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
-                onEdit = { editingExternal = app },
-                onSend = { sendingExternal = app },
-                onRemove = { externalViewModel.remove(app.key) },
-            )
-        }
-
-        // F-Droid repositories.
-        item(key = "repos-header", contentType = "header") {
-            SettingHeader(stringResource(R.string.repo_section_fdroid))
-        }
-        items(sortedRepos, key = { "repo-${it.id}" }, contentType = { "repo" }) { repo ->
-            TvRepoRow(
-                repo = repo,
-                isSyncing = repo.id in syncingRepoIds,
-                onOpen = { onRepoClick(repo.id) }.takeUnless { TestRepository.hides(repo.address) },
-                onToggle = { viewModel.toggleRepo(repo) },
-            )
-        }
-
-        // Omnify's own curated picks (the repo, the Victor-root account, and the Made-for-TV pack).
-        item(key = "omnify-picks-header", contentType = "header") {
-            SettingHeader(stringResource(R.string.repo_section_omnify_picks))
-        }
-        items(curatedExternalApps, key = { "cur-ext-${it.key}" }, contentType = { "source" }) { app ->
-            TvSourceRow(
-                app = app,
-                isInstalled = app.key in externalInstalledKeys,
-                onOpen = { onSourceClick(app.key) },
-                onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
-                onEdit = null,
-                onSend = null,
-                onRemove = null,
-            )
-        }
-        items(curatedAccounts, key = { "cur-acc-${it.key}" }, contentType = { "account" }) { account ->
-            TvAccountRow(
-                account = account,
-                appCount = accountAppCounts[account.key] ?: 0,
-                isScanning = account.key in scanningAccounts,
-                onOpen = { onAccountClick(account.key) },
-                onToggle = { externalViewModel.setAccountEnabled(account, !account.enabled) },
-                onRescan = { externalViewModel.rescanAccount(account) },
-                onRemove = { externalViewModel.removeAccount(account) },
-            )
-        }
-        if (curatedTvApps.isNotEmpty()) {
-            item(key = "omnify-picks-tv-subheader", contentType = "subheader") {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, bottom = 4.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Tv,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.discover_tv_apps),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            items(curatedTvApps, key = { "cur-tv-${it.key}" }, contentType = { "source" }) { app ->
-                TvSourceRow(
-                    app = app,
-                    isInstalled = app.key in externalInstalledKeys,
-                    onOpen = { onSourceClick(app.key) },
-                    onToggle = { externalViewModel.setSourceEnabled(app, !app.enabled) },
-                    onEdit = null,
-                    onSend = null,
-                    onRemove = null,
-                )
-            }
-        }
-    }
     }
 
     if (showAddChooser) {
@@ -478,14 +486,24 @@ fun TvRepoListScreen(
     }
 }
 
-/** The "+" add-source action in the header, sized and focus-scaled for the remote. */
+/** Heads the Made-for-TV picks, under Omnify's own. */
 @Composable
-private fun TvAddSourceButton(onClick: () -> Unit) {
-    IconButton(onClick = onClick, modifier = Modifier.tvFocusScale()) {
+private fun TvAppsSubheader() {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(start = 12.dp, top = 20.dp, bottom = 4.dp),
+    ) {
         Icon(
-            painter = painterResource(R.drawable.ic_tabler_plus),
-            contentDescription = stringResource(R.string.add_source_title),
-            tint = MaterialTheme.colorScheme.primary,
+            imageVector = Icons.Default.Tv,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.discover_tv_apps),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

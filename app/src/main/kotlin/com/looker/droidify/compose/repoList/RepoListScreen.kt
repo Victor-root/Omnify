@@ -774,7 +774,7 @@ internal fun OmnifyLogoIcon(modifier: Modifier = Modifier) {
 
 /** The page's tabs, named and drawn as the home's ([label], [icon]), each counting above its list its
  *  sources or repositories ([count]) and how many are on ([enabledCount]). */
-private enum class RepoTab(
+internal enum class RepoTab(
     @param:StringRes val label: Int,
     @param:DrawableRes val icon: Int,
     @param:PluralsRes val count: Int,
@@ -815,7 +815,7 @@ private fun RepositoriesBadge() {
 
 /** [tab]'s list: its counts ([total], [enabled] of them on), then its rows ([build]) in a card like the
  *  settings' ([lazySectionCard]). */
-private fun LazyListScope.repoTab(
+internal fun LazyListScope.repoTab(
     tab: RepoTab,
     total: Int,
     enabled: Int,
