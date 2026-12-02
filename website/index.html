@@ -181,17 +181,11 @@
     <div class="split-copy reveal">
       <span class="eyebrow"><svg class="ico" viewBox="0 0 24 24"><use href="#i-git"/></svg> <span data-i18n="sources.eyebrow">External sources</span></span>
       <h2 data-i18n="sources.title">The app store for projects that never made it to a store.</h2>
-      <p data-i18n="sources.body">
-        Plenty of great Android apps only ever ship a release on their own forge.
-        Omnify tracks those releases directly, so they install and update like any
-        other app instead of being a file you re-download by hand every few months.
-      </p>
+      <p data-i18n="sources.body">Plenty of great Android apps only ship on their own forge. Omnify follows those releases, so they install and update like any other app.</p>
       <ul class="ticks">
-        <li data-i18n="sources.t1">Picks the right APK for your CPU architecture automatically, with an optional name filter, and falls back to an older release when the latest has nothing compatible.</li>
-        <li data-i18n-html="sources.t2">Shows the real app name and icon <strong>before</strong> you install, read from the release APK itself rather than guessed from the repo name.</li>
-        <li data-i18n="sources.t3">Update notifications, signature-conflict handling, and the project README rendered inside the app.</li>
-        <li data-i18n="sources.t4">Track a whole publisher account at once instead of adding one project at a time.</li>
-        <li data-i18n="sources.t5">Per-source settings: custom name, pre-releases, version filters, mute. All included in your backup.</li>
+        <li data-i18n="sources.t1">Picks the right APK for your phone, and falls back to an older release when the latest has none that fits.</li>
+        <li data-i18n-html="sources.t2">Shows the real name and icon <strong>before</strong> you install.</li>
+        <li data-i18n="sources.t3">Follow one project or a whole account, with update notifications and the README right in the app.</li>
       </ul>
       <!-- The other side of this section: everything above is what a reader gets out of external
            sources, this is how someone who publishes an app puts theirs one tap away (see add.html,
@@ -235,38 +229,37 @@
     <div class="section-head reveal">
       <span class="eyebrow" data-i18n="features.eyebrow">Everything else</span>
       <h2 data-i18n="features.title">Built to be used every day.</h2>
-      <p class="section-sub" data-i18n="features.sub">A daily-driver store, not a tech demo. Every feature below is in the app today.</p>
     </div>
     <div class="grid">
       <article class="feature reveal">
-        <span class="feature-ico" style="--c:var(--brand);--c-on:var(--brand-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-tv"/></svg></span>
-        <h3 data-i18n="feat.tv.t">Made for Android TV</h3>
-        <p data-i18n="feat.tv.d">A real 10-foot interface: full D-pad navigation, a scaled-up UI, automatic "Made for TV" detection for catalogue and external apps, and a curated pack of FOSS TV apps.</p>
-      </article>
-      <article class="feature reveal">
         <span class="feature-ico" style="--c:var(--brand-2);--c-on:var(--brand-2-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-palette"/></svg></span>
-        <h3 data-i18n="feat.you.t">Modern Material You</h3>
-        <p data-i18n="feat.you.d">Rebuilt in Jetpack Compose with Material 3: an accent-colour picker that can follow your wallpaper or an app's own icon, tinted system bars, edge-to-edge, and wavy progress indicators.</p>
+        <h3 data-i18n="feat.you.t">Material You</h3>
+        <p data-i18n="feat.you.d">Pick an accent colour, follow your wallpaper, or let each app's page take the colour of its icon.</p>
       </article>
       <article class="feature reveal">
         <span class="feature-ico" style="--c:var(--brand);--c-on:var(--brand-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-compass"/></svg></span>
         <h3 data-i18n="feat.disc.t">Discover home</h3>
-        <p data-i18n="feat.disc.d">A curated landing screen with carousels for what's new, recently updated and most downloaded, plus a browsable categories section.</p>
+        <p data-i18n="feat.disc.d">Carousels of new, updated and most downloaded apps, plus categories to browse.</p>
       </article>
       <article class="feature reveal">
         <span class="feature-ico" style="--c:var(--brand-2);--c-on:var(--brand-2-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-eye-off"/></svg></span>
         <h3 data-i18n="feat.hide.t">Hide what you don't need</h3>
-        <p data-i18n="feat.hide.d">Hide any app, catalogue or external, from every list with one tap on its page. Manage what's hidden, or bring an app back, from Settings.</p>
+        <p data-i18n="feat.hide.d">One tap hides an app from every list. Bring it back from Settings.</p>
       </article>
       <article class="feature reveal">
         <span class="feature-ico" style="--c:var(--brand);--c-on:var(--brand-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-language"/></svg></span>
         <h3 data-i18n="feat.tr.t">Built-in translation</h3>
-        <p data-i18n="feat.tr.d">Translate an app's summary and description into your language with online, self-hosted or fully offline on-device engines. Nothing is downloaded until you pick the on-device one.</p>
+        <p data-i18n="feat.tr.d">Translate descriptions online, through your own server, or fully offline on your phone.</p>
       </article>
       <article class="feature reveal">
         <span class="feature-ico" style="--c:var(--brand-2);--c-on:var(--brand-2-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-archive"/></svg></span>
         <h3 data-i18n="feat.bk.t">Backup and restore</h3>
-        <p data-i18n="feat.bk.d">Back up repositories, external sources, settings, favourites and custom buttons independently, all in one file. Restoring only ever adds to what's there, it never wipes it.</p>
+        <p data-i18n="feat.bk.d">Repositories, sources and settings in one file. Restoring adds to what is there, it never wipes it.</p>
+      </article>
+      <article class="feature reveal">
+        <span class="feature-ico" style="--c:var(--brand);--c-on:var(--brand-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-box"/></svg></span>
+        <h3 data-i18n="feat.inst.t">Silent installs</h3>
+        <p data-i18n="feat.inst.d">Install and update without a prompt with root, Shizuku or Sui, or use Android's own installer.</p>
       </article>
     </div>
   </div>
@@ -278,12 +271,7 @@
       <div class="oss-head">
         <span class="eyebrow"><svg class="ico" viewBox="0 0 24 24"><use href="#i-code"/></svg> <span data-i18n="oss.eyebrow">Free and open source</span></span>
         <h2 data-i18n="oss.title">Open source, all the way down.</h2>
-        <p data-i18n="oss.body">
-          Omnify is free software, licensed under the GNU General Public License
-          v3.0. Not "source available", not open-core with a paid tier: the whole
-          app is public, anyone can read it, build it, fork it or check that the
-          release they installed matches the code they can see.
-        </p>
+        <p data-i18n="oss.body">Omnify is free software under the GNU GPL v3. The whole app is public: anyone can read it, build it, fork it, or check that what they installed matches the code.</p>
         <div class="copy-cta">
           <a class="btn btn-ghost" href="https://github.com/Victor-root/Omnify" target="_blank" rel="noopener">
             <svg class="ico" viewBox="0 0 24 24"><use href="#i-github"/></svg>
@@ -334,11 +322,7 @@
     <div class="section-head reveal">
       <span class="eyebrow"><svg class="ico" viewBox="0 0 24 24"><use href="#i-tv"/></svg> <span data-i18n="tv.eyebrow">Android TV</span></span>
       <h2 data-i18n="tv.title">Not an afterthought.</h2>
-      <p class="section-sub" data-i18n="tv.body">
-        Most stores on a TV box are a phone app you fight with a remote. Omnify has
-        its own TV interface: a home screen with carousels, a navigation rail, detail
-        pages built for the D-pad, and a curated pack of FOSS TV apps ready to install.
-      </p>
+      <p class="section-sub" data-i18n="tv.body">Not a phone app you fight with a remote: carousels, a navigation rail, pages built for the D-pad, and a pack of free TV apps ready to install.</p>
     </div>
     <figure class="tv-shot reveal">
       <img src="assets/screenshots/tv-green.webp" alt="Omnify on Android TV" loading="lazy" decoding="async">
@@ -351,16 +335,11 @@
     <div class="split-copy reveal">
       <span class="eyebrow"><svg class="ico" viewBox="0 0 24 24"><use href="#i-shield"/></svg> <span data-i18n="sec.eyebrow">Security and privacy</span></span>
       <h2 data-i18n="sec.title">Installing from anywhere should not mean trusting anything.</h2>
-      <p data-i18n="sec.body">
-        Every install path in Omnify verifies what it is about to hand to Android,
-        and every check it runs is visible to you rather than hidden behind a spinner.
-      </p>
+      <p data-i18n="sec.body">Every install is checked, and every check is shown to you.</p>
       <ul class="ticks">
-        <li data-i18n-html="sec.t1">The signing certificate is verified against the repository index <strong>before any install</strong>, with the installed and expected fingerprints viewable and copyable on the detail screen.</li>
-        <li data-i18n="sec.t2">Anti-feature warnings and the full runtime-permission list on every app page.</li>
-        <li data-i18n="sec.t3">A badge flags apps that depend on proprietary Google services, and how well microG actually covers what they need.</li>
-        <li data-i18n="sec.t4">The optional GitHub token is scope-less: it only lifts the API rate limit, it can do nothing else.</li>
-        <li data-i18n="sec.t5">Translation can run fully offline on your device, with no service to trust.</li>
+        <li data-i18n-html="sec.t1">The signing certificate is checked <strong>before every install</strong>, and you can see it on the app's page.</li>
+        <li data-i18n="sec.t2">Anti-features, permissions and apps that need Google services are flagged clearly, with how well microG covers them.</li>
+        <li data-i18n="sec.t3">The optional GitHub token needs no permission at all: it only lifts GitHub's rate limit.</li>
       </ul>
     </div>
     <div class="split-visual reveal">
@@ -526,17 +505,7 @@
     <div class="beta-card reveal">
       <span class="feature-ico" style="--c:var(--brand-2);--c-on:var(--brand-2-on)"><svg class="ico" viewBox="0 0 24 24"><use href="#i-bug"/></svg></span>
       <h2 data-i18n="beta.title">This is a beta.</h2>
-      <p data-i18n="beta.p1">
-        The core is solid and it gets used every day, but there is no point
-        pretending it is already fully polished. External sources deserve the
-        closest look right now: every project structures its releases a little
-        differently, and a pattern only becomes reliable once it has been seen on a
-        real repository.
-      </p>
-      <p data-i18n="beta.p2">
-        If an app's icon, name, version, tags, languages or Google-services badge
-        looks wrong, that report is genuinely useful. It is never just noise.
-      </p>
+      <p data-i18n="beta.p1">The core is solid and used every day, but external sources deserve a close look: every project publishes its releases its own way. If a name, an icon, a version or a badge looks wrong, please say so: it helps the next one come out right.</p>
       <a class="btn btn-ghost" href="https://github.com/Victor-root/Omnify/issues/new" target="_blank" rel="noopener">
         <svg class="ico" viewBox="0 0 24 24"><use href="#i-bug"/></svg>
         <span data-i18n="beta.cta">Report something</span>
