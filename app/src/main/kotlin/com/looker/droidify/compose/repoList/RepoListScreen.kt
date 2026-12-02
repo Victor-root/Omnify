@@ -825,7 +825,8 @@ internal fun LazyListScope.repoTab(
     lazySectionCard(build)
 }
 
-/** How many sources or repositories a tab holds and how many are on, above its list. */
+/** How many sources or repositories a tab holds and how many are on, above its list. On a television,
+ *  where nothing stands above it, centred between the screen's top and the card's. */
 @Composable
 private fun RepoTabCaption(tab: RepoTab, total: Int, enabled: Int) {
     Text(
@@ -837,7 +838,7 @@ private fun RepoTabCaption(tab: RepoTab, total: Int, enabled: Int) {
         maxLines = 1,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 8.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = if (LocalIsTelevision.current) 16.dp else 8.dp),
     )
 }
 

@@ -82,6 +82,11 @@ class RepoListViewModel @Inject constructor(
     /** How far a synchronisation has come, repositories and external sources together (SyncProgress). */
     val syncFraction: StateFlow<Float?> = syncProgress.fraction
 
+    /** Syncs every repository now, as the home's sync button does (TV's sidebar). */
+    fun sync() {
+        SyncWorker.enqueueUserSync(context)
+    }
+
     /** Stops the sync running now (the header's sync bar, tapped twice). */
     fun cancelSync() {
         viewModelScope.launch { SyncWorker.cancelRunning(context, settingsRepository) }

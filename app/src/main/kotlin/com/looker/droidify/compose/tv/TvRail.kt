@@ -23,7 +23,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,13 +43,18 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.looker.droidify.R
+import com.looker.droidify.compose.components.SyncPercent
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.animatedBackground
 import com.looker.droidify.compose.components.tvBringIntoViewOnFocus
@@ -245,4 +252,47 @@ internal fun TvRailButton(
             )
         }
     }
+}
+
+/**
+ * The sidebar's sync button: the catalogue's and the external sources' sync, as the phone's header runs
+ * it. While [syncing], its percentage ([syncFraction]) takes the icon's place and a wavy bar its label.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun TvRailSyncButton(syncing: Boolean, syncFraction: Float?, onClick: () -> Unit) {
+    TvRailButton(
+        icon = painterResource(R.drawable.ic_tv_sync),
+        label = stringResource(R.string.sync),
+        selected = false,
+        // While syncing, the percentage takes the icon's place, where the narrow rail always has
+        // room for it (beside the progress bar it was cut off), and the label becomes the bar. Both
+        // go back to the sync glyph and its label once the sync is over.
+        iconContent = if (syncing && syncFraction != null) {
+            { SyncPercent(fraction = syncFraction, color = LocalContentColor.current) }
+        } else {
+            null
+        },
+        labelContent = {
+            val syncLabel = stringResource(R.string.sync)
+            Crossfade(targetState = syncing, label = "tvSyncLabel") { isSyncing ->
+                if (isSyncing) {
+                    // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
+                    LinearWavyProgressIndicator(
+                        modifier = Modifier.width(80.dp).graphicsLayer(),
+                        color = LocalContentColor.current,
+                        trackColor = LocalContentColor.current.copy(alpha = 0.24f),
+                    )
+                } else {
+                    Text(
+                        text = syncLabel,
+                        color = LocalContentColor.current,
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        },
+    ) { onClick() }
 }

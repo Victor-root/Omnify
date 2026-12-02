@@ -119,6 +119,8 @@ fun TvRepoListScreen(
     val externalAccounts by externalViewModel.accounts.collectAsStateWithLifecycle()
     val scanningAccounts by externalViewModel.scanningAccounts.collectAsStateWithLifecycle()
     val externalInstalledKeys by externalViewModel.installedKeys.collectAsStateWithLifecycle()
+    val isRefreshingExternal by externalViewModel.isRefreshing.collectAsStateWithLifecycle()
+    val syncFraction by viewModel.syncFraction.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         externalViewModel.refreshInstalled()
         externalViewModel.reconcileInstalledLabels()
@@ -236,6 +238,10 @@ fun TvRepoListScreen(
                     ) { selectedTab = tab }
                 }
                 Spacer(Modifier.weight(1f))
+                TvRailSyncButton(syncing = isSyncing || isRefreshingExternal, syncFraction = syncFraction) {
+                    viewModel.sync()
+                    externalViewModel.refresh(force = true)
+                }
                 // The rail's width holds a word: "Add a source" was cut short there.
                 TvRailButton(
                     icon = painterResource(R.drawable.ic_tabler_plus),
@@ -251,22 +257,9 @@ fun TvRepoListScreen(
                         .fillMaxHeight()
                         .focusRequester(contentFocus)
                         .focusGroup(),
-                    contentPadding = PaddingValues(start = 24.dp, end = TvOverscan, top = TvOverscan, bottom = TvOverscan),
+                    // The count above the card, centred in the room it leaves over it (see RepoTabCaption).
+                    contentPadding = PaddingValues(start = 24.dp, end = TvOverscan, bottom = TvOverscan),
                 ) {
-                    if (isSyncing) {
-                        item(key = "syncing", contentType = "syncing") {
-                            Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
-                                Text(
-                                    text = stringResource(R.string.syncing),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(bottom = 4.dp),
-                                )
-                                // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
-                                LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().graphicsLayer())
-                            }
-                        }
-                    }
                     when (selectedTab) {
                         RepoTab.EXTERNAL -> repoTab(
                             tab = RepoTab.EXTERNAL,

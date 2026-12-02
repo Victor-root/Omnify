@@ -5,7 +5,6 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
@@ -52,10 +51,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -109,7 +106,6 @@ import com.looker.droidify.compose.appList.restoreFocusTarget
 import com.looker.droidify.compose.components.CatalogOfflineState
 import com.looker.droidify.compose.components.InstalledCheck
 import com.looker.droidify.compose.components.NoSourcesState
-import com.looker.droidify.compose.components.SyncPercent
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.UpdateRingIcon
 import com.looker.droidify.compose.components.animatedBackground
@@ -669,40 +665,7 @@ private fun TvNavRail(
         // Not a section (nothing to select, mirrors Repositories/Settings below): fires the same
         // catalogue-plus-external sync the phone header's own button does. TV never had a way to
         // trigger a sync by hand before, only ever the periodic background one.
-        TvRailButton(
-            icon = painterResource(R.drawable.ic_tv_sync),
-            label = stringResource(R.string.sync),
-            selected = false,
-            // While syncing, the percentage takes the icon's place, where the narrow rail always has
-            // room for it (beside the progress bar it was cut off), and the label becomes the bar. Both
-            // go back to the sync glyph and its label once the sync is over.
-            iconContent = if (syncing && syncFraction != null) {
-                { SyncPercent(fraction = syncFraction, color = LocalContentColor.current) }
-            } else {
-                null
-            },
-            labelContent = {
-                val syncLabel = stringResource(R.string.sync)
-                Crossfade(targetState = syncing, label = "tvSyncLabel") { isSyncing ->
-                    if (isSyncing) {
-                        // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
-                        LinearWavyProgressIndicator(
-                            modifier = Modifier.width(80.dp).graphicsLayer(),
-                            color = LocalContentColor.current,
-                            trackColor = LocalContentColor.current.copy(alpha = 0.24f),
-                        )
-                    } else {
-                        Text(
-                            text = syncLabel,
-                            color = LocalContentColor.current,
-                            style = MaterialTheme.typography.labelLarge,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            },
-        ) { onSync() }
+        TvRailSyncButton(syncing = syncing, syncFraction = syncFraction, onClick = onSync)
         // External sources are GitHub/GitLab repos: the Git mark of the phone's External tab, in the
         // orange of the Omnify logo's own — a small visual rhyme with the app's own icon.
         TvRailButton(
