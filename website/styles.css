@@ -877,15 +877,15 @@ a { color: inherit; }
 /* The app bar's contents, laid over the bar image (see make-device-chrome.py) rather than baked into
    it: the name has to change language, and the buttons have to sit beside it wherever it ends. Every
    number is measured off the shots the bar comes from, on a 1344 by 2992 screen where one cqw is 14.72
-   of those pixels: the title's ink starts 173px in, the back arrow's ink is centred on 242px down, and
+   of those pixels: the title's ink starts 174px in, the back arrow's ink is centred on 227px down, and
    the row is centred on that same line. The left edge is 10px short of the title's ink so the first
    letter's own side bearing lands it there. */
 .device-appbar {
   position: absolute;
   z-index: 3;
-  left: 11.05cqw;
+  left: 11.14cqw;
   right: 5.22cqw;
-  top: 16.4cqw;
+  top: 15.45cqw;
   transform: translateY(-50%);
   display: flex;
   align-items: center;

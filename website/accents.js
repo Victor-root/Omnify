@@ -42,7 +42,7 @@ window.OMNIFY_ACCENTS = [
   },
   {
     id: "red",
-    brand: "#d32f2f",
+    brand: "#bc111f",
     brand2: "#ff9d5c",
     onBrand: "#ffffff",
     shots: [
