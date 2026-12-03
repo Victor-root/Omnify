@@ -405,12 +405,12 @@
   /* What the header gives up when it runs short of room, measured in the language on screen rather than
      set at a fixed width: a width that fitted Russian folded the French header on screens it fitted.
      In this order, each kept once taken: the sections drop their icons, then the colour, language and
-     theme buttons and the GitHub link fold behind a "more" button, and last the sections take a
-     second row (see .nav-no-icons, .nav-tools-folded, .nav-two-rows). */
-  var NAV_STEPS = ["nav-no-icons", "nav-tools-folded", "nav-two-rows"];
+     theme buttons and the GitHub link fold behind a "more" button, and last everything folds into a
+     menu, as on a phone (see .nav-no-icons, .nav-tools-folded, .nav-menu). */
+  var NAV_STEPS = ["nav-no-icons", "nav-tools-folded", "nav-menu"];
   function navFits() {
     /* Nothing to fit once the header is down to its last step, or when the page hides the sections. */
-    if (root.classList.contains("nav-two-rows") || !links.getClientRects().length) return true;
+    if (root.classList.contains("nav-menu") || !links.getClientRects().length) return true;
     var inner = nav.querySelector(".nav-inner").getBoundingClientRect();
     var brand = nav.querySelector(".brand").getBoundingClientRect();
     var actions = nav.querySelector(".nav-actions").getBoundingClientRect();
@@ -425,23 +425,22 @@
     for (var i = 0; i < NAV_STEPS.length && !navFits(); i++) root.classList.add(NAV_STEPS[i]);
   }
 
-  /* The folded buttons open in a panel under the "more" one: open until clicked again, or away from,
-     or Escape. */
+  /* The button opens what is folded behind it, the controls' panel or the whole menu: open until
+     clicked again, or away from, or a section followed, or Escape. */
   var burger = document.getElementById("nav-burger");
-  var tools = document.getElementById("nav-tools");
-  if (burger && tools) {
-    var setTools = function (open) {
-      tools.classList.toggle("open", open);
+  if (burger && links) {
+    var setNavOpen = function (open) {
+      root.classList.toggle("nav-open", open);
       burger.setAttribute("aria-expanded", open ? "true" : "false");
     };
     burger.addEventListener("click", function () {
-      setTools(!tools.classList.contains("open"));
+      setNavOpen(!root.classList.contains("nav-open"));
     });
     document.addEventListener("click", function (event) {
-      if (!tools.contains(event.target) && !burger.contains(event.target)) setTools(false);
+      if (!nav.contains(event.target) || event.target.closest("#nav-links a")) setNavOpen(false);
     });
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") setTools(false);
+      if (event.key === "Escape") setNavOpen(false);
     });
   }
 
