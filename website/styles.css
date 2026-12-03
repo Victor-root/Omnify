@@ -1213,7 +1213,9 @@ a { color: inherit; }
 /* Same reasoning as .shot: the TV screenshot already comes in its own TV frame,
    so it is shown whole and unframed. Cropping it to 16:9 cut that frame off,
    which is what made it stop reading as a television. */
-.tv-shot { margin: 46px auto 0; max-width: 1000px; }
+/* Beside its text, and given the wider column: a TV is landscape, and at half the row it read small. */
+.split-tv { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); }
+.tv-shot { margin: 0; width: 100%; }
 .tv-shot img {
   width: 100%;
   /* "auto" so the real file still decides once it is here: this only holds its place until then. */
