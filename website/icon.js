@@ -50,9 +50,11 @@
 
   /* When no list of files can be had (a repository over jsDelivr's size limit while GitHub's API is out
      of requests), the files an Android project almost always has are asked for by name: the manifest,
-     the launcher icon in the places Android Studio puts it, and the store listing's icon. Whichever
-     answer is the project's file list as far as the rest of this file is concerned. */
-  var PROBE_MODULES = ["app", "android/app", "", "androidApp", "mobile", "composeApp", "app/app"];
+     the launcher icon in the places Android Studio puts it, and the store listing's icon. The app's
+     module is found among the ones the Gradle settings include, as the one whose manifest names an
+     icon. Whichever answer is the project's file list as far as the rest of this file is concerned. */
+  var PROBE_MODULES = ["app", "android/app", "mobile/android/app", "", "androidApp", "mobile", "composeApp", "app/app"];
+  var MAX_PROBED_MODULES = 60;
   var PROBE_FILES = [
     "src/main/AndroidManifest.xml",
     "src/main/ic_launcher-playstore.png",
@@ -77,9 +79,40 @@
     "fastlane/metadata/android/en/images/icon.png"
   ];
 
+  async function fetchText(url) {
+    try {
+      var res = await fetchWithTimeout(url);
+      return res.ok ? await res.text() : null;
+    } catch (failed) {
+      return null;
+    }
+  }
+
+  /* The module directories a settings.gradle(.kts) includes: include(":app", ":libs:core") gives
+     app and libs/core. */
+  function gradleModules(settings) {
+    var modules = [];
+    (settings.match(/include\s*\(?\s*(?:["'][^"']+["']\s*,?\s*)+/g) || []).forEach(function (statement) {
+      (statement.match(/["'][^"']+["']/g) || []).forEach(function (quoted) {
+        var module = quoted.slice(1, -1).replace(/^:/, "").split(":").join("/");
+        if (module && modules.indexOf(module) === -1) modules.push(module);
+      });
+    });
+    return modules;
+  }
+
   async function probeStandardLayout(rawUrl) {
+    var settings = await fetchText(rawUrl("settings.gradle.kts")) || await fetchText(rawUrl("settings.gradle")) || "";
+    var modules = PROBE_MODULES.concat(gradleModules(settings).filter(function (m) {
+      return PROBE_MODULES.indexOf(m) === -1;
+    })).slice(0, MAX_PROBED_MODULES);
+    var manifests = await Promise.all(modules.map(async function (module) {
+      var text = await fetchText(rawUrl((module ? module + "/" : "") + PROBE_FILES[0]));
+      return text && /android:icon\s*=/.test(text) ? module : null;
+    }));
+    var apps = manifests.filter(function (m) { return m !== null; });
     var candidates = PROBE_STORE_ICONS.slice();
-    PROBE_MODULES.forEach(function (module) {
+    (apps.length ? apps : PROBE_MODULES).forEach(function (module) {
       PROBE_FILES.forEach(function (file) { candidates.push((module ? module + "/" : "") + file); });
     });
     var found = await Promise.all(candidates.map(async function (path) {
