@@ -136,18 +136,17 @@
 ::-webkit-scrollbar-thumb:horizontal { background: var(--scroll-thumb-horizontal); }
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
 ::-webkit-scrollbar-thumb:horizontal:hover { background: var(--scroll-thumb-horizontal-hover); }
-/* The page's own bar runs beside the header, which cannot draw over it: the bar draws the header's last
-   few pixels itself, its lower right corner included (see .nav), and its track starts where that
-   corner ends. On body, not html: Chrome styles the page's bar from body's rules. */
+/* The page's own bar runs beside the header, which cannot draw over it: the bar carries the header on
+   down its own width (see .nav), and its track starts where the header's corner meets the screen's
+   edge, in the header's colour, fading into its usual tint below. On body, not html: Chrome styles the
+   page's bar from body's rules. */
 body::-webkit-scrollbar {
-  background:
-    radial-gradient(circle var(--nav-radius) at calc(100% - var(--nav-radius)) calc(var(--nav-height) - var(--nav-radius)),
-      var(--brand) calc(var(--nav-radius) - 0.5px), transparent var(--nav-radius)),
-    linear-gradient(var(--brand), var(--brand)) 0 0 / 100% calc(var(--nav-height) - var(--nav-radius)) no-repeat;
+  background: linear-gradient(var(--brand), var(--brand)) 0 0 / 100% calc(var(--nav-height) - var(--nav-radius)) no-repeat;
 }
-/* Where the corner's curve leaves the bar's 6px: 46px down where it meets the screen's edge, plus
-   sqrt(26² - 20²) ≈ 16.6px across the bar's width. The track's rounded top picks the curve up there. */
-body::-webkit-scrollbar-track { margin-top: 63px; }
+body::-webkit-scrollbar-track {
+  margin-top: calc(var(--nav-height) - var(--nav-radius));
+  background: linear-gradient(var(--brand) var(--nav-radius), var(--scroll-track) calc(var(--nav-radius) + 90px));
+}
 
 /* Firefox has no ::-webkit-scrollbar, and scrollbar-color takes solid colours only, so it gets the
    accent itself rather than the gradient. */
