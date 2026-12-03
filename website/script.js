@@ -400,21 +400,23 @@
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
 
+  /* The colour, language and theme buttons and the GitHub link, folded behind the "more" button once
+     the header runs short of room (see .nav-tools): open until clicked again, or away from, or Escape. */
   var burger = document.getElementById("nav-burger");
-  var links = document.getElementById("nav-links");
-  if (burger && links) {
-    var setMenu = function (open) {
-      links.classList.toggle("open", open);
+  var tools = document.getElementById("nav-tools");
+  if (burger && tools) {
+    var setTools = function (open) {
+      tools.classList.toggle("open", open);
       burger.setAttribute("aria-expanded", open ? "true" : "false");
     };
     burger.addEventListener("click", function () {
-      setMenu(!links.classList.contains("open"));
+      setTools(!tools.classList.contains("open"));
     });
-    links.addEventListener("click", function (event) {
-      if (event.target.closest("a")) setMenu(false);
+    document.addEventListener("click", function (event) {
+      if (!tools.contains(event.target) && !burger.contains(event.target)) setTools(false);
     });
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") setMenu(false);
+      if (event.key === "Escape") setTools(false);
     });
   }
 

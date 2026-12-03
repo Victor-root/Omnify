@@ -172,8 +172,8 @@ html.page-bar-on body::-webkit-scrollbar { display: none; }
 
 html {
   scroll-behavior: smooth;
-  /* The sticky bar is 72px; the rest is the air an anchored heading gets under it. */
-  scroll-padding-top: 104px;
+  /* The header's height, and the air an anchored heading gets under it. */
+  scroll-padding-top: calc(var(--nav-height) + 32px);
   -webkit-text-size-adjust: 100%;
 }
 
@@ -324,11 +324,13 @@ a { color: inherit; }
 .nav-links .nav-external:hover .ico { color: #e8873a; }
 
 .nav-actions {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
   flex: none;
 }
+.nav-tools { display: flex; align-items: center; gap: 8px; }
 
 .icon-btn {
   display: inline-grid;
@@ -692,22 +694,25 @@ a { color: inherit; }
 @media (min-width: 981px) {
   .hero {
     --screen: calc(100svh / var(--zoom));
+    /* The screen as it would be under a one-row header, so a two-row one takes its height out of the
+       hero's sizes too. */
+    --fit: calc(var(--screen) - var(--nav-height) + 72px);
     display: flex;
     align-items: center;
-    min-height: calc(var(--screen) - 73px);
-    padding-block: min(32px, calc(var(--screen) * 0.03));
+    min-height: calc(var(--screen) - var(--nav-height));
+    padding-block: min(32px, calc(var(--fit) * 0.03));
   }
   .hero h1 {
-    font-size: min(clamp(2.6rem, 6.2vw, 4.4rem), calc(var(--screen) * 0.07));
-    margin-top: min(22px, calc(var(--screen) * 0.022));
+    font-size: min(clamp(2.6rem, 6.2vw, 4.4rem), calc(var(--fit) * 0.07));
+    margin-top: min(22px, calc(var(--fit) * 0.022));
   }
   .hero .lede {
-    font-size: min(clamp(1.02rem, 1.6vw, 1.18rem), max(0.9rem, calc(var(--screen) * 0.023)));
-    margin-top: min(22px, calc(var(--screen) * 0.022));
+    font-size: min(clamp(1.02rem, 1.6vw, 1.18rem), max(0.9rem, calc(var(--fit) * 0.023)));
+    margin-top: min(22px, calc(var(--fit) * 0.022));
   }
-  .hero .hero-cta { margin-top: min(32px, calc(var(--screen) * 0.032)); }
-  .hero .hero-meta { margin-top: min(30px, calc(var(--screen) * 0.03)); }
-  .hero .hero-shots { height: min(clamp(400px, 46vw, 560px), calc(var(--screen) - 73px - 96px)); }
+  .hero .hero-cta { margin-top: min(32px, calc(var(--fit) * 0.032)); }
+  .hero .hero-meta { margin-top: min(30px, calc(var(--fit) * 0.03)); }
+  .hero .hero-shots { height: min(clamp(400px, 46vw, 560px), calc(var(--screen) - var(--nav-height) - 96px)); }
 }
 
 /* ---------- Strip ---------- */
@@ -1602,6 +1607,9 @@ a { color: inherit; }
 .mode-open .lang-picker,
 .mode-open .nav-gh,
 .mode-open .nav-burger { display: none; }
+/* The theme button is all that is left of the controls here, so it stays in the header itself. */
+.mode-open .nav-tools { position: static; display: flex; padding: 0; border: 0; background: none; box-shadow: none; }
+:root.mode-open { --nav-height: 56px; }
 .mode-open .nav-inner { height: 56px; }
 .mode-open #open.doc-hero { padding: clamp(10px, 3vh, 28px) 0 clamp(28px, 5vh, 56px); }
 .mode-open #open .doc-hero-inner h1 { margin-top: 4px; }
@@ -1885,42 +1893,53 @@ a { color: inherit; }
 }
 
 /* Seven links, a wordmark and four controls need 1250px to sit side by side in Russian, the longest
-   of the thirteen languages. The button used to come in only at 820, so between the two the links
-   ran into the controls instead of folding away. */
+   of the thirteen languages. Narrower, the controls fold behind a "more" button, as the app's own
+   header does with its menu, and hang in a panel under it: the sections stay in the header. */
 @media (max-width: 1250px) {
   .nav-burger { display: inline-grid; }
-  .nav-links {
+  .nav-tools {
     position: absolute;
-    /* Hung under the button rather than stretched across, which at this width is most of the screen. */
-    inset: 72px 16px auto auto;
-    width: min(320px, calc(100% - 32px));
-    flex-direction: column;
-    align-items: stretch;
-    gap: 2px;
-    padding: 12px;
+    top: calc(100% + 14px);
+    right: 0;
+    padding: 10px;
     border-radius: var(--radius);
-    border: 1px solid var(--border);
-    background: color-mix(in srgb, var(--bg-2) 96%, transparent);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid var(--card-border);
+    background: var(--card);
     box-shadow: var(--shadow);
     display: none;
   }
-  .nav-links.open { display: flex; }
-  /* The folded links hang in a panel of the page's own colour, not on the header's accent. */
-  .nav-links a { padding: 13px 14px; font-size: 16px; color: var(--text); }
-  .nav-links .ico { display: block; }
-  .nav-links a:hover { background: var(--surface-2); }
+  .nav-tools.open { display: flex; }
   .nav-burger[aria-expanded="true"] .ico-open { display: none; }
   .nav-burger[aria-expanded="true"] .ico-close { display: block; }
 }
 
+/* Under 1100px the sections no longer fit beside the wordmark in Russian: they take a second row of the
+   header, as the app's tabs sit under its title, with their icons back and scrolling sideways where
+   the row is too short for them all. --nav-height follows: 72px, then a 40px row and 12px under it. */
+@media (max-width: 1100px) {
+  :root { --nav-height: 124px; }
+  .nav-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 72px auto;
+    gap: 0 14px;
+    height: auto;
+  }
+  .nav-inner > .brand { grid-area: 1 / 1; }
+  .nav-actions { grid-area: 1 / 2; }
+  .nav-links {
+    grid-area: 2 / 1 / 3 / -1;
+    margin: 0 -8px;
+    padding: 0 8px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav-links::-webkit-scrollbar { display: none; }
+  .nav-links .ico { display: block; }
+}
+
 @media (max-width: 520px) {
-  /* The accent picker earns its place in the header more than a second GitHub
-     button does: the same link is in the download section and the footer. */
-  .nav-gh { display: none; }
-  .nav-inner { gap: 12px; }
-  .nav-actions { gap: 6px; }
+  .nav-inner { column-gap: 12px; }
 }
 
 @media (max-width: 600px) {
