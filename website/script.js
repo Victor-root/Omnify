@@ -394,60 +394,14 @@
   /* ---------- Nav ---------- */
 
   var nav = document.getElementById("nav");
-  var burger = document.getElementById("nav-burger");
-  var links = document.getElementById("nav-links");
-
-  /* The header slides away as the page scrolls down and back as soon as it scrolls up, following the
-     scroll itself, as the app's own header does. --nav-shift runs from 0 (shown) to 1 (gone, its
-     shadow included) on the header and on the page's bar, which climbs into the room it leaves. One
-     left partway once the scrolling stops finishes the way the page was going: a mouse wheel scrolls
-     in notches, and finishing towards the nearer end brought it back between two of them. It stays
-     put at the top of the page, while its folded menu is open, and while the keyboard is inside it. */
-  var navShift = 0;
-  var lastScrollY = window.scrollY;
-  var scrollingDown = false;
-  var settleTimer = 0;
-
-  var setNavShift = function (value) {
-    navShift = value;
-    [nav, document.querySelector(".page-bar")].forEach(function (el) {
-      if (el) el.style.setProperty("--nav-shift", value);
-    });
-  };
-  var navPinned = function () {
-    return window.scrollY <= 0 ||
-      (links && links.classList.contains("open")) ||
-      /* Keyboard focus only: a link clicked in the header keeps the focus, and pinned it for good. */
-      !!nav.querySelector(":focus-visible");
-  };
-  /* How far the page has to scroll for the header to be gone: its height plus the 40px its shadow
-     reaches below it, in screen pixels at the page's zoom. */
-  var navTravel = function () {
-    var zoom = parseFloat(getComputedStyle(root).getPropertyValue("--zoom")) || 1;
-    return nav.getBoundingClientRect().height + 40 * zoom;
-  };
-  var settleNav = function () {
-    if (navShift <= 0 || navShift >= 1) return;
-    root.classList.add("nav-settling");
-    setNavShift(scrollingDown && !navPinned() ? 1 : 0);
-    setTimeout(function () { root.classList.remove("nav-settling"); }, 260);
-  };
-
   var onScroll = function () {
-    if (!nav) return;
-    var y = window.scrollY;
-    nav.classList.toggle("stuck", y > 8);
-    if (y !== lastScrollY) scrollingDown = y > lastScrollY;
-    var next = navPinned() ? 0 : navShift + (y - lastScrollY) / navTravel();
-    lastScrollY = y;
-    setNavShift(Math.min(1, Math.max(0, next)));
-    clearTimeout(settleTimer);
-    settleTimer = setTimeout(settleNav, 180);
+    if (nav) nav.classList.toggle("stuck", window.scrollY > 8);
   };
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
-  if (nav) nav.addEventListener("focusin", function () { if (navPinned()) setNavShift(0); });
 
+  var burger = document.getElementById("nav-burger");
+  var links = document.getElementById("nav-links");
   if (burger && links) {
     var setMenu = function (open) {
       links.classList.toggle("open", open);
