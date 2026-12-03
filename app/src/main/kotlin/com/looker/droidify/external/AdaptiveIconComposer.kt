@@ -146,17 +146,27 @@ internal class AdaptiveIconComposer(
      * unrelated ones from two other modules (`app/apk-legacy`, `app/apk`) alone, so the cap cut it off
      * and the composed icon's background silently fell back to transparent instead of Magisk's actual
      * teal.
+     *
+     * A colour may name another instead of giving a value (`<color name="color_primary_light">@color/google_blue_600</color>`,
+     * VFiles' launcher background), possibly in another file: it is followed, up to [MAX_COLOUR_ALIASES]
+     * links. Left unfollowed, VFiles' blue background came out as nothing and its icon was drawn on black.
      */
-    private suspend fun resolveColour(name: String, treePaths: List<String>): Int? {
+    private suspend fun resolveColour(name: String, treePaths: List<String>, depth: Int = 0): Int? {
+        if (depth > MAX_COLOUR_ALIASES) return null
         val colourFiles = treePaths
             .filter { it.contains("/res/values/") && it.endsWith(".xml") }
             .sortedBy { if (it.substringAfterLast('/').equals("colors.xml", ignoreCase = true)) 0 else 1 }
             .take(MAX_COLOUR_FILES)
-        val pattern = Regex("""<color\s+name="${Regex.escape(name)}"\s*>\s*(#[0-9a-fA-F]{3,8})\s*</color>""")
+        val pattern = Regex("""<color\s+name="${Regex.escape(name)}"\s*>\s*([^<\s]+)\s*</color>""")
         for (path in colourFiles) {
             val text = download(path, readFile)
-            val match = pattern.find(text) ?: continue
-            return parseColourLiteral(match.groupValues[1])
+            val value = pattern.find(text)?.groupValues?.get(1) ?: continue
+            val colour = if (value.startsWith("@color/")) {
+                resolveColour(value.removePrefix("@color/"), treePaths, depth + 1)
+            } else {
+                parseColourLiteral(value)
+            }
+            if (colour != null) return colour
         }
         return null
     }
@@ -226,6 +236,9 @@ internal const val ICON_SIZE_PX = 384
 
 /** Guards the colour lookup against walking a huge tree; a repo's own colours are in the first few. */
 private const val MAX_COLOUR_FILES = 12
+
+/** How many `@color/` links a colour may go through before it is given up on, so a loop ends. */
+private const val MAX_COLOUR_ALIASES = 4
 
 /** The two drawable references an `<adaptive-icon>` is made of, as raw `@pkg/name` strings. */
 private data class AdaptiveIconLayers(val background: String?, val foreground: String?)

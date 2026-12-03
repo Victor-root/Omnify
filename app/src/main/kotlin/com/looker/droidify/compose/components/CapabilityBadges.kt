@@ -30,6 +30,9 @@ import com.looker.droidify.utility.common.AppCapabilities
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+/** Root's pill, a full rose in both themes: the theme's own tertiary tones turn pale in the dark one. */
+private val RootBadgeColor = Color(0xFFD81B60)
+
 /**
  * The pills for [capabilities] shown on an app's card, side by side and wrapping when they do not fit,
  * then [more] (a pre-release badge): "Root compatible" and "Shizuku compatible". Both are worded as a *capability*, not
@@ -61,8 +64,8 @@ fun CapabilityBadges(
                 icon = Icons.Filled.Terminal,
                 label = stringResource(if (short) R.string.root_compatible_short else R.string.root_compatible),
                 description = stringResource(R.string.root_compatible_DESC),
-                container = MaterialTheme.colorScheme.tertiaryContainer,
-                content = MaterialTheme.colorScheme.onTertiaryContainer,
+                container = RootBadgeColor,
+                content = Color.White,
             )
         }
         if (capabilities.shizuku) {
@@ -72,8 +75,8 @@ fun CapabilityBadges(
                     if (short) R.string.shizuku_compatible_short else R.string.shizuku_compatible,
                 ),
                 description = stringResource(R.string.shizuku_compatible_DESC),
-                container = MaterialTheme.colorScheme.secondaryContainer,
-                content = MaterialTheme.colorScheme.onSecondaryContainer,
+                container = MaterialTheme.colorScheme.primary,
+                content = MaterialTheme.colorScheme.onPrimary,
             )
         }
         more()
