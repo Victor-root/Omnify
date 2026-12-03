@@ -48,17 +48,78 @@
 
   /* ---------- Hosts ---------- */
 
+  /* When no list of files can be had (a repository over jsDelivr's size limit while GitHub's API is out
+     of requests), the files an Android project almost always has are asked for by name: the manifest,
+     the launcher icon in the places Android Studio puts it, and the store listing's icon. Whichever
+     answer is the project's file list as far as the rest of this file is concerned. */
+  var PROBE_MODULES = ["app", "android/app", "", "androidApp", "mobile", "composeApp", "app/app"];
+  var PROBE_FILES = [
+    "src/main/AndroidManifest.xml",
+    "src/main/ic_launcher-playstore.png",
+    "src/main/res/mipmap-anydpi-v26/ic_launcher.xml",
+    "src/main/res/mipmap-anydpi/ic_launcher.xml",
+    "src/main/res/drawable/ic_launcher_foreground.xml",
+    "src/main/res/drawable-v24/ic_launcher_foreground.xml",
+    "src/main/res/drawable/ic_launcher_background.xml",
+    "src/main/res/drawable-v24/ic_launcher_background.xml",
+    "src/main/res/values/ic_launcher_background.xml",
+    "src/main/res/values/colors.xml",
+    "src/main/res/mipmap-xxxhdpi/ic_launcher.png",
+    "src/main/res/mipmap-xxxhdpi/ic_launcher.webp",
+    "src/main/res/mipmap-xxhdpi/ic_launcher.png",
+    "src/main/res/mipmap-xxhdpi/ic_launcher.webp",
+    "src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png",
+    "src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.webp"
+  ];
+  var PROBE_STORE_ICONS = [
+    "fastlane/metadata/android/en-US/images/icon.png",
+    "metadata/en-US/images/icon.png",
+    "fastlane/metadata/android/en/images/icon.png"
+  ];
+
+  async function probeStandardLayout(rawUrl) {
+    var candidates = PROBE_STORE_ICONS.slice();
+    PROBE_MODULES.forEach(function (module) {
+      PROBE_FILES.forEach(function (file) { candidates.push((module ? module + "/" : "") + file); });
+    });
+    var found = await Promise.all(candidates.map(async function (path) {
+      try {
+        var res = await fetchWithTimeout(rawUrl(path), { method: "HEAD" });
+        return res.ok ? path : null;
+      } catch (failed) {
+        return null;
+      }
+    }));
+    found = found.filter(Boolean);
+    /* A store listing's icon or the Play Store icon is the finished picture, so with one of them the
+       layers it was made from are left out: guessed without their source sets, they came out wrong. */
+    var finished = found.filter(function (path) { return /(^|\/)(ic_launcher-playstore\.png|images\/icon\.png)$/.test(path); });
+    if (finished.length) return finished;
+    return found.length ? found : null;
+  }
+
   /* Each host gives the same three things: every file path of the default branch, a URL that
      answers with one file's raw bytes, and an avatar to fall back on. */
   function githubHost(owner, repo) {
     var api = "https://api.github.com";
     var accept = { Accept: "application/vnd.github+json" };
+    /* The file list comes from jsDelivr first: GitHub's API lets an address ask only 60 times an hour,
+       and a phone's mobile data, a VPN or an office all share one address between many people, so
+       that allowance is often spent before the visit starts. jsDelivr answers a browser without
+       such a limit, but not for a repository over 50 MB, which the API then lists. */
+    var jsdelivr = "https://data.jsdelivr.com/v1/packages/gh/" + owner + "/" + repo + "@HEAD?structure=flat";
     return {
       paths: async function () {
+        var cdn = await getJson(jsdelivr);
+        if (cdn && Array.isArray(cdn.body.files) && cdn.body.files.length) {
+          return cdn.body.files.map(function (f) { return f.name.replace(/^\//, ""); });
+        }
         // "HEAD" names the default branch, which saves asking for it first.
         var res = await getJson(api + "/repos/" + owner + "/" + repo + "/git/trees/HEAD?recursive=1", accept);
-        if (!res || !Array.isArray(res.body.tree)) return null;
-        return res.body.tree.filter(function (e) { return e.type === "blob"; }).map(function (e) { return e.path; });
+        if (res && Array.isArray(res.body.tree)) {
+          return res.body.tree.filter(function (e) { return e.type === "blob"; }).map(function (e) { return e.path; });
+        }
+        return probeStandardLayout(this.raw);
       },
       raw: function (path) {
         return "https://raw.githubusercontent.com/" + owner + "/" + repo + "/HEAD/" + encodePath(path);
