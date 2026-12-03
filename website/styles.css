@@ -137,15 +137,19 @@
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
 ::-webkit-scrollbar-thumb:horizontal:hover { background: var(--scroll-thumb-horizontal-hover); }
 /* The page's own bar runs beside the header, which cannot draw over it: the bar carries the header on
-   down its own width (see .nav), and its track starts where the header's corner meets the screen's
-   edge, in the header's colour, fading into its usual tint below. On body, not html: Chrome styles the
-   page's bar from body's rules. */
+   down its own width to the header's foot (see .nav), and the thumb starts right under it, its own
+   gradient opening in the header's colour. The track's first 4px take that colour too, the height of
+   the thumb's rounded tip, so the tip meets the header without a sliver of track around it. 8px wide,
+   not the 6px of the other bars, and every length here a multiple of 4px: at 125%, 150% and 175%
+   those land on whole screen pixels, where 6px left a hairline of light between bar and header.
+   On body, not html: Chrome styles the page's bar from body's rules. */
 body::-webkit-scrollbar {
-  background: linear-gradient(var(--brand), var(--brand)) 0 0 / 100% calc(var(--nav-height) - var(--nav-radius)) no-repeat;
+  width: 8px;
+  background: linear-gradient(var(--brand), var(--brand)) 0 0 / 100% var(--nav-height) no-repeat;
 }
 body::-webkit-scrollbar-track {
-  margin-top: calc(var(--nav-height) - var(--nav-radius));
-  background: linear-gradient(var(--brand) var(--nav-radius), var(--scroll-track) calc(var(--nav-radius) + 90px));
+  margin-top: var(--nav-height);
+  background: linear-gradient(var(--brand) 4px, var(--scroll-track) 4px);
 }
 
 /* Firefox has no ::-webkit-scrollbar, and scrollbar-color takes solid colours only, so it gets the
@@ -234,7 +238,7 @@ a { color: inherit; }
 /* Its right end is the screen's edge rather than its own: where the page has a scrollbar beside it, the
    lower right corner is drawn for a header that runs on under that bar (100vw, divided back from the
    zoom, is the screen's width with the bar in it), and the bar finishes it (see body::-webkit-scrollbar). */
-:root { --nav-height: 72px; --nav-radius: 26px; }
+:root { --nav-height: 72px; --nav-radius: 28px; }
 .nav {
   --corner-x: calc(100vw / var(--zoom) - var(--nav-radius));
   position: sticky;
