@@ -406,20 +406,35 @@
      set at a fixed width: a width that fitted Russian folded the French header on screens it fitted.
      In this order, each kept once taken: the sections drop their icons, then the colour, language and
      theme buttons and the GitHub link fold behind a "more" button, then the sections fold into a menu
-     as on a phone, with the controls kept on the header's right, and last those fold behind their own
-     "more" button too (see .nav-no-icons, .nav-tools-folded, .nav-menu, .nav-menu-more). */
-  var NAV_STEPS = ["nav-no-icons", "nav-tools-folded", "nav-menu", "nav-menu-more"];
+     as on a phone, with the controls kept on the header's right and, as room runs out, folded one by one
+     behind a "more" button of their own (see .nav-no-icons, .nav-tools-folded, .nav-menu,
+     .nav-menu-more). */
+  var NAV_STEPS = ["nav-no-icons", "nav-tools-folded", "nav-menu"];
+  var tools = document.getElementById("nav-tools");
+  var overflow = document.getElementById("nav-overflow");
+  var toolItems = tools ? Array.prototype.slice.call(tools.children) : [];
+  /* The controls leave the header for the "more" panel in this order, the GitHub link first and the
+     theme button last, so the ones reached for most stay beside the name the longest. Each is put
+     back in its own place, so the header reads the same however many are folded. */
+  var overflowOrder = [3, 0, 1, 2].map(function (index) { return toolItems[index]; });
+  function placeTools(count) {
+    toolItems.forEach(function (item) {
+      (overflowOrder.indexOf(item) < count ? overflow : tools).appendChild(item);
+    });
+    root.classList.toggle("nav-menu-more", count > 0);
+    root.classList.toggle("nav-tools-empty", count === toolItems.length);
+  }
   function menuFits() {
     var inner = nav.querySelector(".nav-inner").getBoundingClientRect();
     var name = nav.querySelector(".brand span:last-child");
-    var tools = nav.querySelector(".nav-tools").getBoundingClientRect();
     var start = name.getClientRects().length ? name.getBoundingClientRect().right
       : nav.querySelector(".brand img").getBoundingClientRect().right;
-    return start + 8 <= tools.left && tools.right <= inner.right;
+    var right = root.classList.contains("nav-tools-empty") ? nav.querySelector(".nav-more") : tools;
+    var group = right.getBoundingClientRect();
+    return start + 8 <= group.left && nav.querySelector(".nav-actions").getBoundingClientRect().right <= inner.right + 0.5;
   }
   function navFits() {
-    if (root.classList.contains("nav-menu-more")) return true;
-    if (root.classList.contains("nav-menu")) return menuFits();
+    if (root.classList.contains("nav-menu")) return true;
     if (!links.getClientRects().length) return true;
     var inner = nav.querySelector(".nav-inner").getBoundingClientRect();
     var brand = nav.querySelector(".brand").getBoundingClientRect();
@@ -430,9 +445,15 @@
       brand.right + 8 <= row.left && row.right + 8 <= actions.left;
   }
   function fitNav() {
-    if (!nav || !links) return;
+    if (!nav || !links || !tools || !overflow) return;
     NAV_STEPS.forEach(function (step) { root.classList.remove(step); });
+    placeTools(0);
     for (var i = 0; i < NAV_STEPS.length && !navFits(); i++) root.classList.add(NAV_STEPS[i]);
+    if (!root.classList.contains("nav-menu")) return;
+    for (var count = 0; count <= toolItems.length; count++) {
+      placeTools(count);
+      if (menuFits()) return;
+    }
   }
 
   /* The button opens what is folded behind it, the controls' panel or the whole menu: open until
