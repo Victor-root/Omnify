@@ -255,6 +255,9 @@ a { color: inherit; }
   z-index: 100;
   background: var(--brand);
   border-radius: 0 0 var(--nav-radius) var(--nav-radius);
+  /* The same shadow as when stuck, in the accent at no strength: from "none" the browser faded it in
+     through black, a dark shadow flashing under the header as the page started to scroll. */
+  filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--brand) 0%, transparent));
   transition: filter 0.3s;
 }
 /* A drop shadow follows the header's rounded shape, where a box shadow would follow its box. */
