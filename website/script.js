@@ -418,6 +418,73 @@
     });
   }
 
+  /* ---------- Page scrollbar ----------
+     Takes over from the browser's bar on a computer (see .page-bar): the thumb's size and place are
+     shares of the track, so they hold at any zoom. Wheel, keyboard and touch scrolling stay the
+     browser's own; this only shows where the page is, and lets the thumb be dragged or the track
+     clicked a page at a time. */
+
+  if (window.matchMedia && window.matchMedia("(pointer: fine)").matches) {
+    var scroller = document.scrollingElement || root;
+    var bar = document.createElement("div");
+    bar.className = "page-bar";
+    bar.setAttribute("aria-hidden", "true");
+    var thumb = document.createElement("div");
+    thumb.className = "page-bar-thumb";
+    bar.appendChild(thumb);
+    document.body.appendChild(bar);
+    root.classList.add("page-bar-on");
+
+    var barQueued = false;
+    var drawBar = function () {
+      barQueued = false;
+      var range = scroller.scrollHeight - scroller.clientHeight;
+      bar.hidden = range <= 0;
+      if (range <= 0) return;
+      var share = Math.max(scroller.clientHeight / scroller.scrollHeight, 0.06);
+      thumb.style.height = share * 100 + "%";
+      thumb.style.top = (1 - share) * (scroller.scrollTop / range) * 100 + "%";
+    };
+    var queueBar = function () {
+      if (barQueued) return;
+      barQueued = true;
+      requestAnimationFrame(drawBar);
+    };
+    window.addEventListener("scroll", queueBar, { passive: true });
+    window.addEventListener("resize", queueBar);
+    if (window.ResizeObserver) new ResizeObserver(queueBar).observe(document.body);
+    drawBar();
+
+    thumb.addEventListener("pointerdown", function (event) {
+      event.preventDefault();
+      thumb.setPointerCapture(event.pointerId);
+      bar.classList.add("dragging");
+      var startY = event.clientY;
+      var startTop = scroller.scrollTop;
+      var travel = bar.getBoundingClientRect().height - thumb.getBoundingClientRect().height;
+      var range = scroller.scrollHeight - scroller.clientHeight;
+      var move = function (e) {
+        /* Instant: the page scrolls smoothly by default, which left it trailing behind the pointer. */
+        if (travel > 0) scroller.scrollTo({ top: startTop + (e.clientY - startY) / travel * range, behavior: "instant" });
+      };
+      var stop = function () {
+        bar.classList.remove("dragging");
+        thumb.removeEventListener("pointermove", move);
+        thumb.removeEventListener("pointerup", stop);
+        thumb.removeEventListener("pointercancel", stop);
+      };
+      thumb.addEventListener("pointermove", move);
+      thumb.addEventListener("pointerup", stop);
+      thumb.addEventListener("pointercancel", stop);
+    });
+
+    bar.addEventListener("pointerdown", function (event) {
+      if (event.target !== bar) return;
+      var above = event.clientY < thumb.getBoundingClientRect().top;
+      window.scrollBy({ top: (above ? -1 : 1) * scroller.clientHeight * 0.9 });
+    });
+  }
+
   /* ---------- Reveal on scroll ---------- */
 
   var revealables = document.querySelectorAll(".reveal");

@@ -136,21 +136,33 @@
 ::-webkit-scrollbar-thumb:horizontal { background: var(--scroll-thumb-horizontal); }
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
 ::-webkit-scrollbar-thumb:horizontal:hover { background: var(--scroll-thumb-horizontal-hover); }
-/* The page's own bar runs beside the header, which cannot draw over it: the bar carries the header on
-   down its own width to the header's foot (see .nav), and the thumb starts right under it, its own
-   gradient opening in the header's colour. The track's first 4px take that colour too, the height of
-   the thumb's rounded tip, so the tip meets the header without a sliver of track around it. 8px wide,
-   not the 6px of the other bars, and every length here a multiple of 4px: at 125%, 150% and 175%
-   those land on whole screen pixels, where 6px left a hairline of light between bar and header.
-   On body, not html: Chrome styles the page's bar from body's rules. */
-body::-webkit-scrollbar {
+/* The page's own bar, drawn by script.js in place of the browser's on a computer (html.page-bar-on):
+   the browser paints its bar over everything, so the header could not reach the screen's edge with it,
+   while this one starts under the header's rounded corner and slides out from beneath it. Kept to the
+   browser's own bar without script, and on touch screens, whose bars float over the page anyway.
+   On body for Chrome, which styles the page's bar from body's rules, and on html for Firefox. */
+html.page-bar-on { scrollbar-width: none; }
+html.page-bar-on body::-webkit-scrollbar { display: none; }
+.page-bar {
+  position: fixed;
+  z-index: 99;
+  top: calc(var(--nav-height) - var(--nav-radius));
+  right: 0;
+  bottom: 0;
   width: 8px;
-  background: linear-gradient(var(--brand), var(--brand)) 0 0 / 100% var(--nav-height) no-repeat;
+  background: var(--scroll-track);
 }
-body::-webkit-scrollbar-track {
-  margin-top: var(--nav-height);
-  background: linear-gradient(var(--brand) 4px, var(--scroll-track) 4px);
+.page-bar[hidden] { display: none; }
+.page-bar-thumb {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  border-radius: 10px;
+  background: var(--scroll-thumb);
+  cursor: pointer;
 }
+.page-bar-thumb:hover, .page-bar.dragging .page-bar-thumb { background: var(--scroll-thumb-hover); }
+.page-bar.dragging { user-select: none; }
 
 /* Firefox has no ::-webkit-scrollbar, and scrollbar-color takes solid colours only, so it gets the
    accent itself rather than the gradient. */
@@ -235,24 +247,17 @@ a { color: inherit; }
 
 /* The app's own header: a block of the accent with rounded lower corners, the darker tone of it behind
    every control it holds, as the home screen draws its tabs. */
-/* Its right end is the screen's edge rather than its own: where the page has a scrollbar beside it, the
-   lower right corner is drawn for a header that runs on under that bar (100vw, divided back from the
-   zoom, is the screen's width with the bar in it), and the bar finishes it (see body::-webkit-scrollbar). */
+/* Above the page's own bar, which starts under its rounded corner (see .page-bar). */
 :root { --nav-height: 72px; --nav-radius: 28px; }
 .nav {
-  --corner-x: calc(100vw / var(--zoom) - var(--nav-radius));
   position: sticky;
   top: 0;
   z-index: 100;
-  border-bottom-left-radius: var(--nav-radius);
-  background:
-    linear-gradient(var(--brand), var(--brand)) 0 0 / 100% calc(100% - var(--nav-radius)) no-repeat,
-    linear-gradient(var(--brand), var(--brand)) 0 100% / var(--corner-x) var(--nav-radius) no-repeat,
-    radial-gradient(circle var(--nav-radius) at var(--corner-x) calc(100% - var(--nav-radius)),
-      var(--brand) calc(var(--nav-radius) - 0.5px), transparent var(--nav-radius));
+  background: var(--brand);
+  border-radius: 0 0 var(--nav-radius) var(--nav-radius);
   transition: filter 0.3s;
 }
-/* A drop shadow follows the header's drawn shape, corner included, where a box shadow would square it. */
+/* A drop shadow follows the header's rounded shape, where a box shadow would follow its box. */
 .nav.stuck { filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--brand) 45%, transparent)); }
 
 /* Wider than the text column below it. The header carries a wordmark, seven links and four controls
