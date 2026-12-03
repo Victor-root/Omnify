@@ -136,6 +136,18 @@
 ::-webkit-scrollbar-thumb:horizontal { background: var(--scroll-thumb-horizontal); }
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
 ::-webkit-scrollbar-thumb:horizontal:hover { background: var(--scroll-thumb-horizontal-hover); }
+/* The page's own bar runs beside the header, which cannot draw over it: the bar draws the header's last
+   few pixels itself, its lower right corner included (see .nav), and its track starts where that
+   corner ends. On body, not html: Chrome styles the page's bar from body's rules. */
+body::-webkit-scrollbar {
+  background:
+    radial-gradient(circle var(--nav-radius) at calc(100% - var(--nav-radius)) calc(var(--nav-height) - var(--nav-radius)),
+      var(--brand) calc(var(--nav-radius) - 0.5px), transparent var(--nav-radius)),
+    linear-gradient(var(--brand), var(--brand)) 0 0 / 100% calc(var(--nav-height) - var(--nav-radius)) no-repeat;
+}
+/* Where the corner's curve leaves the bar's 6px: 46px down where it meets the screen's edge, plus
+   sqrt(26² - 20²) ≈ 16.6px across the bar's width. The track's rounded top picks the curve up there. */
+body::-webkit-scrollbar-track { margin-top: 63px; }
 
 /* Firefox has no ::-webkit-scrollbar, and scrollbar-color takes solid colours only, so it gets the
    accent itself rather than the gradient. */
@@ -220,15 +232,25 @@ a { color: inherit; }
 
 /* The app's own header: a block of the accent with rounded lower corners, the darker tone of it behind
    every control it holds, as the home screen draws its tabs. */
+/* Its right end is the screen's edge rather than its own: where the page has a scrollbar beside it, the
+   lower right corner is drawn for a header that runs on under that bar (100vw, divided back from the
+   zoom, is the screen's width with the bar in it), and the bar finishes it (see body::-webkit-scrollbar). */
+:root { --nav-height: 72px; --nav-radius: 26px; }
 .nav {
+  --corner-x: calc(100vw / var(--zoom) - var(--nav-radius));
   position: sticky;
   top: 0;
   z-index: 100;
-  background: var(--brand);
-  border-radius: 0 0 26px 26px;
-  transition: background 0.3s, box-shadow 0.3s;
+  border-bottom-left-radius: var(--nav-radius);
+  background:
+    linear-gradient(var(--brand), var(--brand)) 0 0 / 100% calc(100% - var(--nav-radius)) no-repeat,
+    linear-gradient(var(--brand), var(--brand)) 0 100% / var(--corner-x) var(--nav-radius) no-repeat,
+    radial-gradient(circle var(--nav-radius) at var(--corner-x) calc(100% - var(--nav-radius)),
+      var(--brand) calc(var(--nav-radius) - 0.5px), transparent var(--nav-radius));
+  transition: filter 0.3s;
 }
-.nav.stuck { box-shadow: 0 12px 30px -14px color-mix(in srgb, var(--brand) 70%, #000); }
+/* A drop shadow follows the header's drawn shape, corner included, where a box shadow would square it. */
+.nav.stuck { filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--brand) 45%, transparent)); }
 
 /* Wider than the text column below it. The header carries a wordmark, seven links and four controls
    where a paragraph carries only itself, and held to the same width they were crammed together with
@@ -239,7 +261,7 @@ a { color: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  height: 72px;
+  height: var(--nav-height);
 }
 
 .brand {
