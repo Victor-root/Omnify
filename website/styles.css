@@ -701,6 +701,10 @@ a { color: inherit; }
   .s1 { left: 3%; }
   .s3 { right: 3%; }
 }
+@media (min-width: 1200px) and (max-width: 1399px) {
+  .s1 { left: 0; }
+  .s3 { right: 0; }
+}
 
 @media (min-width: 981px) {
   .hero {
