@@ -1886,57 +1886,52 @@ a { color: inherit; }
   .split-visual { max-width: 520px; margin-inline: auto; width: 100%; }
 }
 
-/* Seven links with their icons need the header's whole 1440px in Russian, the longest of the thirteen
-   languages. Narrower, the links keep their names and give up their icons, until they fold away. */
-@media (max-width: 1440px) {
-  .nav-links .ico { display: none; }
-}
 
-/* Seven links, a wordmark and four controls need 1250px to sit side by side in Russian, the longest
-   of the thirteen languages. Narrower, the controls fold behind a "more" button, as the app's own
-   header does with its menu, and hang in a panel under it: the sections stay in the header. */
-@media (max-width: 1250px) {
-  .nav-burger { display: inline-grid; }
-  .nav-tools {
-    position: absolute;
-    top: calc(100% + 14px);
-    right: 0;
-    padding: 10px;
-    border-radius: var(--radius);
-    border: 1px solid var(--card-border);
-    background: var(--card);
-    box-shadow: var(--shadow);
-    display: none;
-  }
-  .nav-tools.open { display: flex; }
-  .nav-burger[aria-expanded="true"] .ico-open { display: none; }
-  .nav-burger[aria-expanded="true"] .ico-close { display: block; }
-}
 
-/* Under 1100px the sections no longer fit beside the wordmark in Russian: they take a second row of the
-   header, as the app's tabs sit under its title, with their icons back and scrolling sideways where
-   the row is too short for them all. --nav-height follows: 72px, then a 40px row and 12px under it. */
-@media (max-width: 1100px) {
-  :root { --nav-height: 124px; }
-  .nav-inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 72px auto;
-    gap: 0 14px;
-    height: auto;
-  }
-  .nav-inner > .brand { grid-area: 1 / 1; }
-  .nav-actions { grid-area: 1 / 2; }
-  .nav-links {
-    grid-area: 2 / 1 / 3 / -1;
-    margin: 0 -8px;
-    padding: 0 8px 12px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .nav-links::-webkit-scrollbar { display: none; }
-  .nav-links .ico { display: block; }
+/* What the header gives up when it runs short of room, chosen by script.js from what fits in the
+   language on screen (see fitNav there). First the sections give up their icons, */
+.nav-no-icons .nav-links .ico { display: none; }
+
+/* then the controls fold behind a "more" button, as the app's own header does with its menu, and
+   hang in a panel under it, */
+.nav-tools-folded .nav-burger { display: inline-grid; }
+.nav-tools-folded .nav-tools {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  padding: 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  box-shadow: var(--shadow);
+  display: none;
 }
+.nav-tools-folded .nav-tools.open { display: flex; }
+.nav-burger[aria-expanded="true"] .ico-open { display: none; }
+.nav-burger[aria-expanded="true"] .ico-close { display: block; }
+
+/* and last they take a second row of the header, as the app's tabs sit under its title, with their
+   icons back and scrolling sideways where the row is too short for them all. --nav-height follows:
+   72px, then a 40px row and 12px under it. */
+:root.nav-two-rows { --nav-height: 124px; }
+.nav-two-rows .nav-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 72px auto;
+  gap: 0 14px;
+  height: auto;
+}
+.nav-two-rows .nav-inner > .brand { grid-area: 1 / 1; }
+.nav-two-rows .nav-actions { grid-area: 1 / 2; }
+.nav-two-rows .nav-links {
+  grid-area: 2 / 1 / 3 / -1;
+  margin: 0 -8px;
+  padding: 0 8px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-two-rows .nav-links::-webkit-scrollbar { display: none; }
+.nav-two-rows .nav-links .ico { display: block; }
 
 @media (max-width: 520px) {
   .nav-inner { column-gap: 12px; }

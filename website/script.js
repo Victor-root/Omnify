@@ -113,6 +113,7 @@
     renderAccentSwatches();
     syncThemeButton();
     if (latestTag) showLatestTag(latestTag);
+    fitNav();
   }
 
   applyLocale(detectLocale());
@@ -394,14 +395,38 @@
   /* ---------- Nav ---------- */
 
   var nav = document.getElementById("nav");
+  var links = document.getElementById("nav-links");
   var onScroll = function () {
     if (nav) nav.classList.toggle("stuck", window.scrollY > 8);
   };
   onScroll();
   window.addEventListener("scroll", onScroll, { passive: true });
 
-  /* The colour, language and theme buttons and the GitHub link, folded behind the "more" button once
-     the header runs short of room (see .nav-tools): open until clicked again, or away from, or Escape. */
+  /* What the header gives up when it runs short of room, measured in the language on screen rather than
+     set at a fixed width: a width that fitted Russian folded the French header on screens it fitted.
+     In this order, each kept once taken: the sections drop their icons, then the colour, language and
+     theme buttons and the GitHub link fold behind a "more" button, and last the sections take a
+     second row (see .nav-no-icons, .nav-tools-folded, .nav-two-rows). */
+  var NAV_STEPS = ["nav-no-icons", "nav-tools-folded", "nav-two-rows"];
+  function navFits() {
+    /* Nothing to fit once the header is down to its last step, or when the page hides the sections. */
+    if (root.classList.contains("nav-two-rows") || !links.getClientRects().length) return true;
+    var inner = nav.querySelector(".nav-inner").getBoundingClientRect();
+    var brand = nav.querySelector(".brand").getBoundingClientRect();
+    var actions = nav.querySelector(".nav-actions").getBoundingClientRect();
+    var row = links.getBoundingClientRect();
+    /* The buttons keep the same margin on the right as the wordmark has on the left. */
+    return inner.right - actions.right >= brand.left - inner.left - 0.5 &&
+      brand.right + 8 <= row.left && row.right + 8 <= actions.left;
+  }
+  function fitNav() {
+    if (!nav || !links) return;
+    NAV_STEPS.forEach(function (step) { root.classList.remove(step); });
+    for (var i = 0; i < NAV_STEPS.length && !navFits(); i++) root.classList.add(NAV_STEPS[i]);
+  }
+
+  /* The folded buttons open in a panel under the "more" one: open until clicked again, or away from,
+     or Escape. */
   var burger = document.getElementById("nav-burger");
   var tools = document.getElementById("nav-tools");
   if (burger && tools) {
@@ -419,6 +444,15 @@
       if (event.key === "Escape") setTools(false);
     });
   }
+
+  var navQueued = false;
+  window.addEventListener("resize", function () {
+    if (navQueued) return;
+    navQueued = true;
+    requestAnimationFrame(function () { navQueued = false; fitNav(); });
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNav);
+  fitNav();
 
   /* ---------- Page scrollbar ----------
      Takes over from the browser's bar on a computer (see .page-bar): the thumb's size and place are
