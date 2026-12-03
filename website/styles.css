@@ -967,10 +967,10 @@ a { color: inherit; }
   width: 91.304%;
   height: 96.175%;
   overflow: hidden;
-  /* The glass's own corner, 166px across a 1344px-wide by 2992px-tall screen. Belt and braces: the
-     bezel already covers the corners, this only keeps a background from squaring them off at a
-     fractional scale. */
-  border-radius: 12.35% / 5.55%;
+  /* A little less round than the opening in the frame's bezel, 156px on a 1344 by 2992 screen (see
+     make-device-frame.py), so the screen always reaches under it: any rounder, and the page showed
+     through between the screen and the bezel in all four corners. */
+  border-radius: 11.01% / 4.95%;
   background: var(--bg-2);
 }
 

@@ -21,10 +21,11 @@ What is kept and what is dropped:
     navigation bar included: both are drawn in the accent colour of whichever
     set the shot came from, and the page lets a visitor change that colour.
 
-The glass is cleared by its own geometry: the screen rectangle and corner radius
-of Android Studio's Pixel 10 Pro XL layout, the same ones the screenshots were
-framed with. Read off the pixels instead, a dark icon touching the edge of the
-screen passed for more bezel and was left behind as a black mark on the glass.
+The glass is cleared by its own geometry: the screen rectangle of Android
+Studio's Pixel 10 Pro XL layout, the one the screenshots were framed with, and
+the corner of the opening its frame art leaves in the bezel. Read off the pixels
+instead, a dark icon touching the edge of the screen passed for more bezel and
+was left behind as a black mark on the glass.
 
 Requires Pillow (pip install pillow).
 """
@@ -40,10 +41,13 @@ except ImportError:
 SOURCE = "green-2.png"
 OUTPUT = "device-frame.png"
 
-# The glass in the source image, from the device art's layout file: where the
-# screen sits, its size, and the radius of its corners.
+# The glass in the source image: where the screen sits and its size, from the
+# device art's layout file, and the radius of the opening in the art's bezel
+# (back.webp). The layout's own corner radius, 108, is where the screenshot is
+# clipped, under the bezel: cleared to that, the black of the bezel's corners
+# went with it.
 SCREEN = (60, 55, 1344, 2992)
-RADIUS = 108
+RADIUS = 156
 
 # The camera, measured off the source rather than assumed: a disc centred on the
 # screen's own midline. Restored whole to FEATHER_FROM, then faded out, so its
