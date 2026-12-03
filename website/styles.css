@@ -228,7 +228,8 @@ a { color: inherit; }
   width: 100%;
   max-width: var(--wrap);
   margin-inline: auto;
-  padding-inline: 24px;
+  --gutter: 24px;
+  padding-inline: var(--gutter);
 }
 
 .ico {
@@ -376,7 +377,7 @@ a { color: inherit; }
 :root[data-theme-mode="dark"] .ico-auto { display: none; }
 :root[data-theme-mode="dark"] .ico-moon { display: block; }
 
-.nav-burger { display: none; }
+.nav-burger, .nav-more { display: none; }
 
 .lang-btn {
   width: auto;
@@ -1907,12 +1908,12 @@ a { color: inherit; }
 .nav-burger[aria-expanded="true"] .ico-open { display: none; }
 .nav-burger[aria-expanded="true"] .ico-close { display: block; }
 
-/* and last, on a phone, everything folds into a menu behind a button at the header's left edge, as an
-   app's own drawer button sits, which unrolls the header downwards: the sections as a list with their
-   icons, the controls in a row under them. */
+/* and last, on a phone, the sections fold into a menu behind a button at the header's left edge, as an
+   app's own drawer button sits, which unrolls the header downwards as a list with their icons. The
+   controls stay in the header, on its right. */
 .nav-menu .nav-inner {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-rows: var(--nav-height);
   align-items: center;
   gap: 0 14px;
@@ -1923,7 +1924,18 @@ a { color: inherit; }
 .nav-menu .nav-inner > .brand { grid-area: 1 / 2; }
 .nav-menu .nav-burger .ico-open { display: none; }
 .nav-menu .nav-burger .ico-menu { display: block; }
-.nav-menu .nav-links, .nav-menu .nav-tools { display: none; }
+.nav-menu .nav-links { display: none; }
+.nav-menu .nav-tools {
+  grid-area: 1 / 3;
+  display: flex;
+  position: static;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.nav-menu .nav-tools .icon-btn { width: 38px; height: 38px; }
 .nav-menu.nav-open .nav-links {
   display: flex;
   grid-area: 2 / 1 / 3 / -1;
@@ -1935,16 +1947,24 @@ a { color: inherit; }
 }
 .nav-menu .nav-links a { padding: 12px 14px; font-size: 16px; }
 .nav-menu .nav-links .ico { display: block; }
-.nav-menu.nav-open .nav-tools {
-  display: flex;
-  grid-area: 3 / 1 / 4 / -1;
-  position: static;
-  padding: 4px 0 18px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
 .nav-burger[aria-expanded="true"] .ico-menu { display: none; }
+
+/* When even the controls do not fit beside the name, they fold behind a button of their own at the
+   header's right edge, and hang in a panel under it. */
+.nav-menu-more .nav-more { grid-area: 1 / 3; display: inline-grid; }
+.nav-menu-more .nav-inner { position: relative; }
+.nav-menu-more .nav-tools {
+  position: absolute;
+  top: calc(var(--nav-height) + 8px);
+  right: var(--gutter);
+  padding: 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--card-border);
+  background: var(--card);
+  box-shadow: var(--shadow);
+}
+.nav-menu-more:not(.nav-more-open) .nav-tools { display: none; }
+.nav-menu-more.nav-more-open .nav-tools { display: flex; }
 
 @media (max-width: 520px) {
   .nav-inner { column-gap: 12px; }
@@ -1952,7 +1972,7 @@ a { color: inherit; }
 
 @media (max-width: 600px) {
   body { font-size: 16px; }
-  .wrap { padding-inline: 18px; }
+  .wrap { --gutter: 18px; }
   .gallery { padding-inline: 18px; }
   .footer-links { gap: 34px; }
   .hero-cta .btn { flex: 1 1 100%; }

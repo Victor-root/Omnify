@@ -405,12 +405,22 @@
   /* What the header gives up when it runs short of room, measured in the language on screen rather than
      set at a fixed width: a width that fitted Russian folded the French header on screens it fitted.
      In this order, each kept once taken: the sections drop their icons, then the colour, language and
-     theme buttons and the GitHub link fold behind a "more" button, and last everything folds into a
-     menu, as on a phone (see .nav-no-icons, .nav-tools-folded, .nav-menu). */
-  var NAV_STEPS = ["nav-no-icons", "nav-tools-folded", "nav-menu"];
+     theme buttons and the GitHub link fold behind a "more" button, then the sections fold into a menu
+     as on a phone, with the controls kept on the header's right, and last those fold behind their own
+     "more" button too (see .nav-no-icons, .nav-tools-folded, .nav-menu, .nav-menu-more). */
+  var NAV_STEPS = ["nav-no-icons", "nav-tools-folded", "nav-menu", "nav-menu-more"];
+  function menuFits() {
+    var inner = nav.querySelector(".nav-inner").getBoundingClientRect();
+    var name = nav.querySelector(".brand span:last-child");
+    var tools = nav.querySelector(".nav-tools").getBoundingClientRect();
+    var start = name.getClientRects().length ? name.getBoundingClientRect().right
+      : nav.querySelector(".brand img").getBoundingClientRect().right;
+    return start + 8 <= tools.left && tools.right <= inner.right;
+  }
   function navFits() {
-    /* Nothing to fit once the header is down to its last step, or when the page hides the sections. */
-    if (root.classList.contains("nav-menu") || !links.getClientRects().length) return true;
+    if (root.classList.contains("nav-menu-more")) return true;
+    if (root.classList.contains("nav-menu")) return menuFits();
+    if (!links.getClientRects().length) return true;
     var inner = nav.querySelector(".nav-inner").getBoundingClientRect();
     var brand = nav.querySelector(".brand").getBoundingClientRect();
     var actions = nav.querySelector(".nav-actions").getBoundingClientRect();
@@ -428,19 +438,32 @@
   /* The button opens what is folded behind it, the controls' panel or the whole menu: open until
      clicked again, or away from, or a section followed, or Escape. */
   var burger = document.getElementById("nav-burger");
-  if (burger && links) {
-    var setNavOpen = function (open) {
-      root.classList.toggle("nav-open", open);
-      burger.setAttribute("aria-expanded", open ? "true" : "false");
+  var more = document.getElementById("nav-more");
+  if (burger && more && links) {
+    var folds = [
+      { button: burger, open: "nav-open" },
+      { button: more, open: "nav-more-open" }
+    ];
+    var closeNav = function (except) {
+      folds.forEach(function (fold) {
+        if (fold === except) return;
+        root.classList.remove(fold.open);
+        fold.button.setAttribute("aria-expanded", "false");
+      });
     };
-    burger.addEventListener("click", function () {
-      setNavOpen(!root.classList.contains("nav-open"));
+    folds.forEach(function (fold) {
+      fold.button.addEventListener("click", function () {
+        var open = !root.classList.contains(fold.open);
+        closeNav(fold);
+        root.classList.toggle(fold.open, open);
+        fold.button.setAttribute("aria-expanded", open ? "true" : "false");
+      });
     });
     document.addEventListener("click", function (event) {
-      if (!nav.contains(event.target) || event.target.closest("#nav-links a")) setNavOpen(false);
+      if (!nav.contains(event.target) || event.target.closest("#nav-links a")) closeNav();
     });
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") setNavOpen(false);
+      if (event.key === "Escape") closeNav();
     });
   }
 
