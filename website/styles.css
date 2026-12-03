@@ -668,13 +668,13 @@ a { color: inherit; }
     font-size: min(clamp(2.6rem, 6.2vw, 4.4rem), calc(var(--screen) * 0.07));
     margin-top: min(22px, calc(var(--screen) * 0.022));
   }
-  .lede {
+  .hero .lede {
     font-size: min(clamp(1.02rem, 1.6vw, 1.18rem), max(0.9rem, calc(var(--screen) * 0.023)));
     margin-top: min(22px, calc(var(--screen) * 0.022));
   }
-  .hero-cta { margin-top: min(32px, calc(var(--screen) * 0.032)); }
-  .hero-meta { margin-top: min(30px, calc(var(--screen) * 0.03)); }
-  .hero-shots { height: min(clamp(400px, 46vw, 560px), calc(var(--screen) - 73px - 96px)); }
+  .hero .hero-cta { margin-top: min(32px, calc(var(--screen) * 0.032)); }
+  .hero .hero-meta { margin-top: min(30px, calc(var(--screen) * 0.03)); }
+  .hero .hero-shots { height: min(clamp(400px, 46vw, 560px), calc(var(--screen) - 73px - 96px)); }
 }
 
 /* ---------- Strip ---------- */

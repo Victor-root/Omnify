@@ -129,7 +129,7 @@
             backing.setAttribute("width", markSize + pad * 2);
             backing.setAttribute("height", markSize + pad * 2);
             backing.setAttribute("rx", pad * 2);
-            backing.setAttribute("fill", "#fff");
+            backing.setAttribute("fill", "#1a1c1b");
             svg.appendChild(backing);
 
             var mark = document.createElementNS(svgNs, "image");
