@@ -683,15 +683,24 @@ a { color: inherit; }
      redraw (scrolling, a text selection). This heads that off at the source. */
   will-change: transform;
 }
-.s1 { height: 84%; left: 0;    top: 10%; transform: rotate(-7deg); z-index: 1; }
-.s2 { height: 96%; left: 30%;  top: 2%;  transform: rotate(2deg);  z-index: 3; }
-.s3 { height: 76%; right: -2%; top: 20%; transform: rotate(9deg);  z-index: 2; }
+/* A fan: the centre phone in front, the two beside it tilted away and each shown by about three
+   quarters of its width, so what is on them can be read. */
+.s1 { height: 88%; left: -8%;  top: 9%;  transform: rotate(-7deg); z-index: 1; }
+.s2 { height: 94%; left: 48%;  top: 3%;  transform: translateX(-50%) rotate(2deg); z-index: 3; }
+.s3 { height: 84%; right: -12%; top: 16%; transform: rotate(8deg);  z-index: 2; }
 
 /* Beside the screenshots, on a computer, the hero is the whole first screen: it fills what the header
    (72px and its border) leaves and sits in the middle of it, rather than starting under the header and
    ending wherever its text does. A laptop's screen is too short for it at its full size, so the title,
    the intro, the gaps between them and the phones also follow the screen's height (--screen, divided
    back from the zoom) and give up just enough size for the whole hero to fit. */
+/* Between a small laptop and a phone the column the phones sit in has little room beside it, so they
+   overhang it less. */
+@media (min-width: 981px) and (max-width: 1279px) {
+  .s1 { left: -3%; }
+  .s3 { right: -3%; }
+}
+
 @media (min-width: 981px) {
   .hero {
     --screen: calc(100svh / var(--zoom));
@@ -1873,7 +1882,9 @@ a { color: inherit; }
   /* width is explicit because margin-inline:auto makes a grid item shrink to fit
      its content, and every screenshot in here is absolutely positioned, so that
      content measures zero: the box collapsed to 0 wide and left a tall gap. */
-  .hero-shots { width: 100%; height: min(78vw, 440px); max-width: 560px; margin-inline: auto; }
+  .hero-shots { width: 100%; height: auto; aspect-ratio: 1 / 1.02; max-width: 440px; margin-inline: auto; }
+  .s1 { left: 0; }
+  .s3 { right: -2%; }
   /* minmax(0, 1fr), not 1fr: a bare 1fr is minmax(auto, 1fr), and auto means "never narrower than
      what is inside". One unbreakable row in the external-sources card (an icon, a repo name and a
      chip side by side) therefore set the column's width and pushed the whole page 8px past the

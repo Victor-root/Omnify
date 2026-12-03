@@ -42,9 +42,12 @@ locales in `i18n.js`, and eight files named after its id.
 The three hero shots are stacked, not shown side by side, so the order decides
 the layout:
 
-- `-1` sits on the **left**, tilted back, partly behind the middle one
-- `-2` is the **centre** one, in front and the tallest
-- `-3` sits on the **right**, tilted forward, partly behind the middle one
+- `-1` sits on the **left**, tilted back, partly behind the middle one: the
+  Repositories page on its External tab, with ente, Brave, Shevery, Vela Maps,
+  WM Keyboard and Fluxer added
+- `-2` is the **centre** one, in front and the tallest: Explore
+- `-3` sits on the **right**, tilted forward, partly behind the middle one: the
+  Updates tab, "Everything is up to date"
 
 `-2` is the most visible of the three, so it is worth giving it the screen that
 best sells the app. Each set should show three different screens rather than the
