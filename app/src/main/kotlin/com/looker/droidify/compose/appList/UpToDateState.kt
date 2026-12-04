@@ -374,15 +374,11 @@ private fun TvCheckNowButton(isChecking: Boolean, onClick: () -> Unit, modifier:
     val angle = refreshAngle(isChecking)
     val container = LocalContentColor.current
     val content = MaterialTheme.colorScheme.primary
+    // Never disabled while a check runs, only deaf to presses: a disabled button can't hold the focus, which
+    // went back to the sidebar the moment it was pressed.
     Button(
-        onClick = onClick,
-        enabled = !isChecking,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = container,
-            contentColor = content,
-            disabledContainerColor = container,
-            disabledContentColor = content,
-        ),
+        onClick = { if (!isChecking) onClick() },
+        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
         // Rests a little smaller and grows back to the card's width on focus: grown past it, it spilled out.
         modifier = modifier.fillMaxWidth().height(56.dp).tvActionFocusScale(fillWidth = true, debugLabel = "tv-check-now"),
     ) {
