@@ -156,6 +156,7 @@ class MainComposeActivity : ComponentActivity() {
         private const val KEY_ADAPTIVE_ICON_RESCAN_V1 = "adaptive_icon_rescan_v1"
         private const val KEY_ADAPTIVE_ICON_DRAWABLE_RESCAN_V1 = "adaptive_icon_drawable_rescan_v1"
         private const val KEY_ADAPTIVE_ICON_COLOR_RESCAN_V1 = "adaptive_icon_color_rescan_v1"
+        private const val KEY_ADAPTIVE_ICON_COLOUR_ALIAS_RESCAN_V1 = "adaptive_icon_colour_alias_rescan_v1"
         private const val KEY_ADAPTIVE_ICON_RETRY_V1 = "adaptive_icon_retry_v1"
     }
 
@@ -782,16 +783,20 @@ class MainComposeActivity : ComponentActivity() {
             }
 
             // One-time: recompose every already-tracked source's adaptive icon once more, regardless of
-            // whether one is already cached for it, now that resolveColour also prioritises a real
-            // colors.xml before the MAX_COLOUR_FILES cap (fixed) instead of taking the tree listing's raw
-            // order: a monorepo with several modules, each contributing its own res/values/ folder of
-            // mostly unrelated files (attrs, dimens, styles…), can crowd the one file that actually
-            // declares the background colour past that cap. Confirmed on topjohnwu/Magisk: its background
-            // stayed transparent (the app's own dark surface showing through) instead of the repo's real
-            // teal, because the cap cut off 2 files short of reaching
-            // app/core/src/main/res/values/colors.xml. Not gated on "no cached icon" like the migration
-            // above: a wrong-but-present icon wouldn't be caught by that check at all.
-            if (!firstRunPrefs.getBoolean(KEY_ADAPTIVE_ICON_COLOR_RESCAN_V1, false)) {
+            // whether one is already cached for it, now that resolveColour (fixed) prioritises a real
+            // colors.xml before the MAX_COLOUR_FILES cap instead of taking the tree listing's raw
+            // order, and follows a colour that names another colour. A monorepo with several modules, each
+            // contributing its own res/values/ folder of mostly unrelated files (attrs, dimens, styles…),
+            // can crowd the one file that actually declares the background colour past that cap:
+            // confirmed on topjohnwu/Magisk, whose background stayed transparent (the app's own dark
+            // surface showing through) instead of the repo's real teal. A background written as
+            // <color name="color_primary_light">@color/google_blue_600</color> was read as nothing, which
+            // drew Victor-root/VFiles' blue icon on black. Not gated on "no cached icon" like the migration
+            // above: a wrong-but-present icon wouldn't be caught by that check at all. One pass for both
+            // fixes, whichever of them this install has not had yet.
+            if (!firstRunPrefs.getBoolean(KEY_ADAPTIVE_ICON_COLOR_RESCAN_V1, false) ||
+                !firstRunPrefs.getBoolean(KEY_ADAPTIVE_ICON_COLOUR_ALIAS_RESCAN_V1, false)
+            ) {
                 val trackedApps = externalAppRepository.getApps().filter { app ->
                     app.adaptiveIconChecked && !app.iconOverridden &&
                         app.packageName?.let(externalRefresher::isInstalled) != true
@@ -808,7 +813,10 @@ class MainComposeActivity : ComponentActivity() {
                         }.awaitAll()
                     }
                 }
-                firstRunPrefs.edit().putBoolean(KEY_ADAPTIVE_ICON_COLOR_RESCAN_V1, true).apply()
+                firstRunPrefs.edit()
+                    .putBoolean(KEY_ADAPTIVE_ICON_COLOR_RESCAN_V1, true)
+                    .putBoolean(KEY_ADAPTIVE_ICON_COLOUR_ALIAS_RESCAN_V1, true)
+                    .apply()
             }
 
             // One-time: hand every source still without a composed icon back to the regular refresh, which
