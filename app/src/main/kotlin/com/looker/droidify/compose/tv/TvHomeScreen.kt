@@ -98,7 +98,9 @@ import com.looker.droidify.compose.appList.SECTION_RECENTLY_UPDATED
 import com.looker.droidify.compose.appList.SECTION_ROOT
 import com.looker.droidify.compose.appList.SECTION_SHIZUKU
 import com.looker.droidify.compose.appList.SECTION_WHATS_NEW
+import com.looker.droidify.compose.appList.UPDATE_ALL_FADE_MS
 import com.looker.droidify.compose.appList.UpToDateState
+import com.looker.droidify.compose.appList.UpdateAllButton
 import com.looker.droidify.compose.appList.UpdatingApps
 import com.looker.droidify.compose.appList.followedApps
 import com.looker.droidify.compose.appList.rememberCarouselState
@@ -131,6 +133,7 @@ import com.looker.droidify.data.model.CatalogCategory
 import com.looker.droidify.external.ExternalApp
 import com.looker.droidify.external.shownOnExternalTab
 import com.looker.droidify.utility.diagnostics.DiagnosticLog
+import com.looker.droidify.work.BatchUpdateProgress
 import kotlin.time.Duration
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -557,6 +560,7 @@ fun TvHomeScreen(
                     externalInstalledKeys = externalInstalledKeys,
                     onExternalAppClick = openExternal,
                     isUpdatingAll = isUpdatingAll,
+                    batch = batchUpdate,
                     updating = updating,
                     onUpdateAll = { viewModel.updateAll(externalUpdates.map { it.key }) },
                     onCancelUpdateAll = viewModel::cancelUpdateAll,
@@ -1047,6 +1051,8 @@ private fun TvAppGrid(
     // More of the grid after its tiles, keeping it on screen even with no tile to show: the Installed
     // grid's other apps, whose heading holds a filter.
     trailing: (LazyGridScope.() -> Unit)? = null,
+    // The grid's first rows, before its tiles: the Updates grid's full-width "Update all" button.
+    leading: (LazyGridScope.() -> Unit)? = null,
     restoreFocusId: String? = null,
     restoreRequester: FocusRequester = remember { FocusRequester() },
 ) {
@@ -1089,6 +1095,7 @@ private fun TvAppGrid(
                     horizontalArrangement = spacedBy(18.dp),
                     verticalArrangement = spacedBy(18.dp),
                 ) {
+                    leading?.invoke(this)
                     gridItems(appTiles, key = { it.item.appId }, contentType = { "tv-app" }) { tile ->
                         val app = tile.item
                         TvAppCard(
@@ -1187,6 +1194,8 @@ private fun TvUpdates(
     externalInstalledKeys: Set<String>,
     onExternalAppClick: (String) -> Unit,
     isUpdatingAll: Boolean,
+    // Live state of the running batch, for the button's progress (see UpdateAllButton).
+    batch: BatchUpdateProgress.State?,
     updating: UpdatingApps,
     onUpdateAll: () -> Unit,
     onCancelUpdateAll: () -> Unit,
@@ -1228,29 +1237,24 @@ private fun TvUpdates(
         },
         restoreFocusId = restoreFocusId,
         restoreRequester = restoreRequester,
-        header = {
-            // Fades out with the last update rather than vanishing ahead of its tile, as on the phone.
-            AnimatedVisibility(
-                visible = apps.isNotEmpty() || externalApps.isNotEmpty(),
-                enter = fadeIn(),
-                exit = fadeOut(tween(250)),
-            ) {
-                // Becomes the way to stop a running batch rather than sitting disabled, same as the
-                // phone screen's own button and for the same reason (see UpdateAllButton): a run can
-                // wedge on a system confirmation nobody answered, and a disabled button leaves a TV
-                // with no way at all to get out of it.
-                Button(
-                    onClick = if (isUpdatingAll) onCancelUpdateAll else onUpdateAll,
-                    modifier = Modifier
-                        .tvBringIntoViewOnFocus()
-                        .tvActionFocusScale(fillWidth = false, debugLabel = "updateAll"),
+        // The phone's Updates tab, on a television: "Update all" as one full-width button above the tiles,
+        // with the count, and while a batch runs how far it has come and the way to stop it (see
+        // UpdateAllButton). It fades with the first update and the last, as on the phone.
+        leading = {
+            item(span = { GridItemSpan(maxLineSpan) }, key = "update-all") {
+                Box(
+                    Modifier.animateItem(
+                        fadeInSpec = tween(UPDATE_ALL_FADE_MS, delayMillis = EMPTY_STATE_EXIT_MS),
+                        placementSpec = null,
+                        fadeOutSpec = tween(UPDATE_ALL_FADE_MS),
+                    ),
                 ) {
-                    Text(
-                        text = if (isUpdatingAll) {
-                            stringResource(R.string.cancel)
-                        } else {
-                            stringResource(R.string.update_all)
-                        },
+                    UpdateAllButton(
+                        count = apps.size + externalApps.size,
+                        isUpdating = isUpdatingAll,
+                        batch = batch,
+                        onClick = onUpdateAll,
+                        onCancel = onCancelUpdateAll,
                     )
                 }
             }

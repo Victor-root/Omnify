@@ -1706,7 +1706,7 @@ private fun EmptyTabMessage(tab: AppTab) {
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun UpdateAllButton(
+internal fun UpdateAllButton(
     count: Int,
     isUpdating: Boolean,
     // Live state of the running batch, so the button says how far the whole run has come instead of
@@ -2386,7 +2386,7 @@ private fun BackgroundChecksBanner(onOpenSettings: () -> Unit, onDismiss: () -> 
 }
 
 /** How long the Updates tab's "Update all" button takes to fade out with the last update, or in with the first. */
-private const val UPDATE_ALL_FADE_MS = 250
+internal const val UPDATE_ALL_FADE_MS = 250
 
 /** The share of the button's content colour its progress ring's track takes, on the accent. */
 private const val PROGRESS_TRACK_ALPHA = 0.3f
