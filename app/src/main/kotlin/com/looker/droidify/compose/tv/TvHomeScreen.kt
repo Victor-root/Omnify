@@ -326,6 +326,10 @@ fun TvHomeScreen(
     }
 
     val railFocus = remember { FocusRequester() }
+    // A cold start puts the focus on the rail's Search button, and keeps it there until the remote is first
+    // used (any key), so the home finishing its content does not move it to a card under the user's thumb.
+    val searchFocus = remember { FocusRequester() }
+    var landOnSearch by rememberSaveable { mutableStateOf(true) }
     // Whether Explore currently leads with the favourites carousel (see TvExplore) instead of "Made for
     // TV"/whatever else is first. Comes from a different source (settingsRepository's favourites store)
     // than catalogLoading (the catalogue sync) below, so it can still be a beat behind even once
@@ -371,6 +375,10 @@ fun TvHomeScreen(
         WebViewWarmUp.run(context.applicationContext)
     }
     LaunchedEffect(section, catalogLoading, exploreLoading) {
+        if (landOnSearch && restoreFocusId == null) {
+            runCatching { searchFocus.requestFocus() }
+            return@LaunchedEffect
+        }
         if (catalogLoading && section != TvSection.EXTERNAL || exploreLoading) {
             runCatching { railFocus.requestFocus() }
             return@LaunchedEffect
@@ -424,7 +432,12 @@ fun TvHomeScreen(
     }
 
     // No fill of its own: the opaque rail and the content's TvAccentBackground cover every pixel of it.
-    Row(modifier = Modifier.fillMaxSize()) {
+    Row(
+        modifier = Modifier.fillMaxSize().onPreviewKeyEvent {
+            landOnSearch = false
+            false
+        },
+    ) {
         TvNavRail(
             section = section,
             // Both halves of the Updates grid, so the badge counts what that grid lists.
@@ -436,12 +449,14 @@ fun TvHomeScreen(
             restoreFocusId = restoreFocusId,
             restoreRequester = restoreRequester,
             sectionFocus = railSectionFocus,
+            searchFocus = searchFocus,
             modifier = Modifier
                 .focusRequester(railFocus)
                 .onFocusChanged { railFocused = it.hasFocus },
-            onSelect = { restoreFocusId = null; section = it },
+            onSelect = { restoreFocusId = null; landOnSearch = false; section = it },
             onSearch = {
                 restoreFocusId = null
+                landOnSearch = false
                 viewModel.selectTab(AppTab.AVAILABLE)
                 section = TvSection.SEARCH
             },
@@ -629,6 +644,8 @@ private fun TvNavRail(
     restoreRequester: FocusRequester,
     // The button of the section shown, where the focus comes back to the rail.
     sectionFocus: FocusRequester,
+    // The Search button, where a cold start puts the focus.
+    searchFocus: FocusRequester,
     modifier: Modifier = Modifier,
     onSelect: (TvSection) -> Unit,
     onSearch: () -> Unit,
@@ -678,7 +695,7 @@ private fun TvNavRail(
             painterResource(R.drawable.ic_tv_search),
             stringResource(R.string.search),
             false,
-            modifier = sectionTarget(TvSection.SEARCH),
+            modifier = sectionTarget(TvSection.SEARCH).focusRequester(searchFocus),
         ) { onSearch() }
         TvRailButton(
             painterResource(R.drawable.ic_tv_explore),
