@@ -58,6 +58,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -1068,6 +1069,11 @@ class AppListViewModel @Inject constructor(
     /** The rows of the last build kept on disk, shown at once on the next cold start ([tvAppRows]). */
     private val tvRowsSnapshot = TvRowsSnapshot(context)
 
+    /** Set once the rows of the last build are on screen: the rebuild behind them then waits a moment
+     *  ([TV_REBUILD_DELAY_MS]) so the icons of those rows are not left behind its queries. */
+    @Volatile
+    private var tvSnapshotShown = false
+
     /**
      * The TV-only home, in rows like the full catalogue's rather than one grid of everything: favourites,
      * each repository the user added ([ownRepositoryApps], all its apps), the newest and the recently updated, then a row per category, the
@@ -1095,6 +1101,10 @@ class AppListViewModel @Inject constructor(
                 if (!isTelevisionDevice) {
                     emit(emptyList())
                     return@transformLatest
+                }
+                if (tvSnapshotShown) {
+                    delay(TV_REBUILD_DELAY_MS)
+                    tvSnapshotShown = false
                 }
                 val startedAt = if (BuildConfig.DIAGNOSTICS) SystemClock.elapsedRealtime() else 0L
                 val tvPackages = input.tvApps.mapTo(HashSet()) { it.packageName }
@@ -1165,6 +1175,7 @@ class AppListViewModel @Inject constructor(
                 if (!isTelevisionDevice) return@onStart
                 tvRowsSnapshot.load()?.let { snapshot ->
                     tvCategoryRows = snapshot.categoryRows
+                    tvSnapshotShown = true
                     emit(snapshot.rows)
                 }
             }
@@ -1339,6 +1350,9 @@ private data class TvRowsInput(
 
 /** A category with fewer apps for TV than this goes into the TV home's "Other" row. */
 private const val MIN_CATEGORY_ROW = 3
+
+/** How long the TV rows' rebuild waits behind the rows of the last build already shown. */
+private const val TV_REBUILD_DELAY_MS = 1_500L
 
 /** Apps shown as a row under its [name]: a repository's, a category's… */
 data class AppRow(val name: String, val apps: List<AppMinimal>)

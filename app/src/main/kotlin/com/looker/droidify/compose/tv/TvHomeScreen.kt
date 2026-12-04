@@ -268,11 +268,7 @@ fun TvHomeScreen(
         externalViewModel.refresh()
         externalViewModel.refreshInstalled()
     }
-    // Once the home has its content, so it doesn't compete with the first screen of the run.
     val context = LocalContext.current
-    LaunchedEffect(catalogLoading) {
-        if (!catalogLoading) WebViewWarmUp.run(context.applicationContext)
-    }
 
     val installedPackages = remember(installedVersionNames) { installedVersionNames.keys }
 
@@ -363,6 +359,13 @@ fun TvHomeScreen(
     } else {
         newApps.isEmpty() && recentlyUpdatedApps.isEmpty() && favouriteApps.isEmpty() &&
             ownRepositoryApps.isEmpty() && tvApps.isEmpty() && mostDownloadedApps.isEmpty()
+    }
+    // Once the home has its content and its icons have had their turn, so it doesn't compete with the first
+    // screen of the run: loading the WebView engine is heavy for a slow television's processor.
+    LaunchedEffect(catalogLoading, exploreLoading) {
+        if (catalogLoading || exploreLoading) return@LaunchedEffect
+        delay(WEBVIEW_WARM_UP_DELAY_MS)
+        WebViewWarmUp.run(context.applicationContext)
     }
     LaunchedEffect(section, catalogLoading, exploreLoading) {
         if (catalogLoading && section != TvSection.EXTERNAL || exploreLoading) {
@@ -1015,6 +1018,7 @@ private fun rowFocusId(row: String, cardId: String): String = "row:$row|$cardId"
 private const val TV_HOME_PREFS = "tv_home"
 private const val KEY_CATALOG_READY = "catalog_ready"
 
+private const val WEBVIEW_WARM_UP_DELAY_MS = 3_000L
 private const val SKELETON_ROWS = 3
 private const val SKELETON_CARDS = 6
 

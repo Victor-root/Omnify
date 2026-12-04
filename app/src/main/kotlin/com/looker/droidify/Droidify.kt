@@ -108,6 +108,7 @@ class Droidify : Application(), SingletonImageLoader.Factory, Configuration.Prov
 
         // A fresh install seeds its default repos from MainComposeActivity and syncs the ones picked on
         // the welcome page, so there's no legacy "database created -> full sync" step here any more.
+        repoAuthorizations = repoRepository.authorizations.stateIn(appScope, SharingStarted.Eagerly, null)
         installPrompt.attach(this)
         listenApplications()
         checkLanguage()
@@ -273,23 +274,22 @@ class Droidify : Application(), SingletonImageLoader.Factory, Configuration.Prov
             .crossfade(false)
             .components {
                 add(KtorNetworkFetcherFactory(httpClient = { httpClient }))
-                add(RepoAuthInterceptor(repoAuthorizations()))
+                add(RepoAuthInterceptor(repoAuthorizations))
                 add(FallbackIconInterceptor())
             }
             .build()
     }
 
     /**
-     * The repository logins, kept in memory from the first image onwards.
+     * The repository logins, kept in memory from the start of the process.
      *
-     * Collected here rather than at launch: the image loader is built when the first image is asked
-     * for, which is also the first moment any of this matters. Starts as null, which
-     * [RepoAuthInterceptor] waits on, so an image asked for in that same instant isn't sent off
-     * without the login it needs.
+     * Read as soon as the process starts rather than when the first image is asked for: every image waits
+     * on them (see [RepoAuthInterceptor]), and read only then, on a slow television still busy opening
+     * the database, they held back every icon of the home for seconds. Null until read, which
+     * [RepoAuthInterceptor] waits on, so an image asked for in that instant isn't sent off without the
+     * login it needs.
      */
-    private fun repoAuthorizations(): StateFlow<Map<String, String>?> = repoRepository
-        .authorizations
-        .stateIn(appScope, SharingStarted.Eagerly, null)
+    private lateinit var repoAuthorizations: StateFlow<Map<String, String>?>
 }
 
 /**
