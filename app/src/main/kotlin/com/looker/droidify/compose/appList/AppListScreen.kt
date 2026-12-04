@@ -131,6 +131,7 @@ import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.compose.components.accentFill
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.shrinkToFit
+import com.looker.droidify.compose.components.tvActionFocusScale
 import com.looker.droidify.compose.components.tvTypeOnOk
 import com.looker.droidify.compose.components.Departing
 import com.looker.droidify.compose.components.EMPTY_STATE_EXIT_MS
@@ -159,7 +160,6 @@ import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.ScrollToTopFab
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.tvDpadDownTo
-import com.looker.droidify.compose.components.tvFocusOutline
 import com.looker.droidify.compose.components.tvFocusScale
 import com.looker.droidify.compose.deviceApp.DeviceAppsHeading
 import com.looker.droidify.compose.theme.AccentBarHeight
@@ -1727,9 +1727,9 @@ internal fun UpdateAllButton(
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
         modifier = Modifier
             .fillMaxWidth()
-            // TV only: an accent outline around the focused button (no-op on touch); a full-width row
-            // can't scale without overflowing the screen.
-            .tvFocusOutline(shape)
+            // TV only (no-op on touch): rests a little smaller and grows back to the full width on focus,
+            // like the up-to-date card's "Check now", since a full-width row grown past it would overflow.
+            .tvActionFocusScale(fillWidth = true, debugLabel = "update-all")
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .background(accentFill(), shape),
     ) {
