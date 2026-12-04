@@ -73,6 +73,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.transformLatest
@@ -1064,6 +1065,9 @@ class AppListViewModel @Inject constructor(
     @Volatile
     private var tvCategoryRows: List<AppRow> = emptyList()
 
+    /** The rows of the last build kept on disk, shown at once on the next cold start ([tvAppRows]). */
+    private val tvRowsSnapshot = TvRowsSnapshot(context)
+
     /**
      * The TV-only home, in rows like the full catalogue's rather than one grid of everything: favourites,
      * each repository the user added ([ownRepositoryApps], all its apps), the newest and the recently updated, then a row per category, the
@@ -1075,7 +1079,8 @@ class AppListViewModel @Inject constructor(
      * Null until first built. The leading rows come first, the category ones (a query each) after them:
      * waiting for all of it showed the old grid in their place at every start, and the inputs arriving
      * one by one restarted the whole build each time. While a rebuild runs, the category rows already
-     * built stay in place rather than vanishing until it ends.
+     * built stay in place rather than vanishing until it ends. A start begins with the rows of the last
+     * build, read from disk ([TvRowsSnapshot]), so a slow television shows them instead of its loader.
      */
     val tvAppRows: StateFlow<List<AppRow>?> =
         combine(
@@ -1145,7 +1150,9 @@ class AppListViewModel @Inject constructor(
                     small.flatMap { it.second }.distinctBy { it.packageName }.takeIf { it.isNotEmpty() }
                         ?.let { add(AppRow(context.getString(R.string.other), it)) }
                 }
-                emit(leading + tvCategoryRows)
+                val built = leading + tvCategoryRows
+                emit(built)
+                viewModelScope.launch { tvRowsSnapshot.save(built, tvCategoryRows) }
                 if (BuildConfig.DIAGNOSTICS) {
                     DiagnosticLog.log(
                         "TV rows: ${input.categories.size} categories built in " +
@@ -1154,6 +1161,13 @@ class AppListViewModel @Inject constructor(
                 }
             }
             .distinctUntilChanged()
+            .onStart {
+                if (!isTelevisionDevice) return@onStart
+                tvRowsSnapshot.load()?.let { snapshot ->
+                    tvCategoryRows = snapshot.categoryRows
+                    emit(snapshot.rows)
+                }
+            }
             .flowOn(Dispatchers.Default)
             .asHomeState(null)
 

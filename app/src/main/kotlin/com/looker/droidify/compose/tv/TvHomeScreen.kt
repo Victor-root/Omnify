@@ -1,6 +1,7 @@
 package com.looker.droidify.compose.tv
 
 import android.app.Activity
+import android.content.Context
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -233,7 +234,11 @@ fun TvHomeScreen(
     val syncFraction by viewModel.syncFraction.collectAsStateWithLifecycle()
     val catalogEmpty by viewModel.catalogEmpty.collectAsStateWithLifecycle()
     val noRepositoryEnabled by viewModel.noRepositoryEnabled.collectAsStateWithLifecycle()
-    var catalogReady by rememberSaveable { mutableStateOf(false) }
+    // Remembered across launches: the catalogue was ready once, so a later cold start goes straight to the
+    // home instead of waiting on the database to say it isn't empty, which on a slow television is long
+    // enough to show the loader at every start.
+    val launchPrefs = LocalContext.current.getSharedPreferences(TV_HOME_PREFS, Context.MODE_PRIVATE)
+    var catalogReady by rememberSaveable { mutableStateOf(launchPrefs.getBoolean(KEY_CATALOG_READY, false)) }
     var firstSyncFromEmpty by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(isSyncing, catalogEmpty) {
         if (catalogReady) return@LaunchedEffect
@@ -243,6 +248,7 @@ fun TvHomeScreen(
         } else if (catalogEmpty == false) {
             catalogReady = true
         }
+        if (catalogReady) launchPrefs.edit().putBoolean(KEY_CATALOG_READY, true).apply()
     }
     // The External tab loads its own data (not the F-Droid catalogue), so it's never behind this loader.
     // No repository switched on and nothing in the catalogue: no first sync is coming, so the loader
@@ -955,6 +961,10 @@ private fun rowFocusId(row: String, cardId: String): String = "row:$row|$cardId"
 // ---------------------------------------------------------------------------------------------------
 // Grids (Installed / Updates / External / Search results)
 // ---------------------------------------------------------------------------------------------------
+
+/** Where the home keeps what it remembers from one launch to the next. */
+private const val TV_HOME_PREFS = "tv_home"
+private const val KEY_CATALOG_READY = "catalog_ready"
 
 private val CardWidth = 132.dp
 private val TileSize = 116.dp
