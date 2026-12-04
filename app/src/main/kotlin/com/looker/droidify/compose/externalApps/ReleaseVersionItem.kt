@@ -504,11 +504,15 @@ private fun formatReleaseDate(context: Context, iso: String): String? {
 internal fun PrereleaseBadge(onCard: Boolean = false) {
     VersionChip(
         text = stringResource(R.string.external_prerelease_label),
-        container = MaterialTheme.colorScheme.errorContainer,
-        content = MaterialTheme.colorScheme.onErrorContainer,
+        container = PrereleaseBadgeColor,
+        content = Color.White,
         onCard = onCard,
     )
 }
+
+/** The pre-release pill's full orange in both themes, like the capability badges beside it: the theme's own
+ *  error tones turn pale in the dark one. */
+private val PrereleaseBadgeColor = Color(0xFFD84315)
 
 /** A version's chip, no taller than the version's own title line in the list ([onCard] aside). */
 @Composable
