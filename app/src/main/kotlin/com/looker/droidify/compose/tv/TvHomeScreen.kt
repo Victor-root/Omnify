@@ -107,6 +107,7 @@ import com.looker.droidify.compose.appList.restoreFocusTarget
 import com.looker.droidify.compose.components.CatalogOfflineState
 import com.looker.droidify.compose.components.InstalledCheck
 import com.looker.droidify.compose.components.NoSourcesState
+import com.looker.droidify.compose.components.Skeleton
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.UpdateRingIcon
 import com.looker.droidify.compose.components.animatedBackground
@@ -354,10 +355,17 @@ fun TvHomeScreen(
     // focusable, so focus is parked on the rail instead — Android TV must always have a focused element
     // or the first remote press ANRs the app. On return from a detail screen we first try to restore the
     // exact card that was opened (restoreRequester is attached to it), falling back to the section content.
-    // The TV-only rows have a loader of their own while their first ones are built, as focusless.
-    val tvRowsLoading = section == TvSection.EXPLORE && tvOnly && tvAppRows == null
-    LaunchedEffect(section, catalogLoading, tvRowsLoading) {
-        if (catalogLoading && section != TvSection.EXTERNAL || tvRowsLoading) {
+    // Explore shows placeholder rows, as focusless as the loader, while what goes in them is read: the
+    // TV-only rows until their first ones are built, the plain carousels until one has something. Only for
+    // a catalogue known to hold apps (catalogEmpty), so an empty one is not left on placeholders for ever.
+    val exploreLoading = section == TvSection.EXPLORE && !catalogLoading && catalogEmpty != true && if (tvOnly) {
+        tvAppRows == null
+    } else {
+        newApps.isEmpty() && recentlyUpdatedApps.isEmpty() && favouriteApps.isEmpty() &&
+            ownRepositoryApps.isEmpty() && tvApps.isEmpty() && mostDownloadedApps.isEmpty()
+    }
+    LaunchedEffect(section, catalogLoading, exploreLoading) {
+        if (catalogLoading && section != TvSection.EXTERNAL || exploreLoading) {
             runCatching { railFocus.requestFocus() }
             return@LaunchedEffect
         }
@@ -465,9 +473,12 @@ fun TvHomeScreen(
                 // Cold start: show a loader instead of empty carousels while the first sync runs.
                 catalogLoading && section != TvSection.EXTERNAL -> TvLoading()
 
+                // Explore while its rows are still being read: their placeholders, at once, rather than
+                // an empty screen (see exploreLoading).
+                exploreLoading -> TvSkeletonRows()
+
                 // TV-only mode: the apps made for TV in rows, like the full catalogue's (see
-                // AppListViewModel.tvAppRows), behind the loader until their first rows are built.
-                tvRowsLoading -> TvLoading()
+                // AppListViewModel.tvAppRows).
 
                 section == TvSection.EXPLORE && tvOnly && !tvAppRows.isNullOrEmpty() -> TvAppRows(
                     rows = tvAppRows.orEmpty(),
@@ -839,6 +850,44 @@ private fun TvAppRows(
     }
 }
 
+/** Placeholder rows for Explore while its content is read, laid out like [TvAppRows]' carousels so the
+ *  real ones take their place without anything moving. */
+@Composable
+private fun TvSkeletonRows() {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(top = TvOverscan + 12.dp, bottom = TvOverscan),
+        verticalArrangement = spacedBy(28.dp),
+    ) {
+        repeat(SKELETON_ROWS) {
+            Column(verticalArrangement = spacedBy(10.dp)) {
+                Skeleton(
+                    Modifier
+                        .padding(start = TvOverscan + 8.dp)
+                        .size(width = 180.dp, height = 22.dp)
+                        .clip(RoundedCornerShape(6.dp)),
+                )
+                Row(
+                    modifier = Modifier.padding(horizontal = TvOverscan + 8.dp, vertical = 6.dp),
+                    horizontalArrangement = spacedBy(18.dp),
+                ) {
+                    repeat(SKELETON_CARDS) {
+                        Column(
+                            modifier = Modifier.width(CardWidth),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = spacedBy(8.dp),
+                        ) {
+                            Skeleton(Modifier.size(TileSize).clip(RoundedCornerShape(24.dp)))
+                            Skeleton(Modifier.size(width = 84.dp, height = 14.dp).clip(RoundedCornerShape(5.dp)))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TvCarousel(
@@ -965,6 +1014,9 @@ private fun rowFocusId(row: String, cardId: String): String = "row:$row|$cardId"
 /** Where the home keeps what it remembers from one launch to the next. */
 private const val TV_HOME_PREFS = "tv_home"
 private const val KEY_CATALOG_READY = "catalog_ready"
+
+private const val SKELETON_ROWS = 3
+private const val SKELETON_CARDS = 6
 
 private val CardWidth = 132.dp
 private val TileSize = 116.dp
