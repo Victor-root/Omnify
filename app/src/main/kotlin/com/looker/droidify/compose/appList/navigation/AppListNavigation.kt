@@ -3,11 +3,11 @@ package com.looker.droidify.compose.appList.navigation
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
 import com.looker.droidify.compose.appList.AppListScreen
 import com.looker.droidify.compose.appList.AppListViewModel
 import com.looker.droidify.compose.theme.LocalIsTelevision
+import com.looker.droidify.compose.theme.screen
 import com.looker.droidify.compose.tv.TvHomeScreen
 import kotlinx.serialization.Serializable
 
@@ -33,7 +33,7 @@ fun NavGraphBuilder.appList(
     onNavigateToExploreCarousels: () -> Unit,
     onFixGithubToken: () -> Unit,
 ) {
-    composable<AppList> {
+    screen<AppList> {
         val viewModel: AppListViewModel = hiltViewModel()
         // Android TV gets an entirely separate, Google-Play-TV-style home built for a D-pad; the phone
         // screen is left untouched and simply isn't composed there. Both read the same ViewModel.

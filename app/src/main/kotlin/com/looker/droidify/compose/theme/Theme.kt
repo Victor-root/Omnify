@@ -44,11 +44,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.compose.composable
 import com.looker.droidify.datastore.DEFAULT_THEME_COLOR
 import com.looker.droidify.datastore.model.BackgroundStyle
 import com.looker.droidify.utility.common.IconAccent
@@ -336,6 +341,33 @@ fun ScopedAccentColor(accent: IconAccent?, content: @Composable () -> Unit) {
 
 /** How long a screen takes to show or leave (see the NavHost in MainComposeActivity). */
 const val SCREEN_TRANSITION_MS = 700
+
+/**
+ * [composable] for a screen of the NavHost, that does not take touches while it leaves. A screen going away
+ * stays on top of the one it uncovers for the whole of its fade ([SCREEN_TRANSITION_MS]), invisible by the
+ * end but not out of reach: a tap on the next item of the list under it landed on the page being left, on
+ * one of its versions (opening "Install version…?", which then vanished with the page) or on one of its
+ * links (opening the browser).
+ */
+inline fun <reified T : Any> NavGraphBuilder.screen(
+    noinline content: @Composable AnimatedContentScope.(NavBackStackEntry) -> Unit,
+) = composable<T> { entry ->
+    val leaving = transition.targetState == EnterExitState.PostExit
+    Box(Modifier.fillMaxSize().swallowTouches(leaving)) { content(entry) }
+}
+
+@PublishedApi
+internal fun Modifier.swallowTouches(enabled: Boolean): Modifier = if (!enabled) {
+    this
+} else {
+    pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+            }
+        }
+    }
+}
 
 /** The enter and exit animation of the screen composed under it (see [AccentScreen]). */
 private val LocalScreenTransition = staticCompositionLocalOf<Transition<EnterExitState>?> { null }

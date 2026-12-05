@@ -3,10 +3,10 @@ package com.looker.droidify.compose.settings.navigation
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
 import androidx.navigation.toRoute
 import com.looker.droidify.compose.settings.SettingsScreen
+import com.looker.droidify.compose.theme.screen
 import kotlinx.serialization.Serializable
 
 /** [highlightGithubToken] is true when navigating here specifically to fix a rejected GitHub token (a
@@ -31,7 +31,7 @@ fun NavGraphBuilder.settings(
     onNavigateToHiddenApps: () -> Unit,
     onNavigateToExploreCarousels: () -> Unit,
 ) {
-    composable<Settings> { backStackEntry ->
+    screen<Settings> { backStackEntry ->
         val route = backStackEntry.toRoute<Settings>()
         SettingsScreen(
             viewModel = hiltViewModel(),

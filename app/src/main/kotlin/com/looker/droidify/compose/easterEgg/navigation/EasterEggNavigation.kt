@@ -2,9 +2,9 @@ package com.looker.droidify.compose.easterEgg.navigation
 
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
 import com.looker.droidify.compose.easterEgg.EasterEggScreen
+import com.looker.droidify.compose.theme.screen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -20,7 +20,7 @@ fun NavController.navigateToEasterEgg() {
 }
 
 fun NavGraphBuilder.easterEgg(onBackClick: () -> Unit) {
-    composable<EasterEgg> {
+    screen<EasterEgg> {
         EasterEggScreen(onBackClick = onBackClick)
     }
 }

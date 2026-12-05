@@ -1,5 +1,10 @@
 # 📋 Changelog
 
+## 🚀 v1.0.10-beta.11 (Unreleased)
+
+### 🐛 Fixed
+- **A tap right after going back no longer lands on the page just left**: for the moment that page fades away, it still took touches, so a quick tap on the next app of the list could press its "Install", a version or a link instead (a "Cancel / Install" dialog flashing, the browser opening). A screen that is leaving now ignores touches.
+
 ## 🚀 v1.0.9-beta.10 (2026-12-05)
 
 Choose where an app's updates come from and which file to install, a new header and settings, a quicker and more complete Android TV, and finished translations.

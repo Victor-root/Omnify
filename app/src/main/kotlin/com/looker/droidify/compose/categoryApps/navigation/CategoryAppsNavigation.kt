@@ -3,9 +3,9 @@ package com.looker.droidify.compose.categoryApps.navigation
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
 import com.looker.droidify.compose.categoryApps.CategoryAppsScreen
+import com.looker.droidify.compose.theme.screen
 import kotlinx.serialization.Serializable
 
 /** Every app of the category [defaultName], opened from an app page's category tags. */
@@ -25,7 +25,7 @@ fun NavGraphBuilder.categoryApps(
     onBackClick: () -> Unit,
     onAppClick: (String) -> Unit,
 ) {
-    composable<CategoryApps> {
+    screen<CategoryApps> {
         CategoryAppsScreen(
             viewModel = hiltViewModel(),
             onBackClick = onBackClick,

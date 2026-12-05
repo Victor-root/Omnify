@@ -4,11 +4,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.looker.droidify.compose.appDetail.AppDetailScreen
 import com.looker.droidify.compose.theme.AccentScreen
 import com.looker.droidify.compose.theme.LocalIsTelevision
+import com.looker.droidify.compose.theme.screen
 import com.looker.droidify.compose.tv.TvAppDetailScreen
 import kotlinx.serialization.Serializable
 
@@ -28,7 +28,7 @@ fun NavGraphBuilder.appDetail(
     onBackClick: () -> Unit,
     onCategoryClick: (String) -> Unit,
 ) {
-    composable<AppDetail> {
+    screen<AppDetail> {
         AccentScreen {
             // Android TV gets its own lean, D-pad-first detail screen; the phone screen is untouched and
             // simply isn't composed there. Both read the same ViewModel.

@@ -3,12 +3,12 @@ package com.looker.droidify.compose.externalApps.navigation
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import com.looker.droidify.compose.externalApps.ExternalAccountDetailScreen
 import com.looker.droidify.compose.externalApps.ExternalAppDetailScreen
 import com.looker.droidify.compose.theme.AccentScreen
 import com.looker.droidify.compose.theme.LocalIsTelevision
+import com.looker.droidify.compose.theme.screen
 import com.looker.droidify.compose.tv.TvExternalAccountDetailScreen
 import com.looker.droidify.compose.tv.TvExternalAppDetailScreen
 import kotlinx.serialization.Serializable
@@ -26,7 +26,7 @@ fun NavGraphBuilder.externalAppDetail(
     onFixGithubToken: () -> Unit,
     onOpenCatalogueApp: (String) -> Unit,
 ) {
-    composable<ExternalAppDetail> { backStackEntry ->
+    screen<ExternalAppDetail> { backStackEntry ->
         val route = backStackEntry.toRoute<ExternalAppDetail>()
         AccentScreen {
             // Android TV gets its own lean detail screen; the phone screen is untouched.
@@ -63,7 +63,7 @@ fun NavGraphBuilder.externalAccountDetail(
     onBackClick: () -> Unit,
     onAppClick: (String) -> Unit,
 ) {
-    composable<ExternalAccountDetail> { backStackEntry ->
+    screen<ExternalAccountDetail> { backStackEntry ->
         val route = backStackEntry.toRoute<ExternalAccountDetail>()
         // Android TV gets its own lean account screen; the phone screen is untouched.
         if (LocalIsTelevision.current) {

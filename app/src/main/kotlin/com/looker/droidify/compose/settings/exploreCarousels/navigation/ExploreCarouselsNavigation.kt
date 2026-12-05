@@ -3,9 +3,9 @@ package com.looker.droidify.compose.settings.exploreCarousels.navigation
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.navOptions
 import com.looker.droidify.compose.settings.exploreCarousels.ExploreCarouselsScreen
+import com.looker.droidify.compose.theme.screen
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -22,7 +22,7 @@ fun NavController.navigateToExploreCarousels() {
 }
 
 fun NavGraphBuilder.exploreCarousels(onBackClick: () -> Unit) {
-    composable<ExploreCarousels> {
+    screen<ExploreCarousels> {
         ExploreCarouselsScreen(
             viewModel = hiltViewModel(),
             onBackClick = onBackClick,
