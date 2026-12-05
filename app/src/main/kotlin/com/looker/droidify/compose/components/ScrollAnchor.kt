@@ -1,9 +1,11 @@
 package com.looker.droidify.compose.components
 
+import android.os.SystemClock
 import androidx.compose.foundation.ScrollState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -30,7 +32,26 @@ class ScrollAnchor internal constructor(internal val scrollState: ScrollState) {
 
     /** Where the scrolling container stands, the screen the parts are above or not. */
     internal var viewport: LayoutCoordinates? = null
+
+    private var pausedUntil = 0L
+
+    /**
+     * Stops following the parts' changes for [millis]. A part holding the row the reader just tapped, to
+     * unfold the list under it, grows on screen, under the reader's eyes: following it scrolled the page
+     * by the whole list, to its end, and back up when folded.
+     */
+    fun pause(millis: Long = UNFOLD_PAUSE_MS) {
+        pausedUntil = SystemClock.uptimeMillis() + millis
+    }
+
+    internal val isPaused: Boolean get() = SystemClock.uptimeMillis() < pausedUntil
 }
+
+/** The anchor of the page composed under it, for what unfolds on the page to pause (see [Unfolding]). */
+val LocalScrollAnchor = staticCompositionLocalOf<ScrollAnchor?> { null }
+
+/** A little over the time a section takes to unfold or fold (see [Unfolding]). */
+private const val UNFOLD_PAUSE_MS = 700L
 
 @Composable
 fun rememberScrollAnchor(scrollState: ScrollState): ScrollAnchor = remember(scrollState) { ScrollAnchor(scrollState) }
@@ -70,6 +91,7 @@ private class ScrollAnchoringNode(var anchor: ScrollAnchor) :
             val pending = anchor.pendingPx
             if (pending != 0) {
                 anchor.pendingPx = 0
+                if (anchor.isPaused) return@layout placeable.place(0, 0)
                 // From where the page stood: at its very end, a shorter page has already pulled the scroll
                 // back by what it lost, which scrolling by all of it again counted twice.
                 anchor.scrollState.dispatchRawDelta((scrolled + pending - anchor.scrollState.value).toFloat())

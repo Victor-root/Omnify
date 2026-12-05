@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.Measurable
@@ -24,6 +25,14 @@ import kotlinx.coroutines.launch
  *  going away in a single frame. */
 @Composable
 fun ColumnScope.Unfolding(visible: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    // It unfolds under the reader's eyes, so the page does not follow its change of height (see
+    // ScrollAnchor.pause): paused as it is asked to open or close, before the first frame of it is laid out.
+    val anchor = LocalScrollAnchor.current
+    val last = remember { booleanArrayOf(visible) }
+    if (last[0] != visible) {
+        last[0] = visible
+        anchor?.pause()
+    }
     AnimatedVisibility(visible = visible) {
         Column(modifier = Modifier.fillMaxWidth(), content = content)
     }

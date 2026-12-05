@@ -123,6 +123,7 @@ import com.looker.droidify.compose.appDetail.components.PackageItem
 import com.looker.droidify.compose.appList.AppMinimalIcon
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.CertificateSection
+import com.looker.droidify.compose.components.LocalScrollAnchor
 import com.looker.droidify.compose.components.keepsScrollPlace
 import com.looker.droidify.compose.components.MutedButton
 import com.looker.droidify.compose.components.CountBadge
@@ -1201,36 +1202,38 @@ private fun AppDetail(
                 ) {
                     headerCard()
                 }
-                AppDetailBody(
-                    app = app,
-                    scrollAnchor = scrollAnchor,
-                    installablePackage = installablePackage,
-                    packages = packages,
-                    customButtons = customButtons,
-                    pushCapabilityConfirmedAbsent = pushCapabilityConfirmedAbsent,
-                    onCustomButtonClick = onCustomButtonClick,
-                    onChangelogClick = onChangelogClick,
-                    description = description,
-                    descriptionTranslation = descriptionTranslation,
-                    supportedLanguages = supportedLanguages,
-                    sources = listSources,
-                    installableRepo = installableRepo,
-                    onSelectRepo = onSelectRepo,
-                    onVersionClick = { pkg, repo -> versionInstall.version = pkg to repo },
-                    categoryNames = categoryNames,
-                    onCategoryClick = onCategoryClick,
-                    onAnchorPositioned = { versionsAnchor = it },
-                    viewportPx = viewportPx,
-                    showSidebarSections = true,
-                    downloadStatus = downloadStatus,
-                    installing = installing,
-                    downloadTargetVersionCode = downloadTargetVersionCode,
-                    onCancel = onCancel,
-                    showIncompatibleVersions = showIncompatibleVersions,
-                    lastVersionFocusRequester = lastVersionFocusRequester,
-                    installedSignerRaw = installedSignerRaw,
-                    expectedSigners = expectedSigners,
-                )
+                CompositionLocalProvider(LocalScrollAnchor provides scrollAnchor) {
+                    AppDetailBody(
+                        app = app,
+                        scrollAnchor = scrollAnchor,
+                        installablePackage = installablePackage,
+                        packages = packages,
+                        customButtons = customButtons,
+                        pushCapabilityConfirmedAbsent = pushCapabilityConfirmedAbsent,
+                        onCustomButtonClick = onCustomButtonClick,
+                        onChangelogClick = onChangelogClick,
+                        description = description,
+                        descriptionTranslation = descriptionTranslation,
+                        supportedLanguages = supportedLanguages,
+                        sources = listSources,
+                        installableRepo = installableRepo,
+                        onSelectRepo = onSelectRepo,
+                        onVersionClick = { pkg, repo -> versionInstall.version = pkg to repo },
+                        categoryNames = categoryNames,
+                        onCategoryClick = onCategoryClick,
+                        onAnchorPositioned = { versionsAnchor = it },
+                        viewportPx = viewportPx,
+                        showSidebarSections = true,
+                        downloadStatus = downloadStatus,
+                        installing = installing,
+                        downloadTargetVersionCode = downloadTargetVersionCode,
+                        onCancel = onCancel,
+                        showIncompatibleVersions = showIncompatibleVersions,
+                        lastVersionFocusRequester = lastVersionFocusRequester,
+                        installedSignerRaw = installedSignerRaw,
+                        expectedSigners = expectedSigners,
+                    )
+                }
             }
         }
     }

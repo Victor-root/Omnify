@@ -93,6 +93,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.BuildConfig
 import com.looker.droidify.R
+import com.looker.droidify.compose.components.LocalScrollAnchor
 import com.looker.droidify.compose.theme.EmphasizedDecelerate
 import com.looker.droidify.compose.theme.VERSION_LIST_SWAP_MS
 import com.looker.droidify.data.FollowedSource
@@ -954,31 +955,33 @@ fun ExternalAppDetailScreen(
                     ) {
                         headerCard()
                     }
-                    ExternalAppDetailBody(
-                        app = app,
-                        scrollAnchor = scrollAnchor,
-                        isInstalled = isInstalled,
-                        readmeHtml = readmeHtml,
-                        readmeOfRepository = readme?.ofRepository == true,
-                        readmeError = readmeError,
-                        readmeJavaScriptEnabled = readmeJavaScriptEnabled,
-                        viewportPx = viewportPx,
-                        scrollState = scrollState,
-                        websiteLink = websiteLink,
-                        issueTrackerLink = issueTrackerLink,
-                        changelogLink = changelogLink,
-                        onChangelogClick = {
-                            showChangelog = true
-                            viewModel.loadChangelogHtml(app)
-                        },
-                        supportedLanguages = supportedLanguages,
-                        versions = { versions { versionsAnchor = it } },
-                        showSidebarSections = true,
-                        showLeadingSeparator = true,
-                        googleServicesDependencies = googleServicesDependencies,
-                        installedSignerRaw = installedSignerRaw,
-                        expectedSigners = expectedSigners,
-                    )
+                    CompositionLocalProvider(LocalScrollAnchor provides scrollAnchor) {
+                        ExternalAppDetailBody(
+                            app = app,
+                            scrollAnchor = scrollAnchor,
+                            isInstalled = isInstalled,
+                            readmeHtml = readmeHtml,
+                            readmeOfRepository = readme?.ofRepository == true,
+                            readmeError = readmeError,
+                            readmeJavaScriptEnabled = readmeJavaScriptEnabled,
+                            viewportPx = viewportPx,
+                            scrollState = scrollState,
+                            websiteLink = websiteLink,
+                            issueTrackerLink = issueTrackerLink,
+                            changelogLink = changelogLink,
+                            onChangelogClick = {
+                                showChangelog = true
+                                viewModel.loadChangelogHtml(app)
+                            },
+                            supportedLanguages = supportedLanguages,
+                            versions = { versions { versionsAnchor = it } },
+                            showSidebarSections = true,
+                            showLeadingSeparator = true,
+                            googleServicesDependencies = googleServicesDependencies,
+                            installedSignerRaw = installedSignerRaw,
+                            expectedSigners = expectedSigners,
+                        )
+                    }
                 }
             }
         }

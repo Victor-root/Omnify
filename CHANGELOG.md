@@ -3,6 +3,7 @@
 ## 🚀 v1.0.10-beta.11 (Unreleased)
 
 ### 🐛 Fixed
+- **Unfolding a section on an app page keeps the page where it is**: opening "Supported languages", "Signing certificate" or "Permissions" while scrolled down used to jump to the end of the list that unfolds, and back up when folded again. The section now opens downward from its row, and folds back in place.
 - **A tap right after going back no longer lands on the page just left**: for the moment that page fades away, it still took touches, so a quick tap on the next app of the list could press its "Install", a version or a link instead (a "Cancel / Install" dialog flashing, the browser opening). A screen that is leaving now ignores touches.
 
 ## 🚀 v1.0.9-beta.10 (2026-12-05)
