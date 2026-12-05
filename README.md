@@ -30,14 +30,7 @@ private repository by link or badge your own project. Thirteen languages, light 
 ## 📸 Screenshots
 
 <p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/explore-dark.webp"><img width="200" alt="The Explore home screen" src="website/assets/screenshots/explore-light.webp" /></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/external-dark.webp"><img width="200" alt="The External tab, showing tracked sources" src="website/assets/screenshots/external-light.webp" /></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/addsource-dark.webp"><img width="200" alt="Adding a source: a repository, one app, or a whole account" src="website/assets/screenshots/addsource-light.webp" /></picture>
-</p>
-<p align="center">
-<picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/adaway-dark.webp"><img width="200" alt="AdAway's page, with its README" src="website/assets/screenshots/adaway-light.webp" /></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/glasskeep-dark.webp"><img width="200" alt="GlassKeep's page, with its README" src="website/assets/screenshots/glasskeep-light.webp" /></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/shizuku-dark.webp"><img width="200" alt="Shizuku's page, with its README" src="website/assets/screenshots/shizuku-light.webp" /></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset=".github/assets/carousel-dark.webp"><img width="600" alt="Omnify's screens, three at a time, sliding past one another: Explore, the External tab, adding a source, then the pages of AdAway, GlassKeep and Shizuku" src=".github/assets/carousel-light.webp" /></picture>
 </p>
 <p align="center">
 <picture><source media="(prefers-color-scheme: dark)" srcset="website/assets/screenshots/tv-green-dark.webp"><img width="720" alt="Omnify on Android TV" src="website/assets/screenshots/tv-green.webp" /></picture>
