@@ -1284,13 +1284,19 @@ internal fun AddSourceChooserDialog(
                     // Scrolls: the dialog caps its height, and on a small or large-font screen the last
                     // options would otherwise be squeezed out of sight.
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 24.dp),
+                            .padding(horizontal = 8.dp),
                     ) {
-                        options.forEach { AddSourceOption(it) }
+                        options.forEach { option ->
+                            ActionSettingItem(
+                                title = stringResource(option.title),
+                                description = stringResource(option.description),
+                                onClick = option.onClick,
+                                icon = painterResource(option.icon),
+                            )
+                        }
                     }
                 }
                 TextButton(
@@ -1315,40 +1321,7 @@ private class AddSourceChoice(
     val onClick: () -> Unit,
 )
 
-/** One tappable option (icon + bold title + explanation) in the add-source chooser. */
-@Composable
-private fun AddSourceOption(option: AddSourceChoice) {
-    Surface(
-        onClick = option.onClick,
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp),
-        ) {
-            Icon(
-                painter = painterResource(option.icon),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp),
-            )
-            Spacer(Modifier.size(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = stringResource(option.title), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(option.description),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-/** A television's [AddSourceOption]: its icon on a tile in the accent above its name and explanation,
+/** A television's choice of the add-source chooser: its icon on a tile in the accent above its name and explanation,
  *  growing a little and filling with the accent while the remote is on it. */
 @Composable
 private fun AddSourceTile(option: AddSourceChoice, modifier: Modifier = Modifier) {

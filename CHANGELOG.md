@@ -6,6 +6,7 @@
 - **A cross to close the search**: at the right of the search field once something is typed, it empties the field and folds the search away in one tap.
 
 ### 🐛 Fixed
+- **The "Add a source" choice looks like the rest of the app**: its options take the Settings rows' look, an accent icon tile beside the name and explanation, instead of grey slabs.
 - **"Invalid address" no longer shows before anything is typed**: the Add repository page opens with a quiet empty field, and only flags an address once there is one.
 - **Pre-release choice on a project's tab of an app's versions**: when an app's versions card showed a GitHub, Codeberg or other project tab beside the repositories, the "Pre-releases" choice at the top right of the card was missing there. It is now offered on that tab, on phone and TV.
 - **Unfolding a section on an app page keeps the page where it is**: opening "Supported languages", "Signing certificate" or "Permissions" while scrolled down used to jump to the end of the list that unfolds, and back up when folded again. The section now opens downward from its row, and folds back in place.
