@@ -82,6 +82,7 @@ class RepoEditViewModel @Inject constructor(
     ) { form, taken, syncError ->
         RepoEditErrorState(
             addressError = addressError(form.address, taken) ?: syncError?.addressError,
+            addressMissing = form.address.isBlank(),
             fingerprintError = fingerprintError(form.fingerprint) ?: syncError?.fingerprintError,
             usernameError = usernameError(form.username, form.password) ?: syncError?.usernameError,
             passwordError = passwordError(form.username, form.password) ?: syncError?.passwordError,
@@ -298,10 +299,12 @@ class RepoEditViewModel @Inject constructor(
     private fun addressError(address: String, taken: Set<String>): Int? {
         val normalizedAddress = normalizeRepoAddress(address)
         return when {
+            // Nothing typed yet is no mistake to flag; the form just can't be saved ([RepoEditErrorState.addressMissing]).
+            address.isBlank() -> null
             // Worth its own words: the field shows one line whatever it holds, so a paste carrying a
             // second one looks perfectly ordinary and "invalid address" would send the user hunting
             // through an address that really is fine.
-            normalizedAddress == null && address.isNotBlank() && singleAddressLine(address) == null ->
+            normalizedAddress == null && singleAddressLine(address) == null ->
                 R.string.address_single_line
             normalizedAddress == null -> R.string.invalid_address
             stripRepoPathSuffix(normalizedAddress) in taken -> R.string.already_exists
@@ -393,8 +396,9 @@ class RepoEditErrorState(
     @get:StringRes val fingerprintError: Int? = null,
     @get:StringRes val usernameError: Int? = null,
     @get:StringRes val passwordError: Int? = null,
+    val addressMissing: Boolean = false,
 ) {
-    val hasError: Boolean =
+    val hasError: Boolean = addressMissing ||
         (addressError != null) || (fingerprintError != null) || (usernameError != null) || (passwordError != null)
 }
 
