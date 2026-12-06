@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
@@ -42,16 +43,19 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -116,6 +120,7 @@ import com.looker.droidify.compose.components.animatedBackground
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.tvActionFocusScale
 import com.looker.droidify.compose.components.tvBringIntoViewOnFocus
+import com.looker.droidify.compose.components.tvFocusScale
 import com.looker.droidify.compose.components.tvTypeOnOk
 import com.looker.droidify.compose.components.EMPTY_STATE_EXIT_MS
 import com.looker.droidify.compose.components.rememberDepartures
@@ -1466,6 +1471,14 @@ private fun TvSearchField(query: TextFieldState, queryEmpty: Boolean) {
                     .tvBringIntoViewOnFocus()
                     .onFocusChanged { focused = it.isFocused },
             )
+        }
+        if (!queryEmpty) {
+            // Laid out as the search icon's size, so the field keeps its height as the first letter is typed.
+            Box(modifier = Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                IconButton(onClick = query::clearText, modifier = Modifier.requiredSize(40.dp).tvFocusScale()) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.clear_search))
+                }
+            }
         }
     }
 }

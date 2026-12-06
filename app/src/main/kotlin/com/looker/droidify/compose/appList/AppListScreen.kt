@@ -54,6 +54,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
@@ -1866,6 +1867,7 @@ private fun SearchTopBar(
     // returning from an app) doesn't pop the keyboard up again — the typed text stays visible and the
     // user taps the field to edit it.
     LaunchedEffect(Unit) { if (state.text.isEmpty()) focusRequester.requestFocus() }
+    val hasQuery by remember(state) { derivedStateOf { state.text.isNotEmpty() } }
     TopAppBar(
         colors = accentTopAppBarColors(),
         expandedHeight = HomeBarHeight,
@@ -1917,6 +1919,27 @@ private fun SearchTopBar(
                     }
                 },
             )
+        },
+        actions = {
+            if (hasQuery) {
+                IconButton(
+                    onClick = {
+                        state.clearText()
+                        // Back in the field to type the next search, the keyboard still up.
+                        focusRequester.requestFocus()
+                    },
+                    modifier = if (LocalIsTelevision.current) {
+                        Modifier.size(48.dp).tvFocusScale()
+                    } else {
+                        Modifier
+                    },
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.clear_search),
+                    )
+                }
+            }
         },
     )
 }

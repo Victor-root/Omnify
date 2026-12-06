@@ -290,6 +290,7 @@
     <string name="sync">Synchroniser</string>
     <string name="screenshot">Capture d\'écran</string>
     <string name="close">Fermer</string>
+    <string name="clear_search">Effacer la recherche</string>
     <string name="issue_tracker">Suivi des problèmes</string>
     <string name="translation">Traduction</string>
     <string name="proxy_restart_required">Redémarrage requis pour appliquer les changements.</string>
