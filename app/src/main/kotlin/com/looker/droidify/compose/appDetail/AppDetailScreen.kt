@@ -145,6 +145,7 @@ import com.looker.droidify.compose.components.HideAppAction
 import com.looker.droidify.compose.components.InstallConflictDialog
 import com.looker.droidify.compose.externalApps.ChangelogDialog
 import com.looker.droidify.compose.externalApps.PrereleaseInCard
+import com.looker.droidify.compose.externalApps.offersPrereleaseChoice
 import com.looker.droidify.compose.theme.SOURCE_SWITCH_MS
 import com.looker.droidify.compose.externalApps.ExternalAppsViewModel
 import com.looker.droidify.compose.externalApps.ExternalSourceReleases
@@ -1631,6 +1632,9 @@ private fun VersionsSection(
     val onFollowTab = sources.onFollowTab
     val sourcesShown = tabs.size > 1
     val shownTab = tabs.firstOrNull { it.source == selectedSource }
+    val shownExternal = shownTab?.external
+    val externalViewModel = sources.externalViewModel
+    val prereleaseChoices = externalViewModel?.prereleaseChoices?.collectAsStateWithLifecycle()?.value.orEmpty()
     Box(
         modifier = Modifier
             .onGloballyPositioned { coordinates ->
@@ -1653,6 +1657,18 @@ private fun VersionsSection(
                     { PrereleaseInCard(mode = choice.mode, onModeChange = choice.onModeChange) }
                 }
                 else -> titleAction.takeIf { selectedSource == openOn }
+                    ?: if (shownExternal != null && externalViewModel != null &&
+                        offersPrereleaseChoice(shownExternal.prereleases, prereleaseChoices[shownExternal.key] == true)
+                    ) {
+                        {
+                            PrereleaseInCard(
+                                mode = shownExternal.prereleases,
+                                onModeChange = { externalViewModel.setPrereleaseMode(shownExternal, it) },
+                            )
+                        }
+                    } else {
+                        null
+                    }
             },
             tabs = if (sourcesShown) {
                 {

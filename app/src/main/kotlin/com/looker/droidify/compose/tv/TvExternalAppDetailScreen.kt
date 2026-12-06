@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -75,6 +76,7 @@ import com.looker.droidify.utility.common.rememberIconAccent
 import com.looker.droidify.compose.externalApps.rememberCapabilities
 import com.looker.droidify.compose.externalApps.rememberInstalledSigner
 import com.looker.droidify.compose.externalApps.cardVersion
+import com.looker.droidify.compose.externalApps.PrereleaseModeChooser
 import com.looker.droidify.compose.externalApps.offersPrereleaseChoice
 
 /**
@@ -510,6 +512,17 @@ internal fun TvExternalSourceReleases(app: ExternalApp, viewModel: ExternalAppsV
             onUninstall = {},
             onDismiss = { versionToInstall = null },
         )
+    }
+    val prereleaseChoices by viewModel.prereleaseChoices.collectAsStateWithLifecycle()
+    if (offersPrereleaseChoice(app.prereleases, prereleaseChoices[app.key] == true)) {
+        // The choice of the source on screen, the one the page's title makes for its own.
+        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
+            PrereleaseModeChooser(
+                mode = app.prereleases,
+                onModeChange = { mode -> viewModel.setPrereleaseMode(app, mode) },
+                textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            )
+        }
     }
     val releases = releaseHistory
     when {
