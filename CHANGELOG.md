@@ -3,7 +3,7 @@
 ## 🚀 v1.0.10-beta.11 (Unreleased)
 
 ### ✨ Added
-- **A cross to clear the search**: at the right of the search field, it empties it in one tap and keeps the keyboard up, on phone and TV.
+- **A cross to close the search**: at the right of the search field once something is typed, it empties the field and folds the search away in one tap.
 
 ### 🐛 Fixed
 - **"Invalid address" no longer shows before anything is typed**: the Add repository page opens with a quiet empty field, and only flags an address once there is one.

@@ -658,6 +658,7 @@
     <string name="screenshot">Screenshot</string>
     <string name="close">Close</string>
     <string name="clear_search">Clear search</string>
+    <string name="close_search">Close search</string>
     <string name="categories">Categories</string>
     <string name="website">Project website</string>
     <string name="prefs_language_title">Language</string>

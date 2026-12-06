@@ -1923,11 +1923,7 @@ private fun SearchTopBar(
         actions = {
             if (hasQuery) {
                 IconButton(
-                    onClick = {
-                        state.clearText()
-                        // Back in the field to type the next search, the keyboard still up.
-                        focusRequester.requestFocus()
-                    },
+                    onClick = onClose,
                     modifier = if (LocalIsTelevision.current) {
                         Modifier.size(48.dp).tvFocusScale()
                     } else {
@@ -1936,7 +1932,7 @@ private fun SearchTopBar(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Close,
-                        contentDescription = stringResource(R.string.clear_search),
+                        contentDescription = stringResource(R.string.close_search),
                     )
                 }
             }
