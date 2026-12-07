@@ -106,7 +106,9 @@ class TranslationManager @Inject constructor(
      *  can't (see [translateHtml], which cuts it into pieces then). */
     suspend fun translateWholeHtml(html: String, targetLanguage: String, sourceLanguage: String?): String? =
         if (settingsRepository.getInitial().translationEngine == TranslationEngine.BERGAMOT) {
-            bergamotTranslator.translate(html, targetLanguage, sourceLanguage, isHtml = true)
+            bergamotTranslator.translate(html, targetLanguage, sourceLanguage, isHtml = true) { unreadable ->
+                translateHtmlByText(unreadable, targetLanguage, sourceLanguage)
+            }
         } else {
             null
         }

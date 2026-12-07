@@ -18,6 +18,16 @@ suspend fun TranslationManager.translateHtml(
     source: String? = null,
 ): String = withContext(Dispatchers.Default) {
     translateWholeHtml(html, target, source)?.let { return@withContext it }
+    translateHtmlByText(html, target, source)
+}
+
+/** [translateHtml] cut into the runs of text between the tags, for an engine that cannot keep them in
+ *  place itself, or has failed to on a part of the page. */
+internal suspend fun TranslationManager.translateHtmlByText(
+    html: String,
+    target: String,
+    source: String? = null,
+): String {
     val startedAt = if (BuildConfig.DIAGNOSTICS) SystemClock.elapsedRealtime() else 0L
     // Tokenize into tags (kept verbatim) and the text runs between them.
     val tokens = mutableListOf<String>()
@@ -53,7 +63,7 @@ suspend fun TranslationManager.translateHtml(
             indices += i
         }
     }
-    if (indices.isEmpty()) return@withContext html
+    if (indices.isEmpty()) return html
 
     val segments = indices.map { tokens[it].trim() }
     // Worked out once for the whole text, not per piece sent. An on-device engine has to settle on
@@ -86,7 +96,7 @@ suspend fun TranslationManager.translateHtml(
             builder.append(tokens[i])
         }
     }
-    builder.toString()
+    return builder.toString()
 }
 
 /**

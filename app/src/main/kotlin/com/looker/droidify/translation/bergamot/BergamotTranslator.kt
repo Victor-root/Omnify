@@ -84,48 +84,83 @@ class BergamotTranslator @Inject constructor(
         }
     }
 
-    suspend fun translate(text: String, targetLanguage: String, sourceLanguage: String?, isHtml: Boolean): String =
+    /**
+     * [text] in [targetLanguage]. A part of an HTML page the engine dies on is handed to [onUnreadable] instead
+     * of failing the page, which gets back what to put in its place: once the engine is free again.
+     */
+    suspend fun translate(
+        text: String,
+        targetLanguage: String,
+        sourceLanguage: String?,
+        isHtml: Boolean,
+        onUnreadable: (suspend (String) -> String)? = null,
+    ): String =
         withContext(Dispatchers.IO) {
             start()
             val source = sourceLanguage ?: lock.withLock { detect(text) } ?: ENGLISH
             val hops = models.route(source, targetLanguage).map { it.toHop() }
-            lock.withLock {
+            val parts = if (isHtml) {
+                splitForWorkers(text, maxOf(workers, (text.length + MAX_PART_CHARS - 1) / MAX_PART_CHARS))
+            } else {
+                listOf(HtmlPiece(emptyList(), text, emptyList()))
+            }
+            val translated = lock.withLock {
                 pool.hold()
                 try {
-                    translateInParts(text, hops, isHtml)
+                    translateInParts(parts, hops, isHtml, unreadableAllowed = onUnreadable != null)
                 } finally {
                     pool.releaseLater()
                 }
             }
+            // Outside the lock, which the fallback may need: it translates by the engine too.
+            buildString {
+                translated.forEachIndexed { index, part ->
+                    append(part ?: checkNotNull(onUnreadable)(parts[index].body))
+                }
+            }
         }
 
-    private suspend fun translateInParts(text: String, hops: List<WorkerHop>, isHtml: Boolean): String {
+    /** Each part of [parts] translated, or null for one the engine died on when [unreadableAllowed]. */
+    private suspend fun translateInParts(
+        parts: List<HtmlPiece>,
+        hops: List<WorkerHop>,
+        isHtml: Boolean,
+        unreadableAllowed: Boolean,
+    ): List<String?> {
         val startedAt = if (BuildConfig.DIAGNOSTICS) SystemClock.elapsedRealtime() else 0L
-        // Only HTML is cut, each part whole HTML of its own (see splitForWorkers).
-        val parts = if (isHtml) {
-            splitForWorkers(text, workers)
-        } else {
-            listOf(HtmlPiece(emptyList(), text, emptyList()))
-        }
         val unwrapFailures = AtomicInteger()
-        val translated = coroutineScope {
-            parts.mapIndexed { worker, part ->
+        val unreadable = AtomicInteger()
+        val translated = arrayOfNulls<String>(parts.size)
+        // One part per worker at a time, a worker taking the parts that are more than there are workers in turn.
+        coroutineScope {
+            (0 until minOf(workers, parts.size)).map { worker ->
                 async {
-                    if (part.body.isBlank()) return@async part.body
-                    val result = translateOnWorker(worker, part.html, hops, isHtml)
-                    // The tags around the part kept rather than lost, should the engine have moved them.
-                    part.unwrap(result) ?: result.also { unwrapFailures.incrementAndGet() }
+                    for (index in worker until parts.size step workers) {
+                        val part = parts[index]
+                        if (part.body.isBlank()) {
+                            translated[index] = part.body
+                            continue
+                        }
+                        try {
+                            val result = translateOnWorker(worker, part.html, hops, isHtml)
+                            // The tags around the part kept rather than lost, should the engine have moved them.
+                            translated[index] = part.unwrap(result) ?: result.also { unwrapFailures.incrementAndGet() }
+                        } catch (error: EngineFailure) {
+                            if (!unreadableAllowed) throw error
+                            unreadable.incrementAndGet()
+                        }
+                    }
                 }
             }.awaitAll()
-        }.joinToString("")
+        }
         if (BuildConfig.DIAGNOSTICS) {
             DiagnosticLog.log(
-                "Offline translation: ${text.length} characters in ${parts.size} parts through " +
+                "Offline translation: ${parts.sumOf { it.body.length }} characters in ${parts.size} parts through " +
                     "${hops.size} models in ${SystemClock.elapsedRealtime() - startedAt} ms, " +
-                    "${unwrapFailures.get()} parts left wrapped",
+                    "${unwrapFailures.get()} parts left wrapped, ${unreadable.get()} unreadable",
             )
         }
-        return translated
+        return translated.asList()
     }
 
     private suspend fun translateOnWorker(worker: Int, html: String, hops: List<WorkerHop>, isHtml: Boolean): String {
@@ -134,7 +169,7 @@ class BergamotTranslator @Inject constructor(
         try {
             input.writeText(html)
             val done = pool.translate(worker, WorkerRequest(hops, input.path, output.path, isHtml))
-            check(done) { "The offline translation engine failed on part ${worker + 1}" }
+            if (!done) throw EngineFailure("The offline translation engine failed on part ${worker + 1}")
             return output.readText()
         } finally {
             input.delete()
@@ -167,6 +202,13 @@ class BergamotTranslator @Inject constructor(
         check(TranslateKit.isInitialized()) { "The offline translation engine could not start" }
     }
 }
+
+/** The most a worker is given at once: handed 300,000 characters, its process died and the translation
+ *  with it. */
+private const val MAX_PART_CHARS = 40_000
+
+/** The engine died on the part it was given. */
+private class EngineFailure(message: String) : IllegalStateException(message)
 
 /** What CLD2 answers when it can't tell. */
 private const val UNKNOWN_LANGUAGE = "un"

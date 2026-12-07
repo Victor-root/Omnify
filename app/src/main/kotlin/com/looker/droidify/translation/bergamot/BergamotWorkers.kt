@@ -90,6 +90,9 @@ internal class BergamotWorkers(private val context: Context, private val scope: 
                 pending.remove(id)
             }
         }
+        // A worker that keeps dying is let go, so that Android's growing delay before it restarts one
+        // doesn't hold up whatever is sent to it next: bound afresh, it starts at once.
+        connections[worker].release()
         return false
     }
 
