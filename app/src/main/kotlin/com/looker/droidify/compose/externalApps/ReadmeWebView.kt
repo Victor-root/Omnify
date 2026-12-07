@@ -45,6 +45,17 @@ import kotlinx.coroutines.withContext
 private class NonScrollingWebView(context: Context) : WebView(context) {
     var onWheelScroll: ((Float) -> Unit)? = null
 
+    /** Told when the page has scrolled inside the WebView, which is only so while it is shorter than its content. */
+    var onInternalScroll: (() -> Unit)? = null
+
+    /** Which page is being measured, so that the checks of one page stop once another comes in. */
+    var pageGeneration = 0
+
+    override fun onScrollChanged(left: Int, top: Int, oldLeft: Int, oldTop: Int) {
+        super.onScrollChanged(left, top, oldLeft, oldTop)
+        if (top != 0) onInternalScroll?.invoke()
+    }
+
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.action == MotionEvent.ACTION_SCROLL) {
             val vscroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
@@ -59,6 +70,12 @@ private class NonScrollingWebView(context: Context) : WebView(context) {
 
 /** Roughly one text line per wheel notch — mirrors the platform's own View.scrollBy sizing. */
 private const val WheelScrollFactorPx = 60f
+
+/** How often a page's height is read while it is laid out, until it reads the same this many times in a row
+ *  or this many reads have passed. */
+private const val HEIGHT_READ_MS = 300L
+private const val HEIGHT_STEADY_READS = 4
+private const val HEIGHT_MAX_READS = 100
 
 /**
  * The tallest a README can be laid out, in pixels: Compose cannot measure a layout any taller, and a
@@ -216,6 +233,22 @@ fun ReadmeWebView(
                     val pixels = (contentHeight * resources.displayMetrics.density).toInt()
                     if (pixels > 0) currentOnContentHeight(pixels.coerceAtMost(MAX_README_HEIGHT_PX))
                 }
+                // The page's height is only known as it is laid out, and a long one takes a while: measured
+                // again until it stops changing. Reported too short, the page scrolled inside the WebView
+                // before the screen did, and coming back up stopped a little under the top.
+                fun reportUntilStable(generation: Int, previous: Int = -1, steady: Int = 0, attempt: Int = 0) {
+                    if (generation != pageGeneration) return
+                    reportHeight()
+                    val height = contentHeight
+                    val nowSteady = if (height == previous) steady + 1 else 0
+                    if (nowSteady < HEIGHT_STEADY_READS && attempt < HEIGHT_MAX_READS) {
+                        postDelayed({ reportUntilStable(generation, height, nowSteady, attempt + 1) }, HEIGHT_READ_MS)
+                    }
+                }
+                onInternalScroll = {
+                    scrollTo(0, 0)
+                    reportUntilStable(pageGeneration)
+                }
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView, url: String?) {
                         if (BuildConfig.DIAGNOSTICS) {
@@ -223,12 +256,8 @@ fun ReadmeWebView(
                                 "WebView page finished ${SystemClock.elapsedRealtime() - createdAt} ms after creation",
                             )
                         }
-                        // Report once the text is laid out, then a few more times as images load and
-                        // grow the document (the height can only be read after a layout pass).
-                        reportHeight()
-                        view.postDelayed({ reportHeight() }, 250)
-                        view.postDelayed({ reportHeight() }, 750)
-                        view.postDelayed({ reportHeight() }, 1500)
+                        pageGeneration++
+                        reportUntilStable(pageGeneration)
                     }
 
                     // The renderer process died — usually the system reclaiming memory under pressure,
