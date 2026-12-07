@@ -215,7 +215,7 @@ class AppDetailViewModel @Inject constructor(
     /** The changelog page, read in the app when the app's changelog link allows it ([linkedChangelog]). */
     val changelog = ChangelogPage(
         viewModelScope,
-        PageTranslation(viewModelScope, translationManager, settingsRepository, context, "Changelog"),
+        PageTranslation(viewModelScope, translationManager, settingsRepository, context, "Changelog", newestFirst = true),
     )
 
     fun openChangelog(linked: LinkedChangelog) = changelog.load { externalApi.fetchLinkedChangelogHtml(linked) }

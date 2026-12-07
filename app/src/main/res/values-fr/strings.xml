@@ -606,6 +606,7 @@
     <string name="show_original">Voir l\'original</string>
     <string name="translating">Traduction…</string>
     <string name="translation_failed">Échec de la traduction</string>
+    <string name="translate_older_versions">Traduire les versions plus anciennes</string>
     <string name="translation_section">Traduction</string>
     <string name="translation_engine">Moteur de traduction</string>
     <string name="translation_engine_none">Aucun (désactivé)</string>

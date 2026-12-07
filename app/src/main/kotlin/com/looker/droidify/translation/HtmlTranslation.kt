@@ -151,6 +151,50 @@ private suspend fun TranslationManager.translateSegments(
     return out.map { it ?: "" }
 }
 
+/**
+ * [html] cut after its newest versions, as the part before the cut and the part from it on: as many
+ * versions as fit in [maxChars] (the first one whatever its length), and no more than [maxSections],
+ * whatever stands before the first of them (a title, a notice) coming along. A version is what a heading
+ * with a version number in it starts, of the highest level that has at least [MIN_SECTIONS] of them: a
+ * changelog's title is a heading of its own, higher than its versions. Null when no level does, or when
+ * everything fits, so a page that is not cut into versions or is short is left whole.
+ */
+fun splitAfterSections(html: String, maxSections: Int, maxChars: Int): Pair<String, String>? {
+    for (level in 1..MAX_SECTION_HEADING) {
+        val headings = Regex("<h$level[\\s>].*?</h$level>", setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL))
+        val versions = headings.findAll(html)
+            .filter { VERSION_HEADING.containsMatchIn(it.value.replace(TAG_REGEX, "")) }
+            .map { it.range.first }
+            .toList()
+        if (versions.size < MIN_SECTIONS) continue
+        for (kept in 1..maxSections) {
+            if (kept >= versions.size) return null
+            if (versions[kept] - versions[0] >= maxChars || kept == maxSections) {
+                return html.substring(0, versions[kept]) to html.substring(versions[kept])
+            }
+        }
+    }
+    return null
+}
+
+/**
+ * [html] cut at the first heading (of any level) at least [maxChars] in, as the part before the cut and the
+ * part from it on, so that a long page can be taken in steps of about that size. Null when no heading comes
+ * after it, the page then being taken whole.
+ */
+fun splitAtHeadingAfter(html: String, maxChars: Int): Pair<String, String>? {
+    val cut = Regex("<h[1-6][\\s>]", RegexOption.IGNORE_CASE).findAll(html).firstOrNull { it.range.first >= maxChars }
+        ?.range?.first ?: return null
+    return html.substring(0, cut) to html.substring(cut)
+}
+
+/** A version number in a heading: "1.2", "v3". */
+private val VERSION_HEADING = Regex("\\d+\\.\\d+|\\bv\\d+", RegexOption.IGNORE_CASE)
+
+private const val MIN_SECTIONS = 3
+
+private const val MAX_SECTION_HEADING = 3
+
 private const val MAX_TRANSLATE_CHUNK = 1500
 
 /** How much of a text is enough to tell what language it is in. Language identification is a

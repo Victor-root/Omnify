@@ -7,11 +7,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -28,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -44,6 +47,7 @@ import com.looker.droidify.compose.components.DescriptionTranslation
 import com.looker.droidify.compose.components.DialogSystemBarIcons
 import com.looker.droidify.compose.components.FullScreenDialogProperties
 import com.looker.droidify.compose.components.LoadingSpinner
+import com.looker.droidify.compose.components.OlderSections
 import com.looker.droidify.compose.components.TranslateAction
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.tvPageScroll
@@ -75,6 +79,7 @@ fun ChangelogDialog(
     val originalHtml by page.html.collectAsStateWithLifecycle()
     val unavailable by page.unavailable.collectAsStateWithLifecycle()
     val translation by page.translation.state.collectAsStateWithLifecycle()
+    val olderSections by page.translation.olderSections.collectAsStateWithLifecycle()
     val html = (translation as? DescriptionTranslation.Translated)?.description ?: originalHtml
     Dialog(onDismissRequest = onDismiss, properties = FullScreenDialogProperties) {
         DialogSystemBarIcons()
@@ -86,6 +91,7 @@ fun ChangelogDialog(
         // it (see tvPageScroll). No effect on touch.
         val backFocusRequester = remember { FocusRequester() }
         val contentFocusRequester = remember { FocusRequester() }
+        val olderFocusRequester = remember { FocusRequester() }
         val uriHandler = LocalUriHandler.current
         // True once the WebView's own renderer process has died (see ReadmeWebView's onRendererGone) —
         // shows a link to read the changelog on its own host instead of a permanently blank dialog.
@@ -133,6 +139,32 @@ fun ChangelogDialog(
                             },
                         )
                     },
+                    bottomBar = {
+                        if (olderSections != OlderSections.None) {
+                            Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .navigationBarsPadding()
+                                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    FilledTonalButton(
+                                        onClick = page.translation::translateOlder,
+                                        modifier = Modifier
+                                            .focusRequester(olderFocusRequester)
+                                            .focusProperties { up = contentFocusRequester },
+                                    ) {
+                                        if (olderSections == OlderSections.Translating) {
+                                            LoadingSpinner(modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.size(8.dp))
+                                        }
+                                        Text(stringResource(R.string.translate_older_versions))
+                                    }
+                                }
+                            }
+                        }
+                    },
                 ) { contentPadding ->
                     when {
                         html != null && !rendererGone -> {
@@ -153,6 +185,9 @@ fun ChangelogDialog(
                                                     scrollState,
                                                     (viewportPx * 0.85f).toInt(),
                                                     debugLabel = "changelog-content",
+                                                    downTarget = olderFocusRequester.takeIf {
+                                                        olderSections != OlderSections.None
+                                                    },
                                                     upTarget = backFocusRequester,
                                                 )
                                         } else {
