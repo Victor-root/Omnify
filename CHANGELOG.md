@@ -3,6 +3,7 @@
 ## 🚀 v1.0.10-beta.11 (Unreleased)
 
 ### ✨ Added
+- **A button to go back to the top of a changelog**: it shows once you have scrolled down, as on the app pages.
 - **A changelog translates its newest versions first**: a long history no longer has to be translated whole before it can be read. The newest versions are translated at once, and a "Translate older versions" button at the bottom takes the next ones, a few at a time.
 - **A cross to close the search**: at the right of the search field once something is typed, it empties the field and folds the search away in one tap.
 

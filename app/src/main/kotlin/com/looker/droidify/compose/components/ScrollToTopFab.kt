@@ -62,8 +62,22 @@ fun ScrollToTopFab(scrollState: ScrollState, header: CollapsibleHeader) {
     }
 }
 
+/** The same FAB for a page with no header sliding away, such as the changelog: it just scrolls back up. */
+@Composable
+fun ScrollToTopFab(scrollState: ScrollState) {
+    val coroutineScope = rememberCoroutineScope()
+    val scrolledFar by remember(scrollState) { derivedStateOf { scrollState.value > 800 } }
+    AnimatedVisibility(
+        visible = scrolledFar,
+        enter = fadeIn() + scaleIn(),
+        exit = fadeOut() + scaleOut(),
+    ) {
+        ScrollToTopButton(onClick = { coroutineScope.launch { scrollState.animateScrollTo(0) } })
+    }
+}
+
 /**
- * The button both [ScrollToTopFab]s show: small and round, on the sheets' ground with the accent's
+ * The button all the [ScrollToTopFab]s show: small and round, on the sheets' ground with the accent's
  * chevron, so it sits over the page without covering it the way a full-size filled FAB did.
  */
 @Composable

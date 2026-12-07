@@ -48,6 +48,7 @@ import com.looker.droidify.compose.components.DialogSystemBarIcons
 import com.looker.droidify.compose.components.FullScreenDialogProperties
 import com.looker.droidify.compose.components.LoadingSpinner
 import com.looker.droidify.compose.components.OlderSections
+import com.looker.droidify.compose.components.ScrollToTopFab
 import com.looker.droidify.compose.components.TranslateAction
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.tvPageScroll
@@ -92,6 +93,7 @@ fun ChangelogDialog(
         val backFocusRequester = remember { FocusRequester() }
         val contentFocusRequester = remember { FocusRequester() }
         val olderFocusRequester = remember { FocusRequester() }
+        val scrollState = rememberScrollState()
         val uriHandler = LocalUriHandler.current
         // True once the WebView's own renderer process has died (see ReadmeWebView's onRendererGone) —
         // shows a link to read the changelog on its own host instead of a permanently blank dialog.
@@ -139,6 +141,7 @@ fun ChangelogDialog(
                             },
                         )
                     },
+                    floatingActionButton = { ScrollToTopFab(scrollState) },
                     bottomBar = {
                         if (olderSections != OlderSections.None) {
                             Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -168,7 +171,6 @@ fun ChangelogDialog(
                 ) { contentPadding ->
                     when {
                         html != null && !rendererGone -> {
-                            val scrollState = rememberScrollState()
                             val density = LocalDensity.current
                             var heightPx by remember { mutableStateOf(0) }
                             var viewportPx by remember { mutableStateOf(0) }
