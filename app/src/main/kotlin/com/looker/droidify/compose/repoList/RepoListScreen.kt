@@ -148,6 +148,7 @@ import com.looker.droidify.compose.settings.components.ActionSettingItem
 import com.looker.droidify.compose.theme.AccentBarHeight
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.compose.theme.accentTopAppBarColors
+import com.looker.droidify.compose.qrScan.canScanQrCodes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -158,6 +159,7 @@ fun RepoListScreen(
     onRepoClick: (Int) -> Unit,
     onBackClick: () -> Unit,
     onAddRepo: () -> Unit,
+    onScanQr: () -> Unit,
     onAccountClick: (String) -> Unit,
     onSourceClick: (String) -> Unit,
 ) {
@@ -501,6 +503,14 @@ fun RepoListScreen(
                 showAddChooser = false
                 selectedTab = RepoTab.EXTERNAL
                 importObtainium()
+            },
+            onChooseScan = if (LocalContext.current.canScanQrCodes()) {
+                {
+                    showAddChooser = false
+                    onScanQr()
+                }
+            } else {
+                null
             },
         )
     }
@@ -1199,8 +1209,8 @@ private fun ExternalAccountItem(
 }
 
 /** Asks which kind of source to add: an F-Droid repository, a single external repo/app, a whole
- *  external account (all of its apps) or an Obtainium export, explaining each, then routes to the
- *  matching add flow. */
+ *  external account (all of its apps), an Obtainium export or a QR code, explaining each, then routes
+ *  to the matching add flow. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AddSourceChooserDialog(
@@ -1210,6 +1220,8 @@ internal fun AddSourceChooserDialog(
     onChooseAccount: () -> Unit,
     // Null where no file picker can reach the export (see hasFilePicker): the option is left out.
     onChooseObtainium: (() -> Unit)?,
+    // Null where no QR code can be scanned (see canScanQrCodes): the option is left out.
+    onChooseScan: (() -> Unit)? = null,
 ) {
     val options = buildList {
         add(
@@ -1235,6 +1247,9 @@ internal fun AddSourceChooserDialog(
                     onChooseObtainium,
                 ),
             )
+        }
+        if (onChooseScan != null) {
+            add(AddSourceChoice(R.drawable.ic_tabler_qrcode, R.string.scan_qr, R.string.add_source_scan_desc, onChooseScan))
         }
     }
     val isTelevision = LocalIsTelevision.current

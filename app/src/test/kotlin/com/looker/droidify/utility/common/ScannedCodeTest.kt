@@ -1,0 +1,77 @@
+package com.looker.droidify.utility.common
+
+import android.content.Intent
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** What [scannedCodeIntent] makes of the QR codes people actually point the scanner at. */
+@RunWith(RobolectricTestRunner::class)
+@Config(manifest = Config.NONE)
+class ScannedCodeTest {
+
+    @Test
+    fun `a project page a browser made a code of is shared to the app`() {
+        val intent = scannedCodeIntent("https://github.com/Victor-root/Melyxar")!!
+        assertEquals(Intent.ACTION_SEND, intent.action)
+        assertEquals("https://github.com/Victor-root/Melyxar", intent.sharedSource()!!.url)
+    }
+
+    @Test
+    fun `a project's subpage still names the project`() {
+        val intent = scannedCodeIntent("https://codeberg.org/owner/app/releases?tab=latest")!!
+        assertEquals("https://codeberg.org/owner/app/releases", intent.sharedSource()!!.url)
+    }
+
+    @Test
+    fun `the site's add page hands its project to the app`() {
+        for (page in listOf("add", "add.html")) {
+            val code = "https://victor-root.github.io/Omnify/$page?url=https%3A%2F%2Fgithub.com%2FVictor-root%2FMelyxar"
+            val deeplink = scannedCodeIntent(code)!!.deeplinkType() as DeeplinkType.AddExternalSource
+            assertEquals("https://github.com/Victor-root/Melyxar", deeplink.draft.url)
+        }
+    }
+
+    @Test
+    fun `the site's repo page hands its repository to the app`() {
+        val code = "https://victor-root.github.io/Omnify/repo.html#fdroidrepos://example.org/fdroid/repo?fingerprint=ABCD"
+        val deeplink = scannedCodeIntent(code)!!.deeplinkType() as DeeplinkType.AddRepository
+        assertEquals("https://example.org/fdroid/repo?fingerprint=ABCD", deeplink.address)
+    }
+
+    @Test
+    fun `a repository's own code adds the repository`() {
+        val withFingerprint = scannedCodeIntent("https://f-droid.org/repo?fingerprint=43238D512C1E5EB2D6569F4A3AFBF5523418B82E0A3ED1552770ABB9A9C9CCAB")!!
+        assertEquals(
+            "https://f-droid.org/repo?fingerprint=43238D512C1E5EB2D6569F4A3AFBF5523418B82E0A3ED1552770ABB9A9C9CCAB",
+            (withFingerprint.deeplinkType() as DeeplinkType.AddRepository).address,
+        )
+        val plain = scannedCodeIntent("https://apt.izzysoft.de/fdroid/repo")!!
+        assertEquals("https://apt.izzysoft.de/fdroid/repo", (plain.deeplinkType() as DeeplinkType.AddRepository).address)
+    }
+
+    @Test
+    fun `a project named repo is still a project`() {
+        assertEquals(Intent.ACTION_SEND, scannedCodeIntent("https://github.com/someone/repo")!!.action)
+    }
+
+    @Test
+    fun `links the app already opens open as they would`() {
+        val app = scannedCodeIntent("https://f-droid.org/packages/org.adaway/")!!.deeplinkType() as DeeplinkType.AppDetail
+        assertEquals("org.adaway", app.packageName)
+        val badge = scannedCodeIntent("omnify://add?url=github.com/Victor-root/Omnify")!!.deeplinkType()
+        assertTrue(badge is DeeplinkType.AddExternalSource)
+    }
+
+    @Test
+    fun `a code that names nothing to add is turned away`() {
+        assertNull(scannedCodeIntent("WIFI:T:WPA;S:Home;P:secret;;"))
+        assertNull(scannedCodeIntent("hello"))
+        assertNull(scannedCodeIntent("https://example.org"))
+        assertNull(scannedCodeIntent("   "))
+    }
+}

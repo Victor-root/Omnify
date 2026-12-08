@@ -51,6 +51,9 @@ import com.looker.droidify.compose.externalApps.navigation.externalAppDetail
 import com.looker.droidify.compose.externalApps.navigation.navigateToExternalAccountDetail
 import com.looker.droidify.compose.externalApps.navigation.navigateToExternalAppDetail
 import com.looker.droidify.compose.repoList.navigation.navigateToRepoList
+import com.looker.droidify.compose.qrScan.navigation.navigateToQrScan
+import com.looker.droidify.compose.qrScan.navigation.qrScan
+import com.looker.droidify.compose.qrScan.updateScanShortcut
 import com.looker.droidify.compose.repoList.navigation.repoList
 import com.looker.droidify.compose.settings.exploreCarousels.navigation.exploreCarousels
 import com.looker.droidify.compose.settings.exploreCarousels.navigation.navigateToExploreCarousels
@@ -140,6 +143,9 @@ class MainComposeActivity : ComponentActivity() {
 
     companion object {
         const val ACTION_UPDATES = "${BuildConfig.APPLICATION_ID}.intent.action.UPDATES"
+
+        /** The launcher shortcut's: straight to the QR code scanner. */
+        const val ACTION_SCAN_QR = "${BuildConfig.APPLICATION_ID}.intent.action.SCAN_QR"
 
         // Seeded once on first run: Omnify's own repo as the active update channel, plus the developer's
         // whole GitHub account as a separate, opt-in (disabled) source.
@@ -455,6 +461,12 @@ class MainComposeActivity : ComponentActivity() {
                     setIntent(intent)
                 }
 
+                ACTION_SCAN_QR -> {
+                    navController.navigateToQrScan()
+                    intent.action = null
+                    setIntent(intent)
+                }
+
                 Intent.ACTION_VIEW -> when (val deeplink = intent.deeplinkType()) {
                     is DeeplinkType.AppDetail -> navController.navigateToAppDetail(deeplink.packageName)
                     is DeeplinkType.AppSearch -> navController.navigateToAppList()
@@ -553,6 +565,7 @@ class MainComposeActivity : ComponentActivity() {
         val themeState = collectThemeChanges()
         super.onCreate(savedInstanceState)
         applyAccentColor(themeState)
+        updateScanShortcut(Intent(this, MainComposeActivity::class.java).setAction(ACTION_SCAN_QR))
         // Always draw edge-to-edge at the window level (reliable on every version, including the
         // Android 15+ forced enforcement). The "Edge-to-edge" setting is honoured purely in Compose:
         // when off, DroidifyTheme paints an opaque accent bar over the navigation bar so it looks like
@@ -957,6 +970,7 @@ class MainComposeActivity : ComponentActivity() {
                             onRepoClick = { repoId -> navController.navigateToRepoDetail(repoId) },
                             onBackClick = { navController.popBackStack() },
                             onAddRepo = { navController.navigateToRepoEdit() },
+                            onScanQr = { navController.navigateToQrScan() },
                             onAccountClick = { accountKey ->
                                 navController.navigateToExternalAccountDetail(accountKey)
                             },
@@ -1003,6 +1017,15 @@ class MainComposeActivity : ComponentActivity() {
                         )
 
                         repoEdit(onBackClick = { navController.popBackStack() })
+
+                        // What a code names goes where the same link shared to the app would.
+                        qrScan(
+                            onBackClick = { navController.popBackStack() },
+                            onScanned = { scanned ->
+                                navController.popBackStack()
+                                handleDeeplink(scanned, navController)
+                            },
+                        )
 
                         settings(
                             onBackClick = { navController.popBackStack() },

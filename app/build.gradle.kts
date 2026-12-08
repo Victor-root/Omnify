@@ -468,6 +468,12 @@ dependencies {
     // Local Markdown -> HTML rendering for READMEs on Gitea/Forgejo and GitLab (their render APIs
     // require auth), so the README displays — and translates — without any external service.
     implementation(libs.commonmark)
+    // Scanning a project's or a repository's QR code: CameraX for the camera, ZXing to read the code.
+    // Both free software (Apache 2.0), with nothing of Google Play services.
+    implementation(libs.camerax.camera2)
+    implementation(libs.camerax.lifecycle)
+    implementation(libs.camerax.compose)
+    implementation(libs.zxing.core)
     implementation(libs.commonmark.ext.gfm.tables)
     implementation(libs.commonmark.ext.gfm.strikethrough)
     implementation(libs.commonmark.ext.autolink)

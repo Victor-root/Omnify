@@ -816,6 +816,14 @@
     <string name="add_source_account_desc">Ajoutez toutes les applis d\'un compte d\'un coup (ex. github.com/pseudo) : une seule ligne qui regroupe toutes ses applis.</string>
     <string name="add_source_obtainium">Importer depuis Obtainium</string>
     <string name="add_source_obtainium_desc">Suivre les applis d\'un export Obtainium (celles de GitHub, GitLab et Codeberg)</string>
+    <string name="scan_qr">Scanner un QR code</string>
+    <string name="scan_qr_short">Scanner QR</string>
+    <string name="scan_qr_hint">Visez le QR code d\'un projet ou d\'un dépôt</string>
+    <string name="scan_qr_unknown">Ce QR code ne mène ni à un projet ni à un dépôt</string>
+    <string name="scan_qr_camera_needed">Omnify a besoin de la caméra pour lire les QR codes. Rien n\'est enregistré ni envoyé nulle part.</string>
+    <string name="scan_qr_allow">Autoriser la caméra</string>
+    <string name="scan_qr_open_settings">Ouvrir les réglages de l\'app</string>
+    <string name="add_source_scan_desc">Ajoutez un projet ou un dépôt en visant son QR code, comme celui que votre navigateur crée pour une page.</string>
     <string name="obtainium_import_result">Obtainium : %1$d ajoutées, %2$d déjà suivies, %3$d non prises en charge</string>
     <string name="install_failed_signature_mismatch">%1$s est déjà installé depuis une autre source. Désinstallez-le d\'abord, puis installez cette version.</string>
     <string name="install_failed_version_downgrade">Une version plus récente de %1$s est déjà installée. Désinstallez-la d\'abord, puis installez cette version plus ancienne.</string>

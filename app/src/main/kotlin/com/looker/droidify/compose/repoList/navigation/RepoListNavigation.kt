@@ -27,6 +27,7 @@ fun NavGraphBuilder.repoList(
     onRepoClick: (Int) -> Unit,
     onBackClick: () -> Unit,
     onAddRepo: () -> Unit,
+    onScanQr: () -> Unit,
     onAccountClick: (String) -> Unit,
     onSourceClick: (String) -> Unit,
 ) {
@@ -46,6 +47,7 @@ fun NavGraphBuilder.repoList(
                 onRepoClick = onRepoClick,
                 onBackClick = onBackClick,
                 onAddRepo = onAddRepo,
+                onScanQr = onScanQr,
                 onAccountClick = onAccountClick,
                 onSourceClick = onSourceClick,
                 viewModel = hiltViewModel(),
