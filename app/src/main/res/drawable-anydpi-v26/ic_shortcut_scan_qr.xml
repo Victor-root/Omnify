@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The launcher shortcut's icon: the QR glyph in white on the app icon's own dark ground. -->
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@drawable/ic_shortcut_scan_qr_glyph" />
-</adaptive-icon>

@@ -822,6 +822,7 @@
     <string name="external_account_adding">Discovering the account\'s apps…</string>
     <string name="external_include_forks">Include forks</string>
     <string name="add_source_title">Add a source</string>
+    <string name="add_source_short">Add source</string>
     <string name="add_source_fdroid">F-Droid repository</string>
     <string name="add_source_fdroid_desc">A catalogue you sync to browse and install many apps from one address (the usual F-Droid repositories).</string>
     <string name="add_source_external">Single app</string>

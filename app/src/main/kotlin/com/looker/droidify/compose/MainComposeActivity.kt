@@ -31,6 +31,7 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.appDetail.navigation.appDetail
 import com.looker.droidify.compose.appDetail.navigation.navigateToAppDetail
 import com.looker.droidify.compose.appList.AppTab
+import com.looker.droidify.compose.appList.PendingAppListSearch
 import com.looker.droidify.compose.appList.PendingAppListTab
 import com.looker.droidify.compose.appList.navigation.AppList
 import com.looker.droidify.compose.appList.navigation.appList
@@ -50,10 +51,11 @@ import com.looker.droidify.compose.externalApps.navigation.externalAccountDetail
 import com.looker.droidify.compose.externalApps.navigation.externalAppDetail
 import com.looker.droidify.compose.externalApps.navigation.navigateToExternalAccountDetail
 import com.looker.droidify.compose.externalApps.navigation.navigateToExternalAppDetail
+import com.looker.droidify.compose.repoList.PendingAddSourceChooser
 import com.looker.droidify.compose.repoList.navigation.navigateToRepoList
 import com.looker.droidify.compose.qrScan.navigation.navigateToQrScan
 import com.looker.droidify.compose.qrScan.navigation.qrScan
-import com.looker.droidify.compose.qrScan.updateScanShortcut
+import com.looker.droidify.compose.shortcuts.updateLauncherShortcuts
 import com.looker.droidify.compose.repoList.navigation.repoList
 import com.looker.droidify.compose.settings.exploreCarousels.navigation.exploreCarousels
 import com.looker.droidify.compose.settings.exploreCarousels.navigation.navigateToExploreCarousels
@@ -144,8 +146,10 @@ class MainComposeActivity : ComponentActivity() {
     companion object {
         const val ACTION_UPDATES = "${BuildConfig.APPLICATION_ID}.intent.action.UPDATES"
 
-        /** The launcher shortcut's: straight to the QR code scanner. */
+        /** The launcher shortcuts': straight to the QR code scanner, to the search, to the "Add a source" choice. */
         const val ACTION_SCAN_QR = "${BuildConfig.APPLICATION_ID}.intent.action.SCAN_QR"
+        const val ACTION_SEARCH = "${BuildConfig.APPLICATION_ID}.intent.action.SEARCH"
+        const val ACTION_ADD_SOURCE = "${BuildConfig.APPLICATION_ID}.intent.action.ADD_SOURCE"
 
         // Seeded once on first run: Omnify's own repo as the active update channel, plus the developer's
         // whole GitHub account as a separate, opt-in (disabled) source.
@@ -467,6 +471,22 @@ class MainComposeActivity : ComponentActivity() {
                     setIntent(intent)
                 }
 
+                // The search is of the whole catalogue, whatever tab the home screen was left on.
+                ACTION_SEARCH -> {
+                    PendingAppListTab.request(AppTab.AVAILABLE)
+                    PendingAppListSearch.request()
+                    navController.navigateToAppList()
+                    intent.action = null
+                    setIntent(intent)
+                }
+
+                ACTION_ADD_SOURCE -> {
+                    PendingAddSourceChooser.request()
+                    navController.navigateToRepoList()
+                    intent.action = null
+                    setIntent(intent)
+                }
+
                 Intent.ACTION_VIEW -> when (val deeplink = intent.deeplinkType()) {
                     is DeeplinkType.AppDetail -> navController.navigateToAppDetail(deeplink.packageName)
                     is DeeplinkType.AppSearch -> navController.navigateToAppList()
@@ -565,7 +585,7 @@ class MainComposeActivity : ComponentActivity() {
         val themeState = collectThemeChanges()
         super.onCreate(savedInstanceState)
         applyAccentColor(themeState)
-        updateScanShortcut(Intent(this, MainComposeActivity::class.java).setAction(ACTION_SCAN_QR))
+        updateLauncherShortcuts()
         // Always draw edge-to-edge at the window level (reliable on every version, including the
         // Android 15+ forced enforcement). The "Edge-to-edge" setting is honoured purely in Compose:
         // when off, DroidifyTheme paints an opaque accent bar over the navigation bar so it looks like

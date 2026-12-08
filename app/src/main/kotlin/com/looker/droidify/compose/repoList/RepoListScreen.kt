@@ -148,7 +148,7 @@ import com.looker.droidify.compose.settings.components.ActionSettingItem
 import com.looker.droidify.compose.theme.AccentBarHeight
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.compose.theme.accentTopAppBarColors
-import com.looker.droidify.compose.qrScan.canScanQrCodes
+import com.looker.droidify.compose.shortcuts.canScanQrCodes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -185,6 +185,13 @@ fun RepoListScreen(
     }
 
     var showAddChooser by rememberSaveable { mutableStateOf(false) }
+    // The launcher's "Add a source" shortcut, read once.
+    val addChooserRequested by PendingAddSourceChooser.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(addChooserRequested) {
+        if (!addChooserRequested) return@LaunchedEffect
+        showAddChooser = true
+        PendingAddSourceChooser.clear()
+    }
     val importObtainium = rememberObtainiumImportPicker(externalViewModel)
     var showAddExternal by rememberSaveable { mutableStateOf(false) }
     var showAddAccount by rememberSaveable { mutableStateOf(false) }
