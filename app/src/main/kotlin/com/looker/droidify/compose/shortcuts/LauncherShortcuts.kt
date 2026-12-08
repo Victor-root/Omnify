@@ -40,14 +40,6 @@ private val SCAN_QR = LauncherShortcut(
     R.drawable.ic_tabler_qrcode,
 )
 
-private val SEARCH = LauncherShortcut(
-    "search",
-    MainComposeActivity.ACTION_SEARCH,
-    R.string.search,
-    R.string.search,
-    R.drawable.ic_tabler_search,
-)
-
 private val ADD_SOURCE = LauncherShortcut(
     "add_source",
     MainComposeActivity.ACTION_ADD_SOURCE,
@@ -65,8 +57,7 @@ private val UPDATES = LauncherShortcut(
 )
 
 /**
- * The shortcuts a long press on the app's icon shows: scanning a QR code, searching, adding a source and
- * the updates. Published on every start rather than declared once, so that each opens the build it
+ * The shortcuts a long press on the app's icon shows: scanning a QR code, adding a source and the updates. Published on every start rather than declared once, so that each opens the build it
  * belongs to (debug, beta and test have their own package) and its labels follow the app's language.
  * None on a TV, whose launcher shows no shortcuts, and no scanning where there is no camera.
  */
@@ -76,7 +67,7 @@ fun Context.updateLauncherShortcuts() {
             ShortcutManagerCompat.removeAllDynamicShortcuts(this)
             return
         }
-        val shortcuts = listOfNotNull(SCAN_QR.takeIf { canScanQrCodes() }, SEARCH, ADD_SOURCE, UPDATES)
+        val shortcuts = listOfNotNull(SCAN_QR.takeIf { canScanQrCodes() }, ADD_SOURCE, UPDATES)
         ShortcutManagerCompat.setDynamicShortcuts(
             this,
             shortcuts.mapIndexed { rank, shortcut ->

@@ -31,7 +31,6 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.appDetail.navigation.appDetail
 import com.looker.droidify.compose.appDetail.navigation.navigateToAppDetail
 import com.looker.droidify.compose.appList.AppTab
-import com.looker.droidify.compose.appList.PendingAppListSearch
 import com.looker.droidify.compose.appList.PendingAppListTab
 import com.looker.droidify.compose.appList.navigation.AppList
 import com.looker.droidify.compose.appList.navigation.appList
@@ -146,9 +145,8 @@ class MainComposeActivity : ComponentActivity() {
     companion object {
         const val ACTION_UPDATES = "${BuildConfig.APPLICATION_ID}.intent.action.UPDATES"
 
-        /** The launcher shortcuts': straight to the QR code scanner, to the search, to the "Add a source" choice. */
+        /** The launcher shortcuts': straight to the QR code scanner, to the "Add a source" choice. */
         const val ACTION_SCAN_QR = "${BuildConfig.APPLICATION_ID}.intent.action.SCAN_QR"
-        const val ACTION_SEARCH = "${BuildConfig.APPLICATION_ID}.intent.action.SEARCH"
         const val ACTION_ADD_SOURCE = "${BuildConfig.APPLICATION_ID}.intent.action.ADD_SOURCE"
 
         // Seeded once on first run: Omnify's own repo as the active update channel, plus the developer's
@@ -467,15 +465,6 @@ class MainComposeActivity : ComponentActivity() {
 
                 ACTION_SCAN_QR -> {
                     navController.navigateToQrScan()
-                    intent.action = null
-                    setIntent(intent)
-                }
-
-                // The search is of the whole catalogue, whatever tab the home screen was left on.
-                ACTION_SEARCH -> {
-                    PendingAppListTab.request(AppTab.AVAILABLE)
-                    PendingAppListSearch.request()
-                    navController.navigateToAppList()
                     intent.action = null
                     setIntent(intent)
                 }

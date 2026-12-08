@@ -309,14 +309,6 @@ fun AppListScreen(
         PendingAppListTab.clear()
     }
 
-    // The launcher's "Search" shortcut, read once: the search opens as if its magnifier had been tapped.
-    val searchRequested by PendingAppListSearch.pending.collectAsStateWithLifecycle()
-    LaunchedEffect(searchRequested) {
-        if (!searchRequested) return@LaunchedEffect
-        searchExpanded = true
-        PendingAppListSearch.clear()
-    }
-
     // The tabs' pages, swiped (when page swiping is on) or faded through to a tab picked (see TabPages).
     val tabPages = rememberTabPages(selectedTab.ordinal, AppTab.entries.size) { page ->
         viewModel.selectTab(AppTab.entries[page])
