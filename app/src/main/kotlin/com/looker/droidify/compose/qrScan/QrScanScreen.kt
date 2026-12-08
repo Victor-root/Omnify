@@ -22,7 +22,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -139,40 +139,45 @@ fun QrScanScreen(
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
-                // Where to hold the code: the whole frame is read, this only shows where to aim.
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .fillMaxWidth(VIEWFINDER_WIDTH)
-                        .aspectRatio(1f)
-                        .border(3.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(28.dp)),
-                )
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(horizontal = 24.dp, vertical = 32.dp),
-                ) {
-                    // Where such a code comes from, for whoever has the project open on a computer.
-                    Text(
-                        text = stringResource(R.string.scan_qr_tip),
-                        color = Color.White.copy(alpha = 0.85f),
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                    )
-                    Text(
-                        text = stringResource(if (showRejected) R.string.scan_qr_unknown else R.string.scan_qr_hint),
-                        color = Color.White,
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(50))
-                            .padding(horizontal = 20.dp, vertical = 12.dp),
-                    )
+                // The frame above and the texts below, side by side rather than laid over one another: on
+                // a large font the texts grow tall, and the frame shrinks to the room left it.
+                Column(modifier = Modifier.fillMaxSize()) {
+                    // Where to hold the code: the whole picture is read, this only shows where to aim.
+                    BoxWithConstraints(
+                        modifier = Modifier.weight(1f).fillMaxWidth().padding(24.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(minOf(maxWidth * VIEWFINDER_WIDTH, maxHeight))
+                                .border(3.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(28.dp)),
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 32.dp),
+                    ) {
+                        // Where such a code comes from, for whoever has the project open on a computer.
+                        Text(
+                            text = stringResource(R.string.scan_qr_tip),
+                            color = Color.White.copy(alpha = 0.85f),
+                            style = MaterialTheme.typography.bodySmall,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        )
+                        Text(
+                            text = stringResource(if (showRejected) R.string.scan_qr_unknown else R.string.scan_qr_hint),
+                            color = Color.White,
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(24.dp))
+                                .padding(horizontal = 20.dp, vertical = 12.dp),
+                        )
+                    }
                 }
             } else {
                 // Once refused for good, Android no longer asks: only the app's settings can allow it.
@@ -271,7 +276,7 @@ private fun CameraNeeded(openSettings: Boolean, onAllow: () -> Unit, modifier: M
 private fun Context.hasCameraPermission(): Boolean =
     ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
-/** How much of the screen's width the aiming frame takes. */
+/** How much of the room's width the aiming frame takes, at most. */
 private const val VIEWFINDER_WIDTH = 0.7f
 
 /** How long "this code names nothing to add" stays up. */
