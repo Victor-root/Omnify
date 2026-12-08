@@ -1,6 +1,7 @@
 package com.looker.droidify.utility.common
 
 import android.content.Intent
+import com.looker.droidify.external.parseExternalSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -25,6 +26,32 @@ class ScannedCodeTest {
     fun `a project's subpage still names the project`() {
         val intent = scannedCodeIntent("https://codeberg.org/owner/app/releases?tab=latest")!!
         assertEquals("https://codeberg.org/owner/app/releases", intent.sharedSource()!!.url)
+    }
+
+    @Test
+    fun `a project on any forge is shared to the app`() {
+        val projects = mapOf(
+            "https://gitlab.com/group/subgroup/app" to ("group/subgroup" to "app"),
+            "https://gitlab.com/group/app/-/releases" to ("group" to "app"),
+            "https://codeberg.org/owner/app" to ("owner" to "app"),
+            "https://git.example.org/owner/app" to ("owner" to "app"),
+            "https://github.com/owner/app/tree/main/src" to ("owner" to "app"),
+        )
+        for ((code, project) in projects) {
+            val intent = scannedCodeIntent(code)!!
+            assertEquals(Intent.ACTION_SEND, intent.action)
+            val ref = parseExternalSource(intent.sharedSource()!!.url)!!
+            assertEquals(code, project, ref.owner to ref.repo)
+        }
+    }
+
+    @Test
+    fun `an account on a forge is shared to the app`() {
+        for (code in listOf("https://github.com/Victor-root", "https://codeberg.org/someone", "https://gitlab.com/group")) {
+            val intent = scannedCodeIntent(code)!!
+            assertEquals(Intent.ACTION_SEND, intent.action)
+            assertEquals(code, intent.sharedSource()!!.url)
+        }
     }
 
     @Test

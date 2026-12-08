@@ -147,17 +147,33 @@ fun QrScanScreen(
                         .aspectRatio(1f)
                         .border(3.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(28.dp)),
                 )
-                Text(
-                    text = stringResource(if (showRejected) R.string.scan_qr_unknown else R.string.scan_qr_hint),
-                    color = Color.White,
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .padding(horizontal = 24.dp, vertical = 32.dp)
-                        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(50))
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                )
+                        .padding(horizontal = 24.dp, vertical = 32.dp),
+                ) {
+                    // Where such a code comes from, for whoever has the project open on a computer.
+                    Text(
+                        text = stringResource(R.string.scan_qr_tip),
+                        color = Color.White.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                    )
+                    Text(
+                        text = stringResource(if (showRejected) R.string.scan_qr_unknown else R.string.scan_qr_hint),
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(50))
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                    )
+                }
             } else {
                 // Once refused for good, Android no longer asks: only the app's settings can allow it.
                 val askedForGood = refusals > 0 && activity?.shouldShowRequestPermissionRationale(Manifest.permission.CAMERA) == false

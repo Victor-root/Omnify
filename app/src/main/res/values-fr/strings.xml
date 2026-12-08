@@ -819,6 +819,7 @@
     <string name="scan_qr">Scanner un QR code</string>
     <string name="scan_qr_short">Scanner QR</string>
     <string name="scan_qr_hint">Visez le QR code d\'un projet ou d\'un dépôt</string>
+    <string name="scan_qr_tip">Astuce : sur un ordinateur, la plupart des navigateurs (Chrome, Firefox, Edge, Brave, Vivaldi) créent le QR code de la page ouverte, depuis un clic droit, leur menu Partager ou la barre d\'adresse.</string>
     <string name="scan_qr_unknown">Ce QR code ne mène ni à un projet ni à un dépôt</string>
     <string name="scan_qr_camera_needed">Omnify a besoin de la caméra pour lire les QR codes. Rien n\'est enregistré ni envoyé nulle part.</string>
     <string name="scan_qr_allow">Autoriser la caméra</string>

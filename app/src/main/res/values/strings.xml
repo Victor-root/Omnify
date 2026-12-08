@@ -833,6 +833,7 @@
     <string name="scan_qr">Scan a QR code</string>
     <string name="scan_qr_short">Scan QR</string>
     <string name="scan_qr_hint">Point at the QR code of a project or a repository</string>
+    <string name="scan_qr_tip">Tip: on a computer, most browsers (Chrome, Firefox, Edge, Brave, Vivaldi) make a QR code of the page you\'re on, from a right click, their Share menu or the address bar.</string>
     <string name="scan_qr_unknown">This QR code doesn\'t lead to a project or a repository</string>
     <string name="scan_qr_camera_needed">Omnify needs the camera to read QR codes. Nothing is recorded or sent anywhere.</string>
     <string name="scan_qr_allow">Allow the camera</string>
