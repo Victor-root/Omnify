@@ -1,6 +1,7 @@
 package com.looker.droidify.utility.common
 
 import android.content.Intent
+import com.looker.droidify.compose.repoEdit.parseRepoLink
 import com.looker.droidify.external.parseExternalSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -79,6 +80,33 @@ class ScannedCodeTest {
         )
         val plain = scannedCodeIntent("https://apt.izzysoft.de/fdroid/repo")!!
         assertEquals("https://apt.izzysoft.de/fdroid/repo", (plain.deeplinkType() as DeeplinkType.AddRepository).address)
+    }
+
+    @Test
+    fun `a private repository's login rides along to the add screen`() {
+        val code = "https://alice:s%3Dcret@repo.example.org/fdroid/repo?fingerprint=ABCD"
+        val address = (scannedCodeIntent(code)!!.deeplinkType() as DeeplinkType.AddRepository).address
+        val link = parseRepoLink(address)!!
+        assertEquals("https://repo.example.org/fdroid/repo", link.address)
+        assertEquals("ABCD", link.fingerprint)
+        assertEquals("alice", link.username)
+        assertEquals("s=cret", link.password)
+    }
+
+    @Test
+    fun `a repository link from the site carries its username and fingerprint`() {
+        val code = "https://victor-root.github.io/Omnify/repo.html#fdroidrepos://alice@repo.example.org/private?fingerprint=ABCD"
+        val address = (scannedCodeIntent(code)!!.deeplinkType() as DeeplinkType.AddRepository).address
+        val link = parseRepoLink(address)!!
+        assertEquals("https://repo.example.org/private", link.address)
+        assertEquals("alice", link.username)
+        assertEquals("ABCD", link.fingerprint)
+    }
+
+    @Test
+    fun `a login makes it a repository whatever its path`() {
+        val intent = scannedCodeIntent("https://alice@files.example.org/team/apps")!!
+        assertEquals("https://alice@files.example.org/team/apps", (intent.deeplinkType() as DeeplinkType.AddRepository).address)
     }
 
     @Test

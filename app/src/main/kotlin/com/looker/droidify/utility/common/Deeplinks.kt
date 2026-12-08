@@ -159,11 +159,14 @@ fun scannedCodeIntent(text: String): Intent? {
     val web = uri.scheme?.lowercase() in httpScheme
     if (web) {
         sitePageIntent(uri)?.let { return it }
-        // A repository's own address, as F-Droid's QR codes give it: with its fingerprint, or ending in
-        // the /repo or /fdroid/repo every F-Droid repository is served from (a project named "repo" on
-        // a forge sits one level deeper, under its owner).
+        // A repository's own address, as F-Droid's QR codes give it: with its fingerprint or a login (no
+        // forge's project page carries either), or ending in the /repo or /fdroid/repo every F-Droid
+        // repository is served from (a project named "repo" on a forge sits one level deeper, under
+        // its owner).
         val path = uri.path.orEmpty().trim('/')
-        if (uri.getQueryParameter("fingerprint") != null || path == "repo" || path.endsWith("fdroid/repo")) {
+        if (uri.getQueryParameter("fingerprint") != null || uri.userInfo != null ||
+            path == "repo" || path.endsWith("fdroid/repo")
+        ) {
             return viewIntent("fdroidrepos:" + code.substringAfter(':'))
         }
     }
