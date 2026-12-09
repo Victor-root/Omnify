@@ -145,6 +145,9 @@ class ExternalAppsViewModel @Inject constructor(
     val homeTabsStyle: StateFlow<HomeTabsStyle> =
         settingsRepository.get { homeTabsStyle }.asStateFlow(HomeTabsStyle.ICONS_AND_TEXT)
 
+    /** Whether an account page's tabs follow a horizontal swipe, as the home's do (see Settings' page swiping). */
+    val pageSwiping: StateFlow<Boolean> = settingsRepository.get { homeScreenSwiping }.asStateFlow(false)
+
     /** Enabled external apps whose latest release is recent (last [RECENT_WINDOW_DAYS] days), newest
      *  first — so they can join the catalogue's "recently updated" discovery row (same on phone and TV).
      *  Apps added before release dates were captured (null [ExternalApp.latestReleaseAt]) simply don't

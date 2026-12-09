@@ -102,6 +102,9 @@ class RepoDetailViewModel @Inject constructor(
     val homeTabsStyle: StateFlow<HomeTabsStyle> =
         settingsRepository.get { homeTabsStyle }.asStateFlow(HomeTabsStyle.ICONS_AND_TEXT)
 
+    /** Whether this page's tabs follow a horizontal swipe, as the home's do (see Settings' page swiping). */
+    val pageSwiping: StateFlow<Boolean> = settingsRepository.get { homeScreenSwiping }.asStateFlow(false)
+
     /** True while any sync is running, so the Apps tab can show a spinner (rather than an empty or
      *  misleading state) while this repo's catalogue is still loading. */
     val isSyncing: StateFlow<Boolean> = SyncWorker.isSyncing(context).asStateFlow(false)

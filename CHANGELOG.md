@@ -10,6 +10,7 @@
 - **A cross to close the search**: at the right of the search field once something is typed, it empties the field and folds the search away in one tap.
 
 ### 🐛 Fixed
+- **A repository's or an account's page follows a swipe between its tabs**: with Settings' page swiping on, Info and Apps could not be swiped between there, as they can on the home screen.
 - **A long changelog no longer stops a little under its top**: once translated, scrolling back up left the title half hidden and took several swipes to reach it. The page is now measured until its height stops changing.
 - **Offline (Mozilla) translation no longer gives up on a very long changelog**: a 600 KB one made its engine crash and nothing was translated. Long pages are now cut into parts the engine can hold, and a part it cannot read is translated piece by piece instead.
 - **The "Add a source" choice looks like the rest of the app**: its options take the Settings rows' look, an accent icon tile beside the name and explanation, instead of grey slabs.

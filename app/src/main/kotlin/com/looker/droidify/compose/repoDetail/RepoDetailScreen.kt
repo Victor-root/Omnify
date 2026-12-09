@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -54,6 +55,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -76,6 +78,7 @@ import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.AccentTabs
 import com.looker.droidify.compose.components.DescriptionTranslation
 import com.looker.droidify.compose.components.TranslateAction
+import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.datastore.model.HomeTabsStyle
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.errorButtonColors
@@ -124,6 +127,7 @@ fun RepoDetailScreen(
 ) {
     val repo by viewModel.repo.collectAsState()
     val homeTabsStyle by viewModel.homeTabsStyle.collectAsState()
+    val pageSwiping by viewModel.pageSwiping.collectAsState()
     val translationEnabled by viewModel.translationEnabled.collectAsState()
     val descriptionTranslation by viewModel.descriptionTranslation.collectAsState()
     val description = repo?.description?.raw.orEmpty()
@@ -137,6 +141,10 @@ fun RepoDetailScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     // Saved, so that coming back from an app opened from the Apps tab lands on that tab again.
     var selectedTab by rememberSaveable { mutableStateOf(RepoDetailTab.INFO) }
+    // The tabs' pages, swiped as the home's are or faded through to a tab picked (see TabPages).
+    val tabPages = rememberTabPages(selectedTab.ordinal, RepoDetailTab.entries.size) { page ->
+        selectedTab = RepoDetailTab.entries[page]
+    }
 
     if (showDeleteDialog) {
         DeleteRepositoryDialog(
@@ -229,6 +237,7 @@ fun RepoDetailScreen(
                         appCount = apps.size,
                         style = homeTabsStyle,
                         onSelect = { selectedTab = RepoDetailTab.entries[it] },
+                        position = { tabPages.position },
                         modifier = if (isTelevision) {
                             Modifier
                                 .focusRequester(tabsFocusRequester)
@@ -291,29 +300,38 @@ fun RepoDetailScreen(
                                 "showing=[${infoRepo.icon?.path}]"
                         }
                     }
-                    when (selectedTab) {
-                        RepoDetailTab.INFO -> RepoInfoTab(
-                            repo = infoRepo,
-                            translation = descriptionTranslation,
-                            appCount = apps.size,
-                            onToggle = viewModel::enableRepository,
-                            bottomInset = bottomInset,
-                        )
+                    HorizontalPager(
+                        state = tabPages.pager,
+                        userScrollEnabled = pageSwiping && !isTelevision,
+                        key = { RepoDetailTab.entries[it] },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = tabPages.alpha },
+                    ) { page ->
+                        when (RepoDetailTab.entries[page]) {
+                            RepoDetailTab.INFO -> RepoInfoTab(
+                                repo = infoRepo,
+                                translation = descriptionTranslation,
+                                appCount = apps.size,
+                                onToggle = viewModel::enableRepository,
+                                bottomInset = bottomInset,
+                            )
 
-                        RepoDetailTab.APPS -> RepoAppsTab(
-                            repo = currentRepo,
-                            apps = apps,
-                            installedPackages = installedPackages,
-                            notInstalledCount = notInstalledCount,
-                            isInstallingAll = isInstallingAll,
-                            isSyncing = isSyncing,
-                            isRefreshing = isRefreshing,
-                            onRefresh = viewModel::refresh,
-                            onAppClick = onAppClick,
-                            onEnableRepo = { viewModel.enableRepository(true) },
-                            onInstallAll = viewModel::installAll,
-                            bottomInset = bottomInset,
-                        )
+                            RepoDetailTab.APPS -> RepoAppsTab(
+                                repo = currentRepo,
+                                apps = apps,
+                                installedPackages = installedPackages,
+                                notInstalledCount = notInstalledCount,
+                                isInstallingAll = isInstallingAll,
+                                isSyncing = isSyncing,
+                                isRefreshing = isRefreshing,
+                                onRefresh = viewModel::refresh,
+                                onAppClick = onAppClick,
+                                onEnableRepo = { viewModel.enableRepository(true) },
+                                onInstallAll = viewModel::installAll,
+                                bottomInset = bottomInset,
+                            )
+                        }
                     }
                 }
             }
@@ -333,6 +351,8 @@ internal fun InfoAndAppsTabs(
     style: HomeTabsStyle,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    // Where the pages stand, for the tab pills to follow a swipe (see AccentTabs).
+    position: (() -> Float)? = null,
 ) {
     val apps = stringResource(R.string.repo_tab_apps)
     AccentTabs(
@@ -342,6 +362,7 @@ internal fun InfoAndAppsTabs(
         modifier = modifier,
         icons = listOf(R.drawable.ic_tv_info, R.drawable.ic_tabler_apps),
         style = style,
+        position = position,
     )
 }
 

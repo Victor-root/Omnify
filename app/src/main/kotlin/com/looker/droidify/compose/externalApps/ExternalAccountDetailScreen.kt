@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -29,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
@@ -43,6 +45,7 @@ import com.looker.droidify.compose.repoDetail.SourceInfoTab
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.DescriptionTranslation
 import com.looker.droidify.compose.components.TranslateAction
+import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.compose.components.htmlPlainText
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
 import com.looker.droidify.compose.components.forFloatingBackground
@@ -79,6 +82,7 @@ fun ExternalAccountDetailScreen(
     val apps by viewModel.apps.collectAsStateWithLifecycle()
     val hiddenApps by viewModel.hidden.collectAsStateWithLifecycle()
     val homeTabsStyle by viewModel.homeTabsStyle.collectAsStateWithLifecycle()
+    val pageSwiping by viewModel.pageSwiping.collectAsStateWithLifecycle()
     val translationEnabled by viewModel.translationEnabled.collectAsStateWithLifecycle()
     val descriptionTranslation by viewModel.accountDescriptionTranslation.collectAsStateWithLifecycle()
     val installedKeys by viewModel.installedKeys.collectAsStateWithLifecycle()
@@ -98,6 +102,11 @@ fun ExternalAccountDetailScreen(
     }
     // Saved, so that coming back from an app opened from the Apps tab lands on that tab again.
     var selectedTab by rememberSaveable { mutableStateOf(AccountDetailTab.INFO) }
+    // The tabs' pages, swiped as the home's are or faded through to a tab picked (see TabPages).
+    val tabPages = rememberTabPages(selectedTab.ordinal, AccountDetailTab.entries.size) { page ->
+        selectedTab = AccountDetailTab.entries[page]
+    }
+    val isTelevision = LocalIsTelevision.current
 
     // TV / D-pad: drop focus from the header (top bar or tab row) into the content below.
     val contentFocusRequester = remember { FocusRequester() }
@@ -140,6 +149,7 @@ fun ExternalAccountDetailScreen(
                         appCount = accountApps.size,
                         style = homeTabsStyle,
                         onSelect = { selectedTab = AccountDetailTab.entries[it] },
+                        position = { tabPages.position },
                     )
                 }
             }
@@ -169,24 +179,33 @@ fun ExternalAccountDetailScreen(
                 ) {
                     // Inside each tab's scrolling content, so it runs on under the navigation bar.
                     val bottomInset = paddingValues.calculateBottomPadding()
-                    when (selectedTab) {
-                        AccountDetailTab.INFO -> AccountInfoTab(
-                            account = currentAccount,
-                            translation = descriptionTranslation,
-                            appCount = accountApps.size,
-                            onToggle = { enabled ->
-                                viewModel.setAccountEnabled(currentAccount, enabled)
-                            },
-                            bottomInset = bottomInset,
-                        )
+                    HorizontalPager(
+                        state = tabPages.pager,
+                        userScrollEnabled = pageSwiping && !isTelevision,
+                        key = { AccountDetailTab.entries[it] },
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = tabPages.alpha },
+                    ) { page ->
+                        when (AccountDetailTab.entries[page]) {
+                            AccountDetailTab.INFO -> AccountInfoTab(
+                                account = currentAccount,
+                                translation = descriptionTranslation,
+                                appCount = accountApps.size,
+                                onToggle = { enabled ->
+                                    viewModel.setAccountEnabled(currentAccount, enabled)
+                                },
+                                bottomInset = bottomInset,
+                            )
 
-                        AccountDetailTab.APPS -> AccountAppsTab(
-                            account = currentAccount,
-                            apps = accountApps,
-                            installedKeys = installedKeys,
-                            onAppClick = onAppClick,
-                            bottomInset = bottomInset,
-                        )
+                            AccountDetailTab.APPS -> AccountAppsTab(
+                                account = currentAccount,
+                                apps = accountApps,
+                                installedKeys = installedKeys,
+                                onAppClick = onAppClick,
+                                bottomInset = bottomInset,
+                            )
+                        }
                     }
                 }
             }
