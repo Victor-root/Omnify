@@ -9,6 +9,9 @@
 - **A changelog translates its newest versions first**: a long history no longer has to be translated whole before it can be read. The newest versions are translated at once, and a "Translate older versions" button at the bottom takes the next ones, a few at a time.
 - **A cross to close the search**: at the right of the search field once something is typed, it empties the field and folds the search away in one tap.
 
+### 🔄 Changed
+- **An update's percentage rides the ring**: while an app downloads, a small pill with its percentage travels along the ring around its icon, instead of sitting on top of the icon and hiding it. The icon is no longer dimmed, and the ring and the pill glide between readings. Phone and Android TV.
+
 ### 🐛 Fixed
 - **A repository's or an account's page follows a swipe between its tabs**: with Settings' page swiping on, Info and Apps could not be swiped between there, as they can on the home screen.
 - **A long changelog no longer stops a little under its top**: once translated, scrolling back up left the title half hidden and took several swipes to reach it. The page is now measured until its height stops changing.

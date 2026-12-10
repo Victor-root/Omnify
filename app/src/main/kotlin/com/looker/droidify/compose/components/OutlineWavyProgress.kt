@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathMeasure
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.sin
@@ -93,10 +95,7 @@ fun OutlineWavyProgressIndicator(
             .drawWithCache {
                 val strokePx = RingStroke.toPx()
                 val amplitudePx = WaveAmplitude.toPx()
-                val outset = strokePx / 2 + amplitudePx
-                val bounds = Rect(-outset, -outset, size.width + outset, size.height + outset)
-                val radius = (cornerSize.toPx(size, this) + outset).coerceIn(0f, bounds.minDimension / 2)
-                val outline = roundedRectPath(bounds, radius)
+                val outline = outlineOf(size, cornerSize)
                 val stroke = Stroke(width = strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
                 val measure = PathMeasure().apply { setPath(outline, true) }
                 val wavelengthPx = WaveLength.toPx()
@@ -124,6 +123,18 @@ fun OutlineWavyProgressIndicator(
                 }
             },
     )
+}
+
+/**
+ * The path the ring runs along around a box of [size] whose corners are [cornerSize]: just outside the
+ * box, far enough out (half the stroke plus the wave's amplitude) that neither covers it. Traced
+ * clockwise from the middle of the top edge, so a share of its length is the share of the progress.
+ */
+internal fun Density.outlineOf(size: Size, cornerSize: CornerSize): Path {
+    val outset = RingStroke.toPx() / 2 + WaveAmplitude.toPx()
+    val bounds = Rect(-outset, -outset, size.width + outset, size.height + outset)
+    val radius = (cornerSize.toPx(size, this) + outset).coerceIn(0f, bounds.minDimension / 2)
+    return roundedRectPath(bounds, radius)
 }
 
 /** A rounded rectangle traced clockwise from the middle of its top edge. */
