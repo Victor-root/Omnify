@@ -323,7 +323,7 @@ class ExternalApi @Inject constructor(
     /** The resource name of the launcher icon [paths]' app manifest declares (`launcher_icon` for
      *  `android:icon="@mipmap/launcher_icon"`), null when no manifest names one. */
     private suspend fun declaredIconName(app: ExternalApp, paths: List<String>): String? {
-        for (manifestPath in pickManifestPaths(paths)) {
+        for (manifestPath in pickManifestPaths(paths, app.repo)) {
             val xml = fetchRaw(app, manifestPath) ?: continue
             extractApplicationIconName(xml)?.let { return it }
         }
@@ -523,7 +523,7 @@ class ExternalApi @Inject constructor(
      * Returns false when no manifest resolves (then it simply isn't shown in the "Made for TV" row).
      */
     private suspend fun detectTelevisionSupport(app: ExternalApp, paths: List<String>): Boolean {
-        for (manifestPath in pickManifestPaths(paths)) {
+        for (manifestPath in pickManifestPaths(paths, app.repo)) {
             val xml = fetchRaw(app, manifestPath) ?: continue
             if (xml.contains("android.software.leanback", ignoreCase = true) ||
                 xml.contains("LEANBACK_LAUNCHER", ignoreCase = true)
@@ -680,7 +680,7 @@ class ExternalApi @Inject constructor(
      * keeps the repo name).
      */
     private suspend fun resolveAppName(app: ExternalApp, paths: List<String>): String? {
-        for (manifestPath in pickManifestPaths(paths)) {
+        for (manifestPath in pickManifestPaths(paths, app.repo)) {
             val xml = fetchRaw(app, manifestPath) ?: continue
             val label = extractApplicationLabel(xml) ?: continue
             val moduleRoot = manifestPath.removeSuffix("/src/main/AndroidManifest.xml")
@@ -736,17 +736,9 @@ class ExternalApi @Inject constructor(
             .filter { it.startsWith(prefix) && it.endsWith(".xml") && '/' !in it.removePrefix(prefix) }
             .sortedBy { valueFileOrder(it) }
             .take(MAX_VALUE_FILES)
-        val regex = Regex(
-            """<string\s+name="${Regex.escape(name)}"[^>]*>(.*?)</string>""",
-            RegexOption.DOT_MATCHES_ALL,
-        )
         for (file in valueFiles) {
             val xml = fetchRaw(app, file) ?: continue
-            val value = regex.find(xml)?.groupValues?.get(1) ?: continue
-            val clean = resolveDeclaredEntities(value, xml)?.let(::unescapeAndroidString) ?: continue
-            // Ignore a value that's itself a resource reference (rare) rather than show "@string/…".
-            if (clean.isBlank() || clean.startsWith("@")) continue
-            return clean
+            stringResourceValue(xml, name)?.let { return it }
         }
         return null
     }
@@ -2050,27 +2042,55 @@ private val APP_MODULE_HINTS = listOf("presentation", "mobile", "application", "
 
 /**
  * The `AndroidManifest.xml` paths worth checking for the app name, most likely the app module first.
- * Main source set only (no `build/`, `androidTest/`, `test/` variants).
+ * Main source set only (no `build/`, `androidTest/`, `test/` variants). Among the modules the name alone
+ * doesn't place, those called after the project [repo] come first, then those carrying a launcher icon,
+ * then the shallowest: a project of many libraries has more modules than are looked at, and the app's,
+ * called after the project rather than "app", sat past the cut (SmartTube's `smarttubetv`, behind
+ * eight libraries), so its icon and name were never read, and a library's own launcher icon was shown.
  */
-private fun pickManifestPaths(paths: List<String>): List<String> =
-    paths.asSequence()
+internal fun pickManifestPaths(paths: List<String>, repo: String): List<String> {
+    val withLauncherIcon = paths.mapNotNullTo(mutableSetOf()) { launcherIconModule(it) }
+    val project = repo.lowercase().filter { it.isLetterOrDigit() }
+    return paths.asSequence()
         .filter {
             it.endsWith("/src/main/AndroidManifest.xml") &&
                 "/build/" !in it && "/androidTest/" !in it && "/test/" !in it
         }
-        .sortedBy { manifestOrder(it) }
+        .sortedWith(
+            compareBy<String> { path ->
+                val module = path.removeSuffix("/src/main/AndroidManifest.xml")
+                manifestOrder(
+                    path,
+                    namedAfterProject = project.isNotEmpty() &&
+                        module.substringAfterLast('/').lowercase().filter { it.isLetterOrDigit() }.startsWith(project),
+                    hasLauncherIcon = module in withLauncherIcon,
+                )
+            }.thenBy { path -> path.count { it == '/' } },
+        )
         .take(MAX_MANIFESTS)
         .toList()
+}
 
-private fun manifestOrder(path: String): Int = when {
+private fun manifestOrder(path: String, namedAfterProject: Boolean, hasLauncherIcon: Boolean): Int = when {
     path == "app/src/main/AndroidManifest.xml" -> 0
     path == "android/app/src/main/AndroidManifest.xml" -> 1
     path.startsWith("app/") -> 2
     path.startsWith("android/app/") -> 3
     APP_MODULE_HINTS.any { path.startsWith("$it/") } -> 4
-    // Otherwise prefer the shallowest module (fewer path segments).
-    else -> 5 + path.count { it == '/' }
+    namedAfterProject -> 5
+    hasLauncherIcon -> 6
+    else -> 7
 }
+
+/** The module root whose `src/main/res/mipmap-*` holds a launcher icon at [path], null for any other file. */
+private fun launcherIconModule(path: String): String? {
+    val match = LAUNCHER_ICON_PATH_REGEX.matchEntire(path) ?: return null
+    val stem = match.groupValues[2].lowercase()
+    return match.groupValues[1].takeIf { iconVariantRank(stem) != null }
+}
+
+/** `<module>/src/main/res/mipmap-<qualifier>/<name>.png|webp|xml`, capturing the module and the name. */
+private val LAUNCHER_ICON_PATH_REGEX = Regex("""(.+)/src/main/res/mipmap[^/]*/([^/]+)\.(?:png|webp|xml)""")
 
 /**
  * Pulls the `<application android:label="…">` value out of a manifest, ignoring the `android:label`s
@@ -2172,11 +2192,28 @@ internal fun resolveDeclaredEntities(value: String, xml: String): String? {
 
 private val ENTITY_DECLARATION_REGEX = Regex("""<!ENTITY\s+([A-Za-z_][\w.-]*)\s+"([^"]*)"\s*>""")
 private val ENTITY_REFERENCE_REGEX = Regex("""&([A-Za-z_][\w.-]*);""")
+private val CDATA_REGEX = Regex("""<!\[CDATA\[(.*)]]>""", RegexOption.DOT_MATCHES_ALL)
 private val XML_ENTITIES = setOf("amp", "lt", "gt", "quot", "apos")
+
+/**
+ * The display text of the `<string name="[name]">` in a strings file [xml], whatever else the tag
+ * declares before its name (`translatable="false"`) and with a CDATA wrapper opened. Null when the file
+ * has no such string, or its value is only a reference to another one.
+ */
+internal fun stringResourceValue(xml: String, name: String): String? {
+    val tag = Regex(
+        """<string\s+(?:[^>]*?\s)?name="${Regex.escape(name)}"[^>]*>(.*?)</string>""",
+        RegexOption.DOT_MATCHES_ALL,
+    )
+    val value = tag.find(xml)?.groupValues?.get(1) ?: return null
+    val clean = resolveDeclaredEntities(value, xml)?.let(::unescapeAndroidString) ?: return null
+    // A value that is itself a resource reference (rare) is left out rather than shown as "@string/…".
+    return clean.takeUnless { it.isBlank() || it.startsWith("@") }
+}
 
 /** Turns an Android string-resource value into plain display text (unescapes quotes/entities). */
 private fun unescapeAndroidString(raw: String): String {
-    var s = raw.trim()
+    var s = raw.trim().let { CDATA_REGEX.matchEntire(it)?.groupValues?.get(1) ?: it }.trim()
     // A double-quoted value preserves leading/trailing spaces; drop the wrapping quotes.
     if (s.length >= 2 && s.first() == '"' && s.last() == '"') s = s.substring(1, s.length - 1)
     return s

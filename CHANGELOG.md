@@ -13,6 +13,7 @@
 - **An update's percentage rides the ring**: while an app downloads, a small pill with its percentage travels along the ring around its icon, instead of sitting on top of the icon and hiding it. The icon is no longer dimmed, and the ring and the pill glide between readings. Phone and Android TV.
 
 ### 🐛 Fixed
+- **SmartTube and projects with many modules show their own logo and name**: when an app's module sits behind more than eight libraries, it was never read, so another module's launcher icon (or, once found, a name hidden behind `translatable="false"` or a CDATA wrapper) was shown instead. The app module called after the project is now read first, and those two spellings of a name are understood.
 - **Android TV: the focus stays on the sidebar until you leave it**: pressing Down from Search while the home was still loading threw the focus into the first card once the apps appeared, and choosing a section in the sidebar did the same. The focus now stays where you put it, and going right from Updates lands on "Check now".
 - **A repository's or an account's page follows a swipe between its tabs**: with Settings' page swiping on, Info and Apps could not be swiped between there, as they can on the home screen.
 - **A long changelog no longer stops a little under its top**: once translated, scrolling back up left the title half hidden and took several swipes to reach it. The page is now measured until its height stops changing.
