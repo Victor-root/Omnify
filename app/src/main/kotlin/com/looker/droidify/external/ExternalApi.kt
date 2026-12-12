@@ -1435,7 +1435,14 @@ private fun <V> ConcurrentHashMap<String, Pair<Long, V>>.putFresh(key: String, v
 /** An `owner/repo` pair returned when listing a whole account's repositories. */
 data class RepoRef(val owner: String, val repo: String)
 
-private data class ScoredIcon(val path: String, val stem: String, val variant: Int, val density: Int)
+private data class ScoredIcon(
+    val path: String,
+    val stem: String,
+    val variant: Int,
+    val density: Int,
+    /** How much the source set the icon sits in is the build people get ([sourceSetRank]). */
+    val sourceSet: Int = 0,
+)
 
 /**
  * Ranks raw repo file paths as launcher-icon candidates and returns the best path per icon family
@@ -1452,7 +1459,7 @@ private data class ScoredIcon(val path: String, val stem: String, val variant: I
  * and won on listing order alone (confirmed on SelfPrivacy, whose Flutter `ic_launcher.png` sat beside
  * the `launcher_icon.png` its manifest points at).
  */
-private fun rankIconPaths(paths: List<String>, declaredIcon: String?): List<String> {
+internal fun rankIconPaths(paths: List<String>, declaredIcon: String?): List<String> {
     val candidates = mutableListOf<ScoredIcon>()
 
     // The Fastlane / F-Droid store icon: a full-res composed raster. Scored as a composed square (so it
@@ -1475,10 +1482,14 @@ private fun rankIconPaths(paths: List<String>, declaredIcon: String?): List<Stri
         } else {
             iconVariantRank(stem) ?: return@mapNotNull null
         }
-        ScoredIcon(path, stem, variant, densityRank(dir))
+        ScoredIcon(path, stem, variant, densityRank(dir), sourceSetRank(path))
     }
         .groupBy { it.stem }
-        .forEach { (_, sameStem) -> candidates += sameStem.maxByOrNull { it.density }!! }
+        .forEach { (_, sameStem) ->
+            // The same icon can be drawn in several source sets (SmartTube's teal template in main, its
+            // red one in each flavor that is released): the one of the build people get, then the sharpest.
+            candidates += sameStem.maxWithOrNull(compareBy<ScoredIcon> { it.sourceSet }.thenBy { it.density }.thenBy { if (VERSIONED_RES_DIR_REGEX.containsMatchIn(it.path)) 0 else 1 })!!
+        }
 
     // Order by variant (square > round > foreground), then density.
     return candidates
@@ -1487,6 +1498,29 @@ private fun rankIconPaths(paths: List<String>, declaredIcon: String?): List<Stri
         .distinct()
         .take(MAX_ICON_CANDIDATES)
 }
+
+/**
+ * How much the source set holding [path] stands for the build people install: a release flavor
+ * (`stable`, `release`, `prod`…) over any other flavor, over `main`, over a build for testing
+ * (`beta`, `debug`, `nightly`…), whose icon is often badged. A flavor's icon replaces `main`'s in its
+ * builds, which is why `main`'s can be a template the project never ships.
+ */
+private fun sourceSetRank(path: String): Int {
+    val set = SOURCE_SET_REGEX.find(path)?.groupValues?.get(1)?.lowercase() ?: return MAIN_SOURCE_SET_RANK
+    return when {
+        set == "main" -> MAIN_SOURCE_SET_RANK
+        TESTING_SOURCE_SETS.any { it in set } -> 0
+        RELEASE_SOURCE_SETS.any { it in set } -> 3
+        else -> 2
+    }
+}
+
+/** A resource directory only some Android versions read (`mipmap-nodpi-v30`): the plain one is the icon itself. */
+private val VERSIONED_RES_DIR_REGEX = Regex("""-v\d+/""")
+private const val MAIN_SOURCE_SET_RANK = 1
+private val SOURCE_SET_REGEX = Regex("""(?:^|/)src/([^/]+)/res/""")
+private val TESTING_SOURCE_SETS = listOf("debug", "beta", "alpha", "canary", "nightly", "dev", "staging", "test", "preview")
+private val RELEASE_SOURCE_SETS = listOf("stable", "release", "prod", "production", "full", "foss")
 
 /** A Fastlane / F-Droid store-listing icon (`…/metadata/…/images/icon.png`). */
 private fun isStoreIcon(path: String): Boolean {
