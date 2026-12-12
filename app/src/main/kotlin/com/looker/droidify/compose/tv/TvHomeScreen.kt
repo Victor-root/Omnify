@@ -331,6 +331,7 @@ fun TvHomeScreen(
     }
 
     val railFocus = remember { FocusRequester() }
+    var railFocused by remember { mutableStateOf(false) }
     // A cold start puts the focus on the rail's Search button, and keeps it there until the remote is first
     // used (any key), so the home finishing its content does not move it to a card under the user's thumb.
     val searchFocus = remember { FocusRequester() }
@@ -358,9 +359,11 @@ fun TvHomeScreen(
         }
         PendingAppListTab.clear()
     }
-    // Entering a section hands focus to its content (the rail keeps the section highlighted), so the
-    // remote lands on a card instead of nowhere. During the cold-start loader the content has nothing
-    // focusable, so focus is parked on the rail instead — Android TV must always have a focused element
+    // Focus on the rail stays there when a section is chosen or its content has finished loading: the
+    // remote goes into the content when its user does, not when the content happens to be ready. When it
+    // sits anywhere else (a section asked for by a notification, the search field) it is handed to the
+    // content, so the remote lands on a card instead of nowhere. During the cold-start loader the content
+    // has nothing focusable, so focus is parked on the rail instead — Android TV must always have a focused element
     // or the first remote press ANRs the app. On return from a detail screen we first try to restore the
     // exact card that was opened (restoreRequester is attached to it), falling back to the section content.
     // Explore shows placeholder rows, as focusless as the loader, while what goes in them is read: the
@@ -402,6 +405,7 @@ fun TvHomeScreen(
             }
             if (BuildConfig.DIAGNOSTICS) DiagnosticLog.log("TV home: the opened card could not take the focus back")
         }
+        if (restoreFocusId == null && railFocused && section != TvSection.SEARCH) return@LaunchedEffect
         // Give hasFavourites a short quiet window to settle before ever requesting focus, instead of
         // requesting it against whatever's first right now and correcting visibly a beat later once
         // favourites actually appears above it. Capped at 200ms total so a stuck flow still leaves the
@@ -415,7 +419,6 @@ fun TvHomeScreen(
     // out of the app in one press. Only once focus is already on the rail does Back start the
     // double-press-to-exit flow: the first press toasts a hint, a second within the window closes the app.
     val scope = rememberCoroutineScope()
-    var railFocused by remember { mutableStateOf(false) }
     val railSectionFocus = remember { FocusRequester() }
     var armedToExit by remember { mutableStateOf(false) }
     val exitHint = stringResource(R.string.tv_press_back_again)

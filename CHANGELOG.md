@@ -13,6 +13,7 @@
 - **An update's percentage rides the ring**: while an app downloads, a small pill with its percentage travels along the ring around its icon, instead of sitting on top of the icon and hiding it. The icon is no longer dimmed, and the ring and the pill glide between readings. Phone and Android TV.
 
 ### 🐛 Fixed
+- **Android TV: the focus stays on the sidebar until you leave it**: pressing Down from Search while the home was still loading threw the focus into the first card once the apps appeared, and choosing a section in the sidebar did the same. The focus now stays where you put it, and going right from Updates lands on "Check now".
 - **A repository's or an account's page follows a swipe between its tabs**: with Settings' page swiping on, Info and Apps could not be swiped between there, as they can on the home screen.
 - **A long changelog no longer stops a little under its top**: once translated, scrolling back up left the title half hidden and took several swipes to reach it. The page is now measured until its height stops changing.
 - **Offline (Mozilla) translation no longer gives up on a very long changelog**: a 600 KB one made its engine crash and nothing was translated. Long pages are now cut into parts the engine can hold, and a part it cannot read is translated piece by piece instead.
