@@ -65,6 +65,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -1048,6 +1049,10 @@ private const val TV_HOME_PREFS = "tv_home"
 private const val KEY_CATALOG_READY = "catalog_ready"
 
 private const val WEBVIEW_WARM_UP_DELAY_MS = 3_000L
+
+/** How long the Updates grid waits for "Update all" to come in and take the focus: this many tries, this far apart. */
+private const val UPDATE_ALL_FOCUS_TRIES = 20
+private const val UPDATE_ALL_FOCUS_RETRY_MS = 100L
 private const val SKELETON_ROWS = 3
 private const val SKELETON_CARDS = 6
 
@@ -1235,7 +1240,24 @@ private fun TvUpdates(
     restoreFocusId: String? = null,
     restoreRequester: FocusRequester = remember { FocusRequester() },
 ) {
-    val upToDateEntrance = rememberUpToDateEntrance(apps.isNotEmpty() || externalApps.isNotEmpty())
+    val hasUpdates = apps.isNotEmpty() || externalApps.isNotEmpty()
+    val upToDateEntrance = rememberUpToDateEntrance(hasUpdates)
+    // "Check now" is the focused thing of the up-to-date card, and the card gives way to the grid when it
+    // finds an update: "Update all" takes the focus over, rather than leaving it to fall back on the rail.
+    val updateAllFocus = remember { FocusRequester() }
+    var upToDateFocused by remember { mutableStateOf(false) }
+    val updatesFound by rememberUpdatedState(hasUpdates)
+    LaunchedEffect(hasUpdates) {
+        if (!hasUpdates || !upToDateFocused) return@LaunchedEffect
+        // The button comes in after the card has faded out.
+        repeat(UPDATE_ALL_FOCUS_TRIES) {
+            if (runCatching { updateAllFocus.requestFocus() }.isSuccess) {
+                upToDateFocused = false
+                return@LaunchedEffect
+            }
+            delay(UPDATE_ALL_FOCUS_RETRY_MS)
+        }
+    }
     TvAppGrid(
         title = stringResource(R.string.updates),
         apps = apps,
@@ -1247,7 +1269,13 @@ private fun TvUpdates(
         updating = updating,
         animateDepartures = true,
         empty = {
-            BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(bottom = TvOverscan)) {
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = TvOverscan)
+                    // Not once the updates are in: the card leaving takes its focus with it.
+                    .onFocusChanged { if (!updatesFound) upToDateFocused = it.hasFocus },
+            ) {
                 UpToDateState(
                     entrance = upToDateEntrance,
                     maxHeight = maxHeight,
@@ -1275,6 +1303,7 @@ private fun TvUpdates(
                     ),
                 ) {
                     UpdateAllButton(
+                        modifier = Modifier.focusRequester(updateAllFocus),
                         count = apps.size + externalApps.size,
                         isUpdating = isUpdatingAll,
                         batch = batch,

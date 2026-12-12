@@ -1717,6 +1717,7 @@ internal fun UpdateAllButton(
     batch: BatchUpdateProgress.State?,
     onClick: () -> Unit,
     onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     // Filled like the "Everything is up to date" card it takes over from, in the header's colour.
     val shape = MaterialTheme.shapes.large
@@ -1726,7 +1727,7 @@ internal fun UpdateAllButton(
         shape = shape,
         colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = onAccent),
         contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             // TV only (no-op on touch): rests a little smaller and grows back to the full width on focus,
             // like the up-to-date card's "Check now", since a full-width row grown past it would overflow.
