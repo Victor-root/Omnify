@@ -67,14 +67,13 @@ test-core = "1.7.0"
 arch-core-testing = "2.2.0"
 mockk = "1.14.13"
 turbine = "1.2.1"
-compose-bom = "2026.06.01"
-# Held at alpha18, and no longer for the compileSdk reason: this version is what actually decides the
-# compose-ui/foundation/runtime version, since material3 requires a far newer one than the BOM pins
-# (1.4.0 there) and the higher of the two wins. alpha18 asks for 1.11.0-beta02, which the BOM's stable
-# 1.11.4 beats, so ui lands on a stable release. Every alpha above it asks for a 1.12.0 pre-release
-# instead, which no BOM beats yet, so taking one would quietly move the whole of Compose off stable.
-# It moves when a BOM ships 1.12.0 final.
-compose-material = "1.5.0-alpha18"
+# Held at 2026.09.00 (Compose 1.12.1): every BOM after it carries Compose 1.13, whose libraries raise their
+# minSdk to 24, which would drop this app's Android 6 support. Material 3 1.5.0 asks for Compose 1.12.0.
+compose-bom = "2026.09.00"
+# Held at alpha25, the last Material 3 that runs on Android 6: from alpha26 on, and in the 1.5.0 stable, its
+# minSdk is 24. It also decides the compose-ui/foundation/runtime version when higher than the BOM's.
+compose-material = "1.5.0-alpha25"
+# Held at 2.9.8: 2.10 raises its minSdk to 24, which would drop this app's Android 6 support.
 compose-navigation = "2.9.8"
 detekt = "1.23.8"
 # Held at 0.4.25, the last release built against detekt 1.23.8 (the version above, and the newest
