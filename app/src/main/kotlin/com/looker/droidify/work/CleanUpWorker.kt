@@ -10,7 +10,9 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.looker.droidify.data.RepoCatalogue
 import com.looker.droidify.utility.common.cache.Cache
+import com.looker.droidify.utility.diagnostics.StorageReport
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +24,7 @@ import kotlin.time.toJavaDuration
 class CleanUpWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted workerParams: WorkerParameters,
+    private val repoCatalogue: RepoCatalogue,
 ) : CoroutineWorker(context, workerParams) {
     companion object {
         private const val TAG = "CleanUpWorker"
@@ -62,6 +65,8 @@ class CleanUpWorker @AssistedInject constructor(
         try {
             Log.i(TAG, "doWork: Started Cleanup")
             Cache.cleanup(applicationContext)
+            repoCatalogue.clearStaleIndexes()
+            StorageReport.log(applicationContext, "after clean-up")
             Result.success()
         } catch (e: Exception) {
             Log.i(TAG, "doWork: Failed to clean up", e)

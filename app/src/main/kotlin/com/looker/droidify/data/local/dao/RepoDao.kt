@@ -16,6 +16,9 @@ interface RepoDao {
     @Query("SELECT * FROM repository")
     fun stream(): Flow<List<RepoEntity>>
 
+    @Query("SELECT id FROM repository")
+    suspend fun ids(): List<Int>
+
     @Query("SELECT EXISTS (SELECT 1 FROM repository)")
     suspend fun hasAny(): Boolean
 

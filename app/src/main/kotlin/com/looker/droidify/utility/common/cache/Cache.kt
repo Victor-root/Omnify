@@ -27,6 +27,15 @@ object Cache {
     private const val INDEX_DIR = "index"
     private const val TEMP_DIR = "temporary"
 
+    /** What the downloaded and half-downloaded APKs may hold together, on a television that has a few GB. */
+    private const val INDEX_MAX_BYTES = 1L shl 30
+    private const val RELEASE_MAX_BYTES = 1L shl 30
+    private const val PARTIAL_MAX_BYTES = 1L shl 29
+    private const val TEMP_MAX_BYTES = 1L shl 28
+
+    /** A file of the cache that belongs to no directory above is left alone until it is this old. */
+    private val UNKNOWN_MIN_AGE = 1.hours
+
     private fun ensureCacheDir(context: Context, name: String): File {
         val dir = File(context.cacheDir, name)
         // mkdirs() returns false when a concurrent caller already created the directory, so the old
@@ -111,39 +120,66 @@ object Cache {
         return File(ensureCacheDir(context, TEMP_DIR), UUID.randomUUID().toString())
     }
 
+    /** What a cache directory keeps: files untouched for [maxAge] go, and so does the oldest of the rest
+     *  once the directory holds more than [maxBytes]. */
+    private class Limit(val name: String, val maxAge: Duration, val maxBytes: Long = Long.MAX_VALUE)
+
     fun cleanup(context: Context) {
         thread {
             cleanup(
                 context,
-                Pair(IMAGES_DIR, 7.days),
-                Pair(INDEX_DIR, Duration.INFINITE),
-                Pair(PARTIAL_DIR, 1.days),
-                Pair(RELEASE_DIR, 1.days),
-                Pair(TEMP_DIR, 1.hours),
+                Limit(IMAGES_DIR, 7.days),
+                // The indexes stay: each is the base of the next diff. Stale ones are RepoCatalogue's to
+                // remove, which knows which repositories are still there. Past the size, a repository
+                // whose index goes is only downloaded whole again at its next sync.
+                Limit(INDEX_DIR, Duration.INFINITE, INDEX_MAX_BYTES),
+                Limit(PARTIAL_DIR, 1.days, PARTIAL_MAX_BYTES),
+                Limit(RELEASE_DIR, 1.days, RELEASE_MAX_BYTES),
+                Limit(TEMP_DIR, 1.hours, TEMP_MAX_BYTES),
             )
         }
     }
 
-    private fun cleanup(context: Context, vararg dirHours: Pair<String, Duration>) {
-        val knownNames = dirHours.asSequence().map { it.first }.toSet()
+    private fun cleanup(context: Context, vararg limits: Limit) {
+        val knownNames = limits.asSequence().map { it.name }.toSet()
+        val now = System.currentTimeMillis()
         val files = context.cacheDir.listFiles().orEmpty()
-        files.asSequence().filter { it.name !in knownNames }.forEach {
-            if (it.isDirectory) {
-                cleanupDir(it, Duration.ZERO)
-                it.delete()
-            } else {
-                it.delete()
+        // Not what was touched a moment ago: a merge of an index or the reading of an icon in progress
+        // keeps its temporary file here.
+        files.asSequence()
+            .filter { it.name !in knownNames && now - it.lastModified() > UNKNOWN_MIN_AGE.inWholeMilliseconds }
+            .forEach {
+                if (it.isDirectory) {
+                    cleanupDir(it, Duration.ZERO)
+                    it.delete()
+                } else {
+                    it.delete()
+                }
             }
-        }
-        dirHours.forEach { (name, duration) ->
-            val file = File(context.cacheDir, name)
+        limits.forEach { limit ->
+            val file = File(context.cacheDir, limit.name)
             if (file.exists()) {
                 if (file.isDirectory) {
-                    cleanupDir(file, duration)
+                    cleanupDir(file, limit.maxAge)
+                    trimToSize(file, limit.maxBytes)
                 } else {
                     file.delete()
                 }
             }
+        }
+    }
+
+    /**
+     * Deletes the oldest files under [dir], by last change, until what is left fits in [maxBytes]. The
+     * newest file always stays: it is the one being worked on, an APK about to be installed.
+     */
+    internal fun trimToSize(dir: File, maxBytes: Long) {
+        val files = dir.walkTopDown().filter { it.isFile }.sortedBy { it.lastModified() }.toList()
+        var total = files.sumOf { it.length() }
+        for (file in files.dropLast(1)) {
+            if (total <= maxBytes) return
+            val size = file.length()
+            if (file.delete()) total -= size
         }
     }
 

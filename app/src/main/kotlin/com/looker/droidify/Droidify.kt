@@ -41,6 +41,7 @@ import com.looker.droidify.utility.common.extension.getDrawableCompat
 import com.looker.droidify.utility.common.extension.getInstalledPackagesCompat
 import com.looker.droidify.utility.common.localeCodeForTag
 import com.looker.droidify.utility.diagnostics.DiagnosticLog
+import com.looker.droidify.utility.diagnostics.StorageReport
 import com.looker.droidify.utility.extension.toInstalledItem
 import com.looker.droidify.work.AutoUpdateWorker
 import com.looker.droidify.work.CleanUpWorker
@@ -117,6 +118,10 @@ class Droidify : Application(), SingletonImageLoader.Factory, Configuration.Prov
         appScope.launch { installer() }
         // Older builds let a sync outlive its repository being disabled and write its apps back.
         appScope.launch { repoCatalogue.clearDisabled() }
+        appScope.launch(Dispatchers.IO) {
+            repoCatalogue.clearStaleIndexes()
+            StorageReport.log(this@Droidify, "at start")
+        }
     }
 
     override fun onTerminate() {

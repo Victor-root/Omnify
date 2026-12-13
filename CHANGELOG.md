@@ -10,6 +10,7 @@
 - **A cross to close the search**: at the right of the search field once something is typed, it empties the field and folds the search away in one tap.
 
 ### 🔄 Changed
+- **Omnify's caches have a size limit**: downloaded APKs, half-downloaded ones, temporary files and the repositories' indexes are trimmed, oldest first, when they pass 1 GB, 512 MB, 256 MB and 1 GB. Index files of a repository that no longer exists, and abandoned half-downloads, are removed, and a temporary file is no longer deleted within an hour of its making. Test builds also log how much space each folder holds (Diagnostics, "Storage …").
 - **Explore's categories open and close with an animation**: the apps fade in under the category while the rows below slide down, and the chevron turns over, instead of everything jumping at once.
 - **An update's percentage rides the ring**: while an app downloads, a small pill with its percentage travels along the ring around its icon, instead of sitting on top of the icon and hiding it. The icon is no longer dimmed, and the ring and the pill glide between readings. Phone and Android TV.
 

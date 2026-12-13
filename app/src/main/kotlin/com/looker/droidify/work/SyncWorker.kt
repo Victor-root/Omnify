@@ -32,6 +32,7 @@ import com.looker.droidify.utility.common.createNotificationChannel
 import com.looker.droidify.utility.common.extension.exceptCancellation
 import com.looker.droidify.utility.common.toForegroundInfo
 import com.looker.droidify.utility.diagnostics.DiagnosticLog
+import com.looker.droidify.utility.diagnostics.StorageReport
 import com.looker.droidify.utility.notifications.showUpdatesAvailableNotification
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -115,6 +116,7 @@ class SyncWorker @AssistedInject constructor(
             if (success) {
                 Log.i(TAG, "Sync completed successfully (repoId=$repoId)")
                 DiagnosticLog.log("worker end: success")
+                StorageReport.log(applicationContext, "after a sync")
                 Result.success()
             } else {
                 Log.w(TAG, "Sync reported failure (repoId=$repoId)")
