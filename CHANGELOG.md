@@ -10,6 +10,7 @@
 - **A cross to close the search**: at the right of the search field once something is typed, it empties the field and folds the search away in one tap.
 
 ### 🔄 Changed
+- **Explore's categories open and close with an animation**: the apps fade in under the category while the rows below slide down, and the chevron turns over, instead of everything jumping at once.
 - **An update's percentage rides the ring**: while an app downloads, a small pill with its percentage travels along the ring around its icon, instead of sitting on top of the icon and hiding it. The icon is no longer dimmed, and the ring and the pill glide between readings. Phone and Android TV.
 
 ### 🐛 Fixed

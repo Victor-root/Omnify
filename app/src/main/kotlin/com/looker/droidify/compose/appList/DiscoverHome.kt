@@ -1,5 +1,6 @@
 package com.looker.droidify.compose.appList
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -230,10 +232,11 @@ fun CategoryRow(
     onClick: () -> Unit,
     // In place of the category's icon tile: a repository's own logo, for a row standing for one.
     leading: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             // TV only: soft fill behind the focused category row (no-op on touch).
             .tvFocusFill(RoundedCornerShape(50))
@@ -270,10 +273,13 @@ fun CategoryRow(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.weight(1f),
         )
+        // One chevron that turns over as the category opens and closes.
+        val chevronTurn by animateFloatAsState(if (expanded) 180f else 0f, label = "categoryChevron")
         Icon(
-            imageVector = if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+            imageVector = Icons.Filled.ExpandMore,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.graphicsLayer { rotationZ = chevronTurn },
         )
     }
 }

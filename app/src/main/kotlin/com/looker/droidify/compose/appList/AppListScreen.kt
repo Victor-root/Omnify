@@ -1060,6 +1060,7 @@ fun AppListScreen(
                             val key = ownRepoSectionKey(repo.id)
                             item(span = { GridItemSpan(maxLineSpan) }, key = "category-$key", contentType = "category") {
                                 CategoryRow(
+                                    modifier = Modifier.animateItem(),
                                     name = repo.name,
                                     defaultName = key,
                                     expanded = key in expandedSections,
@@ -1093,6 +1094,7 @@ fun AppListScreen(
                                 contentType = "category",
                             ) {
                                 CategoryRow(
+                                    modifier = Modifier.animateItem(),
                                     name = stringResource(R.string.discover_recommended_victor),
                                     defaultName = RECOMMENDED_VICTOR_KEY,
                                     expanded = RECOMMENDED_VICTOR_KEY in expandedSections,
@@ -1117,6 +1119,7 @@ fun AppListScreen(
                                 contentType = "category",
                             ) {
                                 CategoryRow(
+                                    modifier = Modifier.animateItem(),
                                     name = category.name,
                                     defaultName = category.defaultName,
                                     expanded = category.defaultName in expandedSections,
@@ -2209,7 +2212,7 @@ private fun LazyGridScope.expandedAppItems(
             app = app,
             isInstalled = app.packageName.name in installedPackages,
             onClick = { onAppClick(app.packageName.name) },
-            modifier = Modifier.restoreFocusTarget(
+            modifier = Modifier.animateItem().restoreFocusTarget(
                 restoreFocusId == "app:${app.packageName.name}",
                 restoreRequester,
             ),
@@ -2217,7 +2220,7 @@ private fun LazyGridScope.expandedAppItems(
     }
     if (onSeeAll != null) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "exp-$key-see-all", contentType = "see-all") {
-            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Box(modifier = Modifier.animateItem().fillMaxWidth(), contentAlignment = Alignment.Center) {
                 TextButton(onClick = onSeeAll, modifier = Modifier.tvFocusScale()) {
                     Text(stringResource(R.string.discover_see_all))
                 }
@@ -2250,7 +2253,7 @@ private fun LazyGridScope.recommendedVictorAppItems(
                 app = entry.app,
                 isInstalled = entry.app.packageName.name in installedPackages,
                 onClick = { onAppClick(entry.app.packageName.name) },
-                modifier = Modifier.restoreFocusTarget(
+                modifier = Modifier.animateItem().restoreFocusTarget(
                     restoreFocusId == "app:${entry.app.packageName.name}",
                     restoreRequester,
                 ),
@@ -2259,7 +2262,7 @@ private fun LazyGridScope.recommendedVictorAppItems(
                 app = entry.app,
                 isInstalled = entry.app.key in externalInstalledKeys,
                 onClick = { onExternalAppClick(entry.app.key) },
-                modifier = Modifier.restoreFocusTarget(
+                modifier = Modifier.animateItem().restoreFocusTarget(
                     restoreFocusId == "ext:${entry.app.key}",
                     restoreRequester,
                 ),
