@@ -41,12 +41,12 @@ coroutines = "1.11.0"
 datetime = "0.8.0"
 serialization = "1.13.0"
 # Moves with Kotlin, never alone: KSP's last digit is its own, but each release is built against one
-# Kotlin (2.3.7 through 2.3.11 all against 2.3.20). 2.3.11 is the newest of the 2.3 series, and there
+# Kotlin (2.3.7 through 2.3.15 all against 2.3.20). 2.3.15 is the newest of the 2.3 series, and there
 # is no 2.4 series at all, which is what holds Kotlin here.
-ksp = "2.3.11"
+ksp = "2.3.15"
 ktor = "3.6.2"
 libsu = "6.0.0"
-room = "2.8.4"
+room = "2.8.5"
 # Held at 13.0.0 on purpose. Every 13.1.x raises its own minSdk to 24, which would drop this app's
 # Android 6 support, and makes Shizuku.newProcess private, which ShizukuInstaller.exec() is built on
 # (already deprecated there, with no drop-in replacement: Shizuku's own answer is a bound AIDL user
