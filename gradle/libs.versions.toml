@@ -5,13 +5,14 @@ desugaring = "2.1.5"
 # compileSdk, since an AGP only knows the API levels of its day (9.1.0 stopped at 36, 9.3.1 knows 37).
 agp = "9.3.1"
 material = "1.14.0"
-material-color-utilities = "6.0.0"
+material-color-utilities = "6.1.0"
 activity = "1.13.0"
-app-compat = "1.7.1"
-core = "1.19.0"
+app-compat = "1.8.0"
+core = "1.19.1"
+# Held at 1.2.1: 1.3.0 raises its minSdk to 24, which would drop this app's Android 6 support.
 datastore = "1.2.1"
-fragment = "1.8.9"
-lifecycle = "2.11.0"
+fragment = "1.9.1"
+lifecycle = "2.11.1"
 recycler-view = "1.4.0"
 # Held at 2.6.2 to match Room. room-runtime 2.8.4 declares androidx.sqlite 2.6.2 exactly, so raising
 # this alone would run Room against a version it was never built against, and Gradle resolves to the
@@ -21,6 +22,7 @@ sqlite = "2.6.2"
 test-ext = "1.3.0"
 test-rules = "1.7.0"
 test-runner = "1.7.0"
+# Held at 2.11.2: 2.12.0 raises its minSdk to 24, which would drop this app's Android 6 support.
 work = "2.11.2"
 profileinstaller = "1.4.1"
 # Held at 3.4.0, which is the release built against Kotlin 2.3.10, exactly the compiler here. Each
@@ -30,19 +32,19 @@ profileinstaller = "1.4.1"
 # Kotlin does.
 coil = "3.4.0"
 leakcanary = "2.14"
-hilt = "2.60.1"
+hilt = "2.61"
 # Unrelated to the dagger `hilt` version above, which the two version refs make easy to confuse: they
 # release on their own schedules.
 hiltExt = "1.4.0"
 kotlin = "2.3.21"
 coroutines = "1.11.0"
 datetime = "0.8.0"
-serialization = "1.11.0"
+serialization = "1.13.0"
 # Moves with Kotlin, never alone: KSP's last digit is its own, but each release is built against one
 # Kotlin (2.3.7 through 2.3.11 all against 2.3.20). 2.3.11 is the newest of the 2.3 series, and there
 # is no 2.4 series at all, which is what holds Kotlin here.
 ksp = "2.3.11"
-ktor = "3.5.2"
+ktor = "3.6.2"
 libsu = "6.0.0"
 room = "2.8.4"
 # Held at 13.0.0 on purpose. Every 13.1.x raises its own minSdk to 24, which would drop this app's
@@ -55,15 +57,15 @@ image-viewer = "1.0.1"
 mlkit-translate = "17.0.3"
 mlkit-langid = "17.0.6"
 translate-kit = "0.1.0"
-commonmark = "0.30.0"
+commonmark = "0.33.0"
 # 1.6: the last CameraX to run on Android 6, which Omnify still does (1.7 needs Android 7).
 camerax = "1.6.2"
 zxing = "3.5.4"
-junit-jupiter = "6.1.2"
-robolectric = "4.16.1"
+junit-jupiter = "6.1.3"
+robolectric = "4.18.1"
 test-core = "1.7.0"
 arch-core-testing = "2.2.0"
-mockk = "1.14.11"
+mockk = "1.14.13"
 turbine = "1.2.1"
 compose-bom = "2026.06.01"
 # Held at alpha18, and no longer for the compileSdk reason: this version is what actually decides the
