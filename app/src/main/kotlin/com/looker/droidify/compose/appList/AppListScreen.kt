@@ -164,6 +164,7 @@ import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.tvFocusScale
 import com.looker.droidify.compose.deviceApp.DeviceAppsHeading
 import com.looker.droidify.compose.theme.AccentBarHeight
+import com.looker.droidify.compose.shortcuts.canScanQrCodes
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.compose.theme.LocalOnAccentBarColor
 import com.looker.droidify.compose.theme.accentTopAppBarColors
@@ -188,6 +189,7 @@ fun AppListScreen(
     onNavigateToRepos: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToExploreCarousels: () -> Unit,
+    onScanQr: () -> Unit,
     onFixGithubToken: () -> Unit,
 ) {
     // Each tab's own catalogue list: the pages sit side by side, so the neighbour a swipe reveals
@@ -1472,6 +1474,7 @@ fun AppListScreen(
                 onCustomiseExplore = onNavigateToExploreCarousels,
                 onNavigateToRepos = onNavigateToRepos,
                 onNavigateToSettings = onNavigateToSettings,
+                onScanQr = onScanQr,
                 onClose = { overflowExpanded = false },
             )
         }
@@ -2140,8 +2143,20 @@ private fun ColumnScope.HomeMenuSheet(
     onCustomiseExplore: () -> Unit,
     onNavigateToRepos: () -> Unit,
     onNavigateToSettings: () -> Unit,
+    onScanQr: () -> Unit,
     onClose: () -> Unit,
 ) {
+    if (LocalContext.current.canScanQrCodes()) {
+        ActionSettingItem(
+            title = stringResource(R.string.scan_qr),
+            description = stringResource(R.string.home_menu_scan_summary),
+            onClick = {
+                onClose()
+                onScanQr()
+            },
+            icon = painterResource(R.drawable.ic_tabler_qrcode),
+        )
+    }
     ActionSettingItem(
         title = stringResource(R.string.explore_carousels_title),
         description = stringResource(R.string.explore_carousels_DESC),

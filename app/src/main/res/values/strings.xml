@@ -292,6 +292,7 @@
     <string name="explore_carousels_add">Add</string>
     <string name="home_menu_repositories_summary">Your repositories and external sources</string>
     <string name="home_menu_settings_summary">Appearance, updates and installation</string>
+    <string name="home_menu_scan_summary">Add a source, or pair or send data to another device, from its QR code.</string>
     <string name="date_favourited">Date favourited</string>
     <string name="date_installed">Date installed</string>
     <string name="hide_app">Hide app</string>

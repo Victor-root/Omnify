@@ -61,6 +61,7 @@ import com.looker.droidify.compose.settings.exploreCarousels.navigation.navigate
 import com.looker.droidify.compose.settings.hiddenApps.navigation.hiddenApps
 import com.looker.droidify.compose.settings.hiddenApps.navigation.navigateToHiddenApps
 import com.looker.droidify.compose.settings.navigation.navigateToSettings
+import com.looker.droidify.compose.settings.transfer.PendingPairingCode
 import com.looker.droidify.compose.settings.transfer.PendingTransferCode
 import com.looker.droidify.compose.settings.navigation.settings
 import com.looker.droidify.compose.theme.DroidifyTheme
@@ -502,6 +503,12 @@ class MainComposeActivity : ComponentActivity() {
                     // with its code typed, in Settings where that dialog lives.
                     is DeeplinkType.SendData -> {
                         PendingTransferCode.set(deeplink.code)
+                        navController.navigateToSettings()
+                        intent.action = null
+                        setIntent(intent)
+                    }
+                    is DeeplinkType.PairDevice -> {
+                        PendingPairingCode.set(deeplink.code)
                         navController.navigateToSettings()
                         intent.action = null
                         setIntent(intent)
@@ -979,6 +986,7 @@ class MainComposeActivity : ComponentActivity() {
                             onNavigateToRepos = { navController.navigateToRepoList() },
                             onNavigateToSettings = { navController.navigateToSettings() },
                             onNavigateToExploreCarousels = { navController.navigateToExploreCarousels() },
+                            onScanQr = { navController.navigateToQrScan() },
                             onFixGithubToken = {
                                 navController.navigateToSettings(highlightGithubToken = true)
                             },

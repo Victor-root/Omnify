@@ -3,7 +3,8 @@
 ## 🚀 v1.0.10-beta.11 (Unreleased)
 
 ### ✨ Added
-- **A QR code to receive another device's data on Android TV**: the "Receive data" screen shows one beside the code. Scanning it with Omnify's scanner opens "Send my data" with the code already typed, so there is nothing to type with the remote. The code is still there for a device that cannot scan.
+- **A QR code to receive another device's data, or to pair with it, on Android TV**: the "Receive data" and "Paired devices" screens show one beside the code. Scanning it (with Omnify's scanner or the phone's camera) opens "Send my data" with the code already typed, or starts the pairing at once, so there is nothing to type with the remote. The code is still there for a device that cannot scan.
+- **"Scan a QR code" in the home's menu**: the three dots at the top of the home screen now open the scanner, besides the one in "Add a source" and the launcher's shortcut.
 - **Shortcuts on the launcher icon**: long-press Omnify to scan a QR code, add a source or open the updates.
 - **Scan a QR code to add a project or a repository**: point at the QR code your browser makes for a project's page (GitHub, GitLab, Codeberg or a self-hosted Gitea, Forgejo or GitLab), at the one Omnify's site shows, or at an F-Droid repository's (a private one too: its username and fingerprint come along), and it is added the way a shared link is (asking first if "Confirm before adding" is on). From "Add a source", or straight from the launcher: long-press the app's icon, then "Scan a QR code".
 - **A button to go back to the top of a changelog**: it shows once you have scrolled down, as on the app pages.

@@ -99,6 +99,12 @@ fun Intent.deeplinkType(): DeeplinkType? {
             DeeplinkType.SendData(code)
         }
 
+        "omnify" if data.host == "pair" -> {
+            val code = normalisePairingCode(data["code"].orEmpty())
+                ?: invalidDeeplink("Not a pairing code: $data")
+            DeeplinkType.PairDevice(code)
+        }
+
         // An app shared from Obtainium, with the settings it is followed with there.
         "obtainium" -> DeeplinkType.AddExternalSource(
             parseObtainiumLink(dataString!!) ?: invalidDeeplink("Not an app Omnify can follow: $data"),
@@ -223,4 +229,8 @@ sealed interface DeeplinkType {
     /** The code another Omnify shows to receive its data (see [com.looker.droidify.transfer.pairingCodeLink]),
      *  read from its QR code: the send dialog opens with it already typed. */
     class SendData(val code: String) : DeeplinkType
+
+    /** The code another device shows to be paired with this one, read from its QR code: the pairing
+     *  starts with it, without it being typed. */
+    class PairDevice(val code: String) : DeeplinkType
 }

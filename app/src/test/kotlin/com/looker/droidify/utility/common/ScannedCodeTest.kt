@@ -3,7 +3,8 @@ package com.looker.droidify.utility.common
 import android.content.Intent
 import com.looker.droidify.compose.repoEdit.parseRepoLink
 import com.looker.droidify.external.parseExternalSource
-import com.looker.droidify.transfer.pairingCodeLink
+import com.looker.droidify.transfer.pairDeviceLink
+import com.looker.droidify.transfer.sendDataLink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -125,8 +126,14 @@ class ScannedCodeTest {
 
     @Test
     fun `the code another device shows to receive its data opens the send dialog with it`() {
-        val deeplink = scannedCodeIntent(pairingCodeLink("1234 5678"))!!.deeplinkType() as DeeplinkType.SendData
+        val deeplink = scannedCodeIntent(sendDataLink("1234 5678"))!!.deeplinkType() as DeeplinkType.SendData
         assertEquals("12345678", deeplink.code)
+    }
+
+    @Test
+    fun `the code another device shows to pair opens the pairing with it`() {
+        val deeplink = scannedCodeIntent(pairDeviceLink("8765 4321"))!!.deeplinkType() as DeeplinkType.PairDevice
+        assertEquals("87654321", deeplink.code)
     }
 
     @Test

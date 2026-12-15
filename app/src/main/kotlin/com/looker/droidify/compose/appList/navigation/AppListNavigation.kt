@@ -31,6 +31,7 @@ fun NavGraphBuilder.appList(
     onNavigateToRepos: () -> Unit,
     onNavigateToSettings: () -> Unit,
     onNavigateToExploreCarousels: () -> Unit,
+    onScanQr: () -> Unit,
     onFixGithubToken: () -> Unit,
 ) {
     screen<AppList> {
@@ -56,6 +57,7 @@ fun NavGraphBuilder.appList(
                 onNavigateToRepos = onNavigateToRepos,
                 onNavigateToSettings = onNavigateToSettings,
                 onNavigateToExploreCarousels = onNavigateToExploreCarousels,
+                onScanQr = onScanQr,
                 onFixGithubToken = onFixGithubToken,
             )
         }

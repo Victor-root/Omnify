@@ -42,7 +42,7 @@ import com.looker.droidify.data.backup.BackupCategory
 import com.looker.droidify.compose.components.QrCode
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.transfer.TransferFailure
-import com.looker.droidify.transfer.pairingCodeLink
+import com.looker.droidify.transfer.sendDataLink
 
 /**
  * Receiving: this device shows a code and holds it there until the sending device types it, then
@@ -113,30 +113,7 @@ private fun ReceiveContent(state: ReceiveState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(20.dp))
-            if (LocalIsTelevision.current) {
-                // A television has no camera, so the code is also a QR code for the other device's
-                // scanner, which spares typing it. Beside the typed code rather than above it, which
-                // would make the dialog taller than the screen.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    QrCode(content = pairingCodeLink(state.code), size = QR_SIZE)
-                    Spacer(Modifier.width(24.dp))
-                    Column {
-                        Text(
-                            text = stringResource(R.string.transfer_receive_qr_DESC),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        PairingCode(state.code)
-                        Spacer(Modifier.height(12.dp))
-                        WorkingRow(stringResource(R.string.transfer_waiting))
-                    }
-                }
-            } else {
-                PairingCode(state.code)
-                Spacer(Modifier.height(20.dp))
-                WorkingRow(stringResource(R.string.transfer_waiting))
-            }
+            CodeToShare(code = state.code, link = sendDataLink(state.code))
         }
 
         ReceiveState.Applying -> WorkingRow(stringResource(R.string.transfer_applying))
@@ -146,6 +123,36 @@ private fun ReceiveContent(state: ReceiveState) {
         ReceiveState.Abandoned -> Message(stringResource(R.string.transfer_abandoned))
         ReceiveState.Expired -> Message(stringResource(R.string.transfer_expired))
         ReceiveState.Failed -> Message(stringResource(R.string.transfer_failed))
+    }
+}
+
+/**
+ * The code a device shows for another to type, and the wait for it. A television has no camera, so the
+ * code is also a QR code ([link]) for the other device's scanner, which spares typing it; beside the
+ * typed code rather than above it, which would make the dialog taller than the screen.
+ */
+@Composable
+internal fun CodeToShare(code: String, link: String) {
+    if (LocalIsTelevision.current) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            QrCode(content = link, size = QR_SIZE)
+            Spacer(Modifier.width(24.dp))
+            Column {
+                Text(
+                    text = stringResource(R.string.transfer_receive_qr_DESC),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                PairingCode(code)
+                Spacer(Modifier.height(12.dp))
+                WorkingRow(stringResource(R.string.transfer_waiting))
+            }
+        }
+    } else {
+        PairingCode(code)
+        Spacer(Modifier.height(20.dp))
+        WorkingRow(stringResource(R.string.transfer_waiting))
     }
 }
 

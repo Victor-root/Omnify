@@ -101,6 +101,7 @@ import com.looker.droidify.compose.settings.components.ThemeColorPickerDialog
 import com.looker.droidify.compose.settings.components.WarningBanner
 import com.looker.droidify.compose.settings.transfer.DeviceTransferReceiveDialog
 import com.looker.droidify.compose.settings.transfer.DeviceTransferSendDialog
+import com.looker.droidify.compose.settings.transfer.PendingPairingCode
 import com.looker.droidify.compose.settings.transfer.PendingTransferCode
 import com.looker.droidify.compose.settings.transfer.PairedDevicesDialog
 import com.looker.droidify.compose.tv.TvRail
@@ -305,6 +306,15 @@ fun SettingsScreen(
     }
     var showTransferReceive by remember { mutableStateOf(false) }
     var showPairedDevices by remember { mutableStateOf(false) }
+    // The code of a device waiting to be paired, scanned: the pairing starts with it.
+    var scannedPairingCode by remember { mutableStateOf<String?>(null) }
+    val pendingPairingCode by PendingPairingCode.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingPairingCode) {
+        val code = pendingPairingCode ?: return@LaunchedEffect
+        scannedPairingCode = code
+        showPairedDevices = true
+        PendingPairingCode.clear()
+    }
 
     // TV / D-pad: drop focus from the header into the settings list (the top bar won't on its own).
     val contentFocusRequester = remember { FocusRequester() }
@@ -996,7 +1006,13 @@ fun SettingsScreen(
     }
 
     if (showPairedDevices) {
-        PairedDevicesDialog(onDismiss = { showPairedDevices = false })
+        PairedDevicesDialog(
+            initialCode = scannedPairingCode,
+            onDismiss = {
+                showPairedDevices = false
+                scannedPairingCode = null
+            },
+        )
     }
 
     if (showTransferReceive) {

@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.tvTypeOnOk
+import com.looker.droidify.transfer.pairDeviceLink
 
 /**
  * The devices this one is paired with, for quick shares, and pairing another: one device shows a code,
@@ -42,11 +44,16 @@ import com.looker.droidify.compose.components.tvTypeOnOk
 @Composable
 fun PairedDevicesDialog(
     onDismiss: () -> Unit,
+    // The code of a QR code just scanned: the pairing starts with it, with nothing to type.
+    initialCode: String? = null,
     viewModel: PairedDevicesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val devices by viewModel.devices.collectAsStateWithLifecycle()
-    var typed by remember { mutableStateOf("") }
+    var typed by remember { mutableStateOf(initialCode.orEmpty()) }
+    LaunchedEffect(initialCode) {
+        if (initialCode != null) viewModel.pairWith(initialCode)
+    }
 
     // A code shown here is only valid while the dialog is: leaving closes the session it belongs to.
     DisposableEffect(Unit) {
@@ -105,20 +112,7 @@ fun PairedDevicesDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(20.dp))
-                        // Same reading as the transfer code: monospaced, one line, from across a room.
-                        Text(
-                            text = current.code,
-                            modifier = Modifier.fillMaxWidth(),
-                            textAlign = TextAlign.Center,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 32.sp,
-                            letterSpacing = 2.sp,
-                            maxLines = 1,
-                            softWrap = false,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(Modifier.height(20.dp))
-                        WorkingRow(stringResource(R.string.transfer_waiting))
+                        CodeToShare(code = current.code, link = pairDeviceLink(current.code))
                     }
 
                     is PairingState.EnteringCode -> {

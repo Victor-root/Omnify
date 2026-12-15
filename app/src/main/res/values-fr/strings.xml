@@ -461,6 +461,7 @@
     <string name="explore_carousels_add">Ajouter</string>
     <string name="home_menu_repositories_summary">Vos dépôts et sources externes</string>
     <string name="home_menu_settings_summary">Apparence, mises à jour et installation</string>
+    <string name="home_menu_scan_summary">Ajouter une source, ou associer un appareil ou lui envoyer des données, depuis son QR code.</string>
     <string name="date_favourited">Date d\'ajout en favoris</string>
     <string name="date_installed">Date d\'installation</string>
     <string name="hide_app">Masquer l\'application</string>
