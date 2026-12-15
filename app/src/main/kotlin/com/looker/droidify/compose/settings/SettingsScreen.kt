@@ -83,6 +83,7 @@ import com.looker.droidify.compose.components.aroundScroll
 import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.tvBringIntoViewOnFocus
 import com.looker.droidify.compose.components.TvInitialFocus
+import com.looker.droidify.compose.components.rememberTvEnterContent
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.tvFocusFill
 import com.looker.droidify.compose.settings.SettingsViewModel.Companion.batteryHungrySyncIntervals
@@ -321,6 +322,7 @@ fun SettingsScreen(
     // A television opens on its sidebar, on the section shown, as the home does.
     val sectionFocus = remember { FocusRequester() }
     TvInitialFocus(sectionFocus)
+    val enterContent = rememberTvEnterContent(contentFocusRequester)
     val header = rememberCollapsibleHeader()
     // A television shows one section at a time, picked in a sidebar like the home's; a phone runs through
     // them all (null). Opened to fix the GitHub token, it starts on that token's section.
@@ -367,7 +369,7 @@ fun SettingsScreen(
                         selected = section == tvSection,
                         labelLines = 2,
                         modifier = if (section == tvSection) Modifier.focusRequester(sectionFocus) else Modifier,
-                    ) { tvSection = section }
+                    ) { tvSection = section; enterContent() }
                 }
             }
         }

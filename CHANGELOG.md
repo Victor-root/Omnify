@@ -19,7 +19,7 @@
 
 ### 🐛 Fixed
 - **Android TV: "Update all" takes the focus when an update shows up**: on the Updates tab, after "Check now" found something, the focus went back to the sidebar instead of the new "Update all" button.
-- **Android TV: Settings and Repositories open on their sidebar**: the focus went straight into the list. It now lands on the section shown, as on the home screen.
+- **Android TV: Settings and Repositories open on their sidebar**: the focus went straight into the list. It now lands on the section shown, as on the home screen, and choosing a section (OK) moves it into that section's list.
 - **Android TV: removing a source keeps the focus in the list**: it went back to the sidebar. It now moves to the next source, or to the previous one when the last was removed.
 - **SmartTube and projects with many modules show their own logo and name**: when an app's module sits behind more than eight libraries, it was never read, so another module's launcher icon (or, once found, a name hidden behind `translatable="false"` or a CDATA wrapper) was shown instead. The app module called after the project is now read first, those two spellings of a name are understood, and when a project draws its icon in several build flavors (SmartTube keeps a teal template in `main` and ships a red one), the release flavor's is shown.
 - **Android TV: the focus stays on the sidebar until you leave it**: pressing Down from Search while the home was still loading threw the focus into the first card once the apps appeared, and choosing a section in the sidebar did the same. The focus now stays where you put it, and going right from Updates lands on "Check now".

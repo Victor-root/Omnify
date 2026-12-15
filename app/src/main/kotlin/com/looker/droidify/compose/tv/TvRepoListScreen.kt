@@ -58,6 +58,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.TvInitialFocus
+import com.looker.droidify.compose.components.rememberTvEnterContent
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.lazySectionCard
 import com.looker.droidify.compose.components.tvFocusFill
@@ -238,6 +239,7 @@ fun TvRepoListScreen(
     // Opens on the sidebar, on the tab shown, as the home does.
     TvInitialFocus(tabFocus)
     val contentFocus = remember { FocusRequester() }
+    val enterContent = rememberTvEnterContent(contentFocus)
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         TvAccentBackground()
@@ -257,7 +259,7 @@ fun TvRepoListScreen(
                         label = stringResource(tab.label),
                         selected = tab == selectedTab,
                         modifier = if (tab == selectedTab) Modifier.focusRequester(tabFocus) else Modifier,
-                    ) { selectedTab = tab }
+                    ) { selectedTab = tab; enterContent() }
                 }
                 Spacer(Modifier.weight(1f))
                 TvRailSyncButton(

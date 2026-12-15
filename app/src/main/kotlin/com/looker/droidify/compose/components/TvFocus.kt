@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -97,6 +98,24 @@ fun TvInitialFocus(requester: FocusRequester) {
             delay(50)
         }
     }
+}
+
+/**
+ * Android TV only: for a sidebar whose pick fills the content beside it. The returned function, called
+ * once the pick is made, moves the focus into [requester]'s content, retrying briefly until the new
+ * content is laid out.
+ */
+@Composable
+fun rememberTvEnterContent(requester: FocusRequester): () -> Unit {
+    var picks by remember { mutableIntStateOf(0) }
+    LaunchedEffect(picks) {
+        if (picks == 0) return@LaunchedEffect
+        repeat(20) {
+            if (runCatching { requester.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+            delay(50)
+        }
+    }
+    return { picks++ }
 }
 
 /**
