@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
+import com.looker.droidify.compose.components.TvInitialFocus
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.lazySectionCard
 import com.looker.droidify.compose.components.tvFocusFill
@@ -234,16 +235,9 @@ fun TvRepoListScreen(
         )
     }
 
-    // Android TV must always land the D-pad focus somewhere on entry, or a remote press with nothing
-    // focused times out input dispatch and kills the app. Retried briefly because the list isn't laid
-    // out on the very first frame.
+    // Opens on the sidebar, on the tab shown, as the home does.
+    TvInitialFocus(tabFocus)
     val contentFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) {
-        repeat(20) {
-            if (runCatching { contentFocus.requestFocus() }.isSuccess) return@LaunchedEffect
-            delay(50)
-        }
-    }
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         TvAccentBackground()
