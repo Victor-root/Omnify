@@ -3,6 +3,7 @@
 ## 🚀 v1.0.10-beta.11 (Unreleased)
 
 ### ✨ Added
+- **A QR code to receive another device's data on Android TV**: the "Receive data" screen shows one beside the code. Scanning it with Omnify's scanner opens "Send my data" with the code already typed, so there is nothing to type with the remote. The code is still there for a device that cannot scan.
 - **Shortcuts on the launcher icon**: long-press Omnify to scan a QR code, add a source or open the updates.
 - **Scan a QR code to add a project or a repository**: point at the QR code your browser makes for a project's page (GitHub, GitLab, Codeberg or a self-hosted Gitea, Forgejo or GitLab), at the one Omnify's site shows, or at an F-Droid repository's (a private one too: its username and fingerprint come along), and it is added the way a shared link is (asking first if "Confirm before adding" is on). From "Add a source", or straight from the launcher: long-press the app's icon, then "Scan a QR code".
 - **A button to go back to the top of a changelog**: it shows once you have scrolled down, as on the app pages.
@@ -10,6 +11,7 @@
 - **A cross to close the search**: at the right of the search field once something is typed, it empties the field and folds the search away in one tap.
 
 ### 🔄 Changed
+- **Received data is applied as it arrives**: after another device sent its data, a second screen asked to apply or refuse it. That step is gone: the data is applied once it is in, since the code that was typed or scanned already says it is wanted.
 - **Omnify's caches have a size limit**: downloaded APKs, half-downloaded ones, temporary files and the repositories' indexes are trimmed, oldest first, when they pass 1 GB, 512 MB, 256 MB and 1 GB. Index files of a repository that no longer exists, and abandoned half-downloads, are removed, and a temporary file is no longer deleted within an hour of its making. Test builds also log how much space each folder holds (Diagnostics, "Storage …").
 - **Explore's categories open and close with an animation**: the apps fade in under the category while the rows below slide down, and the chevron turns over, instead of everything jumping at once.
 - **An update's percentage rides the ring**: while an app downloads, a small pill with its percentage travels along the ring around its icon, instead of sitting on top of the icon and hiding it. The icon is no longer dimmed, and the ring and the pill glide between readings. Phone and Android TV.

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -37,17 +38,19 @@ import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.tvTypeOnOk
 import com.looker.droidify.compose.settings.components.BackupCategoryChecklist
-import com.looker.droidify.compose.settings.components.backupCategoryLabel
 import com.looker.droidify.data.backup.BackupCategory
+import com.looker.droidify.compose.components.QrCode
+import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.transfer.TransferFailure
+import com.looker.droidify.transfer.pairingCodeLink
 
 /**
  * Receiving: this device shows a code and holds it there until the sending device types it, then
- * shows what arrived and applies it once the user says so.
+ * applies what arrives.
  *
  * There is nothing to choose here, by design: no list of categories to work through, no direction to
- * settle. The screen tells the user the one thing they need to know, which is where to type the code,
- * and later the one thing they should see before their settings change, which is what turned up.
+ * settle, no question once the data is in. The screen tells the user the one thing they need to know,
+ * which is where to type the code.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -61,7 +64,7 @@ fun DeviceTransferReceiveDialog(
     // Tied to the dialog being on screen: the port opens when it appears and closes when it leaves,
     // so a session can never outlive the code that is being shown for it.
     DisposableEffect(Unit) {
-        viewModel.startReceiving()
+        viewModel.startReceiving(onApplied)
         onDispose { viewModel.stopReceiving() }
     }
 
@@ -69,21 +72,15 @@ fun DeviceTransferReceiveDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.transfer_receive_title)) },
         text = {
-            // Scrollable because what arrived can be all seven categories listed one under another,
-            // which on a phone is already taller than a dialog.
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 ReceiveContent(state)
             }
         },
         confirmButton = {
             when (state) {
-                is ReceiveState.Confirming -> TextButton(onClick = { viewModel.acceptIncoming(onApplied) }) {
-                    Text(stringResource(R.string.transfer_apply_action))
-                }
-
                 // A code that ran out or was guessed at too often is not a dead end: one tap replaces
                 // it, without leaving the screen and coming back for the same thing.
-                ReceiveState.Abandoned, ReceiveState.Expired -> TextButton(onClick = viewModel::restartReceiving) {
+                ReceiveState.Abandoned, ReceiveState.Expired -> TextButton(onClick = { viewModel.restartReceiving(onApplied) }) {
                     Text(stringResource(R.string.transfer_new_code))
                 }
 
@@ -92,10 +89,6 @@ fun DeviceTransferReceiveDialog(
         },
         dismissButton = {
             when (state) {
-                is ReceiveState.Confirming -> TextButton(onClick = viewModel::declineIncoming) {
-                    Text(stringResource(R.string.transfer_decline_action))
-                }
-
                 ReceiveState.Abandoned, ReceiveState.Expired -> TextButton(onClick = onDismiss) {
                     Text(stringResource(R.string.close))
                 }
@@ -106,7 +99,7 @@ fun DeviceTransferReceiveDialog(
     )
 }
 
-/** Everything the receiving dialog can be showing, from the code itself through to what turned up. */
+/** Everything the receiving dialog can be showing, from the code itself through to what arrived. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ReceiveContent(state: ReceiveState) {
@@ -120,49 +113,57 @@ private fun ReceiveContent(state: ReceiveState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(20.dp))
-            Text(
-                text = state.code,
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = TextAlign.Center,
-                // Monospaced so no two digits can be misread from across a room, which is the whole
-                // job of this screen, and pinned to one line so a narrow screen or a large font
-                // setting can never wrap a code down the middle: a code broken over two lines is
-                // unreadable, which is worse than a slightly smaller one.
-                fontFamily = FontFamily.Monospace,
-                fontSize = 32.sp,
-                letterSpacing = 2.sp,
-                maxLines = 1,
-                softWrap = false,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Spacer(Modifier.height(20.dp))
-            WorkingRow(stringResource(R.string.transfer_waiting))
-        }
-
-        is ReceiveState.Confirming -> {
-            Text(
-                text = stringResource(R.string.transfer_confirm_DESC),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(12.dp))
-            BackupCategory.entries.filter { it in state.categories }.forEach { category ->
-                Text(
-                    text = stringResource(R.string.transfer_confirm_item_FORMAT, backupCategoryLabel(category)),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+            if (LocalIsTelevision.current) {
+                // A television has no camera, so the code is also a QR code for the other device's
+                // scanner, which spares typing it. Beside the typed code rather than above it, which
+                // would make the dialog taller than the screen.
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    QrCode(content = pairingCodeLink(state.code), size = QR_SIZE)
+                    Spacer(Modifier.width(24.dp))
+                    Column {
+                        Text(
+                            text = stringResource(R.string.transfer_receive_qr_DESC),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        PairingCode(state.code)
+                        Spacer(Modifier.height(12.dp))
+                        WorkingRow(stringResource(R.string.transfer_waiting))
+                    }
+                }
+            } else {
+                PairingCode(state.code)
+                Spacer(Modifier.height(20.dp))
+                WorkingRow(stringResource(R.string.transfer_waiting))
             }
         }
 
         ReceiveState.Applying -> WorkingRow(stringResource(R.string.transfer_applying))
 
         ReceiveState.Done -> Message(stringResource(R.string.transfer_done))
-        ReceiveState.Declined -> Message(stringResource(R.string.transfer_declined))
         ReceiveState.NoNetwork -> Message(stringResource(R.string.transfer_no_network))
         ReceiveState.Abandoned -> Message(stringResource(R.string.transfer_abandoned))
         ReceiveState.Expired -> Message(stringResource(R.string.transfer_expired))
         ReceiveState.Failed -> Message(stringResource(R.string.transfer_failed))
     }
+}
+
+/** The code to type, on one line in monospace so no two digits can be misread from across a room: a
+ *  code broken over two lines is unreadable, which is worse than a slightly smaller one. */
+@Composable
+private fun PairingCode(code: String) {
+    Text(
+        text = code,
+        modifier = Modifier.fillMaxWidth(),
+        textAlign = TextAlign.Center,
+        fontFamily = FontFamily.Monospace,
+        fontSize = 32.sp,
+        letterSpacing = 2.sp,
+        maxLines = 1,
+        softWrap = false,
+        color = MaterialTheme.colorScheme.primary,
+    )
 }
 
 /**
@@ -174,11 +175,13 @@ private fun ReceiveContent(state: ReceiveState) {
 @Composable
 fun DeviceTransferSendDialog(
     onDismiss: () -> Unit,
+    // The code of a QR code just scanned, already typed for the user to send with a single tap.
+    initialCode: String? = null,
     viewModel: DeviceTransferViewModel = hiltViewModel(),
 ) {
     val state by viewModel.sending.collectAsStateWithLifecycle()
     val categories by viewModel.sendCategories.collectAsStateWithLifecycle()
-    var typed by remember { mutableStateOf("") }
+    var typed by remember { mutableStateOf(initialCode.orEmpty()) }
     val orderedCategories = remember { BackupCategory.entries.toList() }
 
     // The view model outlives this dialog, so without this, closing it after a transfer and opening
@@ -285,3 +288,6 @@ internal fun TransferFailure.messageRes(): Int = when (this) {
     TransferFailure.REJECTED -> R.string.transfer_error_rejected
     TransferFailure.IMPOSTOR -> R.string.transfer_error_impostor
 }
+
+/** The QR code of the receiving screen: large enough for a phone's camera across a room. */
+private val QR_SIZE = 168.dp

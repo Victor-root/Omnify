@@ -500,11 +500,7 @@
     <string name="transfer_done">Kész. Az adatok alkalmazva.</string>
     <string name="transfer_sent">Adatok elküldve.</string>
     <string name="transfer_what_to_send">Mit küldjön</string>
-    <string name="transfer_confirm_DESC">Egy másik eszköz ezt küldte Önnek. Semmi sem kerül alkalmazásra, amíg el nem fogadja.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Alkalmazás</string>
     <string name="transfer_decline_action">Elutasítás</string>
-    <string name="transfer_declined">Elutasítva. Semmi sem lett alkalmazva.</string>
     <string name="transfer_new_code">Új kód</string>
     <string name="transfer_no_network">Ez az eszköz nincs helyi hálózaton. Csatlakozzon Wi-Fi-hez, és próbálja újra.</string>
     <string name="transfer_abandoned">Túl sok hibás kód. Kérjen új kódot az újrapróbálkozáshoz.</string>

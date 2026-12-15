@@ -180,6 +180,7 @@
     <string name="transfer_receive_title">Receive data</string>
     <string name="transfer_receive_row_DESC">Copy another device\'s data onto this one (local network only)</string>
     <string name="transfer_receive_DESC">On the other device, open \"Send my data\", then type this code there.</string>
+    <string name="transfer_receive_qr_DESC">Or scan this with Omnify on the other device.</string>
     <string name="transfer_code_label">Code</string>
     <string name="transfer_send_action">Send</string>
     <string name="transfer_starting">Preparing…</string>
@@ -189,11 +190,7 @@
     <string name="transfer_done">Done. The data has been applied.</string>
     <string name="transfer_sent">Data sent.</string>
     <string name="transfer_what_to_send">What to send</string>
-    <string name="transfer_confirm_DESC">Another device has sent you this. Nothing is applied until you accept.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Apply</string>
     <string name="transfer_decline_action">Refuse</string>
-    <string name="transfer_declined">Refused. Nothing was applied.</string>
     <string name="transfer_new_code">New code</string>
     <string name="transfer_no_network">This device isn\'t on a local network. Connect to Wi-Fi and try again.</string>
     <string name="transfer_abandoned">Too many wrong codes. Get a new code to try again.</string>

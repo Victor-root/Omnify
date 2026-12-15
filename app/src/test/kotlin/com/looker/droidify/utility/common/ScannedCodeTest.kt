@@ -3,6 +3,7 @@ package com.looker.droidify.utility.common
 import android.content.Intent
 import com.looker.droidify.compose.repoEdit.parseRepoLink
 import com.looker.droidify.external.parseExternalSource
+import com.looker.droidify.transfer.pairingCodeLink
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -120,6 +121,18 @@ class ScannedCodeTest {
         assertEquals("org.adaway", app.packageName)
         val badge = scannedCodeIntent("omnify://add?url=github.com/Victor-root/Omnify")!!.deeplinkType()
         assertTrue(badge is DeeplinkType.AddExternalSource)
+    }
+
+    @Test
+    fun `the code another device shows to receive its data opens the send dialog with it`() {
+        val deeplink = scannedCodeIntent(pairingCodeLink("1234 5678"))!!.deeplinkType() as DeeplinkType.SendData
+        assertEquals("12345678", deeplink.code)
+    }
+
+    @Test
+    fun `a transfer link with no usable code is turned away`() {
+        assertNull(scannedCodeIntent("omnify://transfer?code=12"))
+        assertNull(scannedCodeIntent("omnify://transfer"))
     }
 
     @Test

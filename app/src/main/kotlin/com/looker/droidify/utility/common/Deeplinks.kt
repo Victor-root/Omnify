@@ -6,6 +6,7 @@ import com.looker.droidify.external.SourceDraft
 import com.looker.droidify.external.parseAccountSource
 import com.looker.droidify.external.parseExternalSource
 import com.looker.droidify.external.parseObtainiumLink
+import com.looker.droidify.transfer.normalisePairingCode
 import com.looker.droidify.utility.common.extension.get
 
 const val LEGACY_HOST = "droidify.eu.org"
@@ -89,6 +90,13 @@ fun Intent.deeplinkType(): DeeplinkType? {
             val sourceUrl = data["url"]?.nullIfEmpty()
                 ?: invalidDeeplink("No source url: $data")
             DeeplinkType.AddExternalSource(SourceDraft(url = sourceUrl))
+        }
+
+        // The QR code a device shows while it waits to receive another's data.
+        "omnify" if data.host == "transfer" -> {
+            val code = normalisePairingCode(data["code"].orEmpty())
+                ?: invalidDeeplink("Not a transfer code: $data")
+            DeeplinkType.SendData(code)
         }
 
         // An app shared from Obtainium, with the settings it is followed with there.
@@ -211,4 +219,8 @@ sealed interface DeeplinkType {
      *  names a single repo or a whole account is decided where it's acted on, by the same functions the
      *  share sheet's own route uses. */
     class AddExternalSource(val draft: SourceDraft) : DeeplinkType
+
+    /** The code another Omnify shows to receive its data (see [com.looker.droidify.transfer.pairingCodeLink]),
+     *  read from its QR code: the send dialog opens with it already typed. */
+    class SendData(val code: String) : DeeplinkType
 }

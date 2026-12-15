@@ -534,11 +534,7 @@
     <string name="transfer_done">Gata. Datele au fost aplicate.</string>
     <string name="transfer_sent">Date trimise.</string>
     <string name="transfer_what_to_send">Ce să trimiți</string>
-    <string name="transfer_confirm_DESC">Un alt dispozitiv ți-a trimis asta. Nu se aplică nimic până nu accepți.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Aplică</string>
     <string name="transfer_decline_action">Refuză</string>
-    <string name="transfer_declined">Refuzat. Nu s-a aplicat nimic.</string>
     <string name="transfer_new_code">Cod nou</string>
     <string name="transfer_no_network">Acest dispozitiv nu este într-o rețea locală. Conectează-te la Wi-Fi și încearcă din nou.</string>
     <string name="transfer_abandoned">Prea multe coduri greșite. Obține un cod nou pentru a încerca din nou.</string>

@@ -523,6 +523,7 @@
     <string name="transfer_receive_title">Recevoir des données</string>
     <string name="transfer_receive_row_DESC">Copier les données d\'un autre appareil sur celui-ci (réseau local uniquement)</string>
     <string name="transfer_receive_DESC">Sur l\'autre appareil, ouvrez « Envoyer mes données », puis saisissez-y ce code.</string>
+    <string name="transfer_receive_qr_DESC">Ou scannez ce code avec Omnify sur l\'autre appareil.</string>
     <string name="transfer_code_label">Code</string>
     <string name="transfer_send_action">Envoyer</string>
     <string name="transfer_starting">Préparation…</string>
@@ -532,11 +533,7 @@
     <string name="transfer_done">Terminé. Les données ont été appliquées.</string>
     <string name="transfer_sent">Données envoyées.</string>
     <string name="transfer_what_to_send">Que faut-il envoyer ?</string>
-    <string name="transfer_confirm_DESC">Un autre appareil vous a envoyé ceci. Rien n\'est appliqué tant que vous n\'avez pas accepté.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Appliquer</string>
     <string name="transfer_decline_action">Refuser</string>
-    <string name="transfer_declined">Refusé. Rien n\'a été appliqué.</string>
     <string name="transfer_new_code">Nouveau code</string>
     <string name="transfer_no_network">Cet appareil n\'est sur aucun réseau local. Connectez-vous au Wi-Fi et réessayez.</string>
     <string name="transfer_abandoned">Trop de codes erronés. Demandez un nouveau code pour réessayer.</string>

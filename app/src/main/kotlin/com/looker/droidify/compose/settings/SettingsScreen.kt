@@ -101,6 +101,7 @@ import com.looker.droidify.compose.settings.components.ThemeColorPickerDialog
 import com.looker.droidify.compose.settings.components.WarningBanner
 import com.looker.droidify.compose.settings.transfer.DeviceTransferReceiveDialog
 import com.looker.droidify.compose.settings.transfer.DeviceTransferSendDialog
+import com.looker.droidify.compose.settings.transfer.PendingTransferCode
 import com.looker.droidify.compose.settings.transfer.PairedDevicesDialog
 import com.looker.droidify.compose.tv.TvRail
 import com.looker.droidify.compose.tv.TvRailButton
@@ -293,6 +294,15 @@ fun SettingsScreen(
     // The two halves of a device-to-device transfer: sending types the code the receiving device
     // shows.
     var showTransferSend by remember { mutableStateOf(false) }
+    // The code of a receiving device's QR code, scanned: the send dialog opens with it already typed.
+    var scannedTransferCode by remember { mutableStateOf<String?>(null) }
+    val pendingTransferCode by PendingTransferCode.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingTransferCode) {
+        val code = pendingTransferCode ?: return@LaunchedEffect
+        scannedTransferCode = code
+        showTransferSend = true
+        PendingTransferCode.clear()
+    }
     var showTransferReceive by remember { mutableStateOf(false) }
     var showPairedDevices by remember { mutableStateOf(false) }
 
@@ -976,7 +986,13 @@ fun SettingsScreen(
     // chose to receive another device's data, and asking them to confirm the same thing again in
     // different words is what made this hard to follow.
     if (showTransferSend) {
-        DeviceTransferSendDialog(onDismiss = { showTransferSend = false })
+        DeviceTransferSendDialog(
+            initialCode = scannedTransferCode,
+            onDismiss = {
+                showTransferSend = false
+                scannedTransferCode = null
+            },
+        )
     }
 
     if (showPairedDevices) {

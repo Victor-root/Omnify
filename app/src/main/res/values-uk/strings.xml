@@ -528,11 +528,7 @@
     <string name="transfer_done">Готово. Дані застосовано.</string>
     <string name="transfer_sent">Дані надіслано.</string>
     <string name="transfer_what_to_send">Що надіслати</string>
-    <string name="transfer_confirm_DESC">Інший пристрій надіслав вам це. Нічого не буде застосовано, доки ви не погодитеся.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Застосувати</string>
     <string name="transfer_decline_action">Відхилити</string>
-    <string name="transfer_declined">Відхилено. Нічого не застосовано.</string>
     <string name="transfer_new_code">Новий код</string>
     <string name="transfer_no_network">Цей пристрій не підключено до локальної мережі. Підключіться до Wi-Fi і спробуйте ще раз.</string>
     <string name="transfer_abandoned">Забагато неправильних кодів. Отримайте новий код, щоб спробувати ще раз.</string>

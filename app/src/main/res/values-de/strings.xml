@@ -427,11 +427,7 @@
     <string name="transfer_done">Fertig. Die Daten wurden übernommen.</string>
     <string name="transfer_sent">Daten gesendet.</string>
     <string name="transfer_what_to_send">Was gesendet werden soll</string>
-    <string name="transfer_confirm_DESC">Ein anderes Gerät hat dir das geschickt. Es wird erst übernommen, wenn du zustimmst.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Übernehmen</string>
     <string name="transfer_decline_action">Ablehnen</string>
-    <string name="transfer_declined">Abgelehnt. Es wurde nichts übernommen.</string>
     <string name="transfer_new_code">Neuer Code</string>
     <string name="transfer_no_network">Dieses Gerät ist in keinem lokalen Netzwerk. Verbinde dich mit dem WLAN und versuche es erneut.</string>
     <string name="transfer_abandoned">Zu viele falsche Codes. Hole dir einen neuen Code, um es erneut zu versuchen.</string>

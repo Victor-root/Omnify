@@ -487,11 +487,7 @@
     <string name="transfer_done">Xong. Dữ liệu đã được áp dụng.</string>
     <string name="transfer_sent">Đã gửi dữ liệu.</string>
     <string name="transfer_what_to_send">Gửi những gì</string>
-    <string name="transfer_confirm_DESC">Một thiết bị khác đã gửi cho bạn nội dung này. Chưa có gì được áp dụng cho đến khi bạn chấp nhận.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Áp dụng</string>
     <string name="transfer_decline_action">Từ chối</string>
-    <string name="transfer_declined">Đã từ chối. Không có gì được áp dụng.</string>
     <string name="transfer_new_code">Mã mới</string>
     <string name="transfer_no_network">Thiết bị này không ở trong mạng cục bộ. Hãy kết nối Wi-Fi rồi thử lại.</string>
     <string name="transfer_abandoned">Nhập sai mã quá nhiều lần. Lấy mã mới để thử lại.</string>

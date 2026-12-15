@@ -743,11 +743,7 @@
     <string name="transfer_done">Fet. S\'han aplicat les dades.</string>
     <string name="transfer_sent">Dades enviades.</string>
     <string name="transfer_what_to_send">Què voleu enviar</string>
-    <string name="transfer_confirm_DESC">Un altre dispositiu us ha enviat això. No s\'aplica res fins que ho accepteu.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Aplica</string>
     <string name="transfer_decline_action">Rebutja</string>
-    <string name="transfer_declined">Rebutjat. No s\'ha aplicat res.</string>
     <string name="transfer_new_code">Codi nou</string>
     <string name="transfer_no_network">Aquest dispositiu no és en una xarxa local. Connecteu-vos a una Wi-Fi i torneu-ho a provar.</string>
     <string name="transfer_abandoned">Massa codis incorrectes. Obteniu un codi nou per tornar-ho a provar.</string>

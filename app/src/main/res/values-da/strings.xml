@@ -158,11 +158,7 @@
     <string name="transfer_done">Færdig. Dataene er blevet anvendt.</string>
     <string name="transfer_sent">Data sendt.</string>
     <string name="transfer_what_to_send">Hvad skal sendes</string>
-    <string name="transfer_confirm_DESC">En anden enhed har sendt dig dette. Intet anvendes, før du accepterer.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Anvend</string>
     <string name="transfer_decline_action">Afvis</string>
-    <string name="transfer_declined">Afvist. Intet blev anvendt.</string>
     <string name="transfer_new_code">Ny kode</string>
     <string name="transfer_no_network">Denne enhed er ikke på et lokalt netværk. Opret forbindelse til Wi-Fi, og prøv igen.</string>
     <string name="transfer_abandoned">For mange forkerte koder. Hent en ny kode for at prøve igen.</string>

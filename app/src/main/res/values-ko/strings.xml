@@ -490,11 +490,7 @@
     <string name="transfer_done">완료되었습니다. 데이터를 적용했습니다.</string>
     <string name="transfer_sent">데이터를 보냈습니다.</string>
     <string name="transfer_what_to_send">보낼 항목</string>
-    <string name="transfer_confirm_DESC">다른 기기에서 이 항목을 보냈습니다. 수락하기 전까지는 아무것도 적용되지 않습니다.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">적용</string>
     <string name="transfer_decline_action">거부</string>
-    <string name="transfer_declined">거부했습니다. 아무것도 적용되지 않았습니다.</string>
     <string name="transfer_new_code">새 코드</string>
     <string name="transfer_no_network">이 기기가 로컬 네트워크에 연결되어 있지 않습니다. Wi-Fi에 연결한 후 다시 시도하세요.</string>
     <string name="transfer_abandoned">잘못된 코드를 너무 많이 입력했습니다. 새 코드를 받아 다시 시도하세요.</string>

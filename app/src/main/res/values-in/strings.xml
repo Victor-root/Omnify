@@ -419,11 +419,7 @@
     <string name="transfer_done">Selesai. Data telah diterapkan.</string>
     <string name="transfer_sent">Data terkirim.</string>
     <string name="transfer_what_to_send">Apa yang dikirim</string>
-    <string name="transfer_confirm_DESC">Perangkat lain mengirimkan ini. Tidak ada yang diterapkan sebelum Anda menyetujuinya.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Terapkan</string>
     <string name="transfer_decline_action">Tolak</string>
-    <string name="transfer_declined">Ditolak. Tidak ada yang diterapkan.</string>
     <string name="transfer_new_code">Kode baru</string>
     <string name="transfer_no_network">Perangkat ini tidak berada di jaringan lokal. Hubungkan ke Wi-Fi lalu coba lagi.</string>
     <string name="transfer_abandoned">Terlalu banyak kode salah. Ambil kode baru untuk mencoba lagi.</string>

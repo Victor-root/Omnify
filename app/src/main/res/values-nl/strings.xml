@@ -390,11 +390,7 @@
     <string name="transfer_done">Klaar. De gegevens zijn toegepast.</string>
     <string name="transfer_sent">Gegevens verstuurd.</string>
     <string name="transfer_what_to_send">Wat er verstuurd wordt</string>
-    <string name="transfer_confirm_DESC">Een ander apparaat heeft je dit gestuurd. Er wordt niets toegepast totdat je akkoord gaat.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Toepassen</string>
     <string name="transfer_decline_action">Weigeren</string>
-    <string name="transfer_declined">Geweigerd. Er is niets toegepast.</string>
     <string name="transfer_new_code">Nieuwe code</string>
     <string name="transfer_no_network">Dit apparaat zit niet op een lokaal netwerk. Maak verbinding met wifi en probeer het opnieuw.</string>
     <string name="transfer_abandoned">Te veel verkeerde codes. Vraag een nieuwe code aan om het opnieuw te proberen.</string>

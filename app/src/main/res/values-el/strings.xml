@@ -502,11 +502,7 @@
     <string name="transfer_done">Ολοκληρώθηκε. Τα δεδομένα εφαρμόστηκαν.</string>
     <string name="transfer_sent">Τα δεδομένα στάλθηκαν.</string>
     <string name="transfer_what_to_send">Τι να σταλεί</string>
-    <string name="transfer_confirm_DESC">Μια άλλη συσκευή σάς έστειλε αυτό. Δεν εφαρμόζεται τίποτα μέχρι να το αποδεχτείτε.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Εφαρμογή</string>
     <string name="transfer_decline_action">Απόρριψη</string>
-    <string name="transfer_declined">Απορρίφθηκε. Δεν εφαρμόστηκε τίποτα.</string>
     <string name="transfer_new_code">Νέος κωδικός</string>
     <string name="transfer_no_network">Αυτή η συσκευή δεν είναι συνδεδεμένη σε τοπικό δίκτυο. Συνδεθείτε σε Wi-Fi και δοκιμάστε ξανά.</string>
     <string name="transfer_abandoned">Πάρα πολλοί λάθος κωδικοί. Πάρτε νέο κωδικό για να δοκιμάσετε ξανά.</string>

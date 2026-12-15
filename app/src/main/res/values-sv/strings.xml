@@ -497,11 +497,7 @@
     <string name="transfer_done">Klart. Data har tillämpats.</string>
     <string name="transfer_sent">Data har skickats.</string>
     <string name="transfer_what_to_send">Vad ska skickas</string>
-    <string name="transfer_confirm_DESC">En annan enhet har skickat detta till dig. Inget tillämpas förrän du godkänner.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Tillämpa</string>
     <string name="transfer_decline_action">Avvisa</string>
-    <string name="transfer_declined">Avvisat. Inget har tillämpats.</string>
     <string name="transfer_new_code">Ny kod</string>
     <string name="transfer_no_network">Den här enheten är inte ansluten till ett lokalt nätverk. Anslut till Wi-Fi och försök igen.</string>
     <string name="transfer_abandoned">För många felaktiga koder. Hämta en ny kod för att försöka igen.</string>

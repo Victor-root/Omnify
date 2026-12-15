@@ -3,7 +3,6 @@ package com.looker.droidify.compose.settings.transfer
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.looker.droidify.data.backup.BackupCategory
-import com.looker.droidify.data.backup.BackupInspection
 import com.looker.droidify.data.backup.BackupRepository
 import com.looker.droidify.di.IoDispatcher
 import com.looker.droidify.transfer.TransferChannel
@@ -41,17 +40,11 @@ sealed interface ReceiveState {
     /** This device is not on a local network, so there is nothing to wait on. */
     data object NoNetwork : ReceiveState
 
-    /** Data arrived and is waiting to be let in, showing what it turned out to contain. */
-    class Confirming(val categories: Set<BackupCategory>) : ReceiveState
-
     /** A backup arrived and is being applied. */
     data object Applying : ReceiveState
 
     /** Applied. */
     data object Done : ReceiveState
-
-    /** Data arrived and the user turned it down. Nothing was applied. */
-    data object Declined : ReceiveState
 
     /** Too many wrong codes were tried, so the session closed itself. */
     data object Abandoned : ReceiveState
@@ -81,10 +74,9 @@ sealed interface SendState {
  * The whole feature rests on one rule, which is what keeps it explainable: the device receiving
  * shows a code, the device sending types it. So each screen already knows everything it needs from
  * the single choice the user made in Settings, and neither one asks anything further. There is no
- * direction to pick after connecting and no second list of checkboxes anywhere. The receiving device
- * does show what arrived before letting it in (see [ReceiveState.Confirming]), which is one button
- * rather than a second round of choices, and is there because what arrives can change how this device
- * reaches the network.
+ * direction to pick after connecting and no second list of checkboxes anywhere. What arrives is applied
+ * as it comes: whoever sends it has proved they hold the code the user read off this screen, and the user
+ * chose to receive.
  */
 @HiltViewModel
 class DeviceTransferViewModel @Inject constructor(
@@ -111,16 +103,13 @@ class DeviceTransferViewModel @Inject constructor(
     private var hostJob: Job? = null
     private var sendJob: Job? = null
 
-    /** What arrived, held between it being read and the user saying whether it may be applied. */
-    private var pending: BackupInspection? = null
-
     fun setSendCategories(categories: Set<BackupCategory>) {
         _sendCategories.value = categories
     }
 
-    /** Opens a session and puts a code on screen. Idempotent, so recomposition cannot start a second
-     *  one alongside the first. */
-    fun startReceiving() {
+    /** Opens a session and puts a code on screen, and applies what arrives, then [onApplied]. Idempotent,
+     *  so recomposition cannot start a second one alongside the first. */
+    fun startReceiving(onApplied: () -> Unit = {}) {
         if (hostJob?.isActive == true) return
         hostJob = viewModelScope.launch {
             val session = TransferHost(ioDispatcher, TransferChannel.BACKUP)
@@ -143,10 +132,10 @@ class DeviceTransferViewModel @Inject constructor(
                 // call, so without this a session the user has just replaced could still land its
                 // outcome on the screen showing the new one.
                 ensureActive()
-                _receiving.value = when (result) {
-                    is TransferHostResult.Received -> inspect(result.payload)
-                    TransferHostResult.Abandoned -> ReceiveState.Abandoned
-                    TransferHostResult.Expired -> ReceiveState.Expired
+                when (result) {
+                    is TransferHostResult.Received -> applyReceived(result.payload, onApplied)
+                    TransferHostResult.Abandoned -> _receiving.value = ReceiveState.Abandoned
+                    TransferHostResult.Expired -> _receiving.value = ReceiveState.Expired
                 }
             } catch (_: IOException) {
                 // The one way this wait ever ends other than a transfer: [stopReceiving] closes the
@@ -164,46 +153,31 @@ class DeviceTransferViewModel @Inject constructor(
         }
     }
 
-    /** Reads what arrived, without applying any of it, so the screen can say what it contains. */
-    private suspend fun inspect(backup: ByteArray): ReceiveState {
-        val inspection = backupRepository.inspectBackupBytes(backup).getOrNull() ?: return ReceiveState.Failed
-        pending = inspection
-        return ReceiveState.Confirming(inspection.availableCategories)
-    }
-
     /**
      * Applies what arrived, in full: every category the archive turned out to carry, with no second
-     * list of checkboxes to work through.
+     * list of checkboxes to work through and no second question. The merge is the non-destructive one
+     * [BackupRepository] performs for a restored file, so nothing already on this device is dropped.
      *
-     * Shown before it happens rather than done on arrival, because settings are not only preferences:
-     * an archive can carry a proxy, repository addresses and their credentials, all of which change
-     * how this device reaches the network from the next launch onwards. Only a device that proved it
-     * holds the code can get this far, so this is not the thing standing between the user and an
-     * attacker; it is the user seeing what they are about to take on, in one glance and one button.
-     *
-     * The merge itself is the non-destructive one [BackupRepository] performs for a restored file, so
-     * nothing already on this device is dropped. [onApplied] is called once it has been, from this
-     * view model's scope, so it still lands when applying recreates the activity (a restored theme).
+     * Its own coroutine rather than the session's: applying can recreate the activity (a restored
+     * theme), which closes the dialog and with it the session, and the apply must still finish.
+     * [onApplied] is called once it has, from this view model's scope.
      */
-    fun acceptIncoming(onApplied: () -> Unit = {}) {
-        val inspection = pending ?: return
-        pending = null
+    private fun applyReceived(backup: ByteArray, onApplied: () -> Unit) {
+        _receiving.value = ReceiveState.Applying
         viewModelScope.launch {
-            _receiving.value = ReceiveState.Applying
-            _receiving.value = backupRepository.restoreBackup(inspection, inspection.availableCategories).fold(
-                onSuccess = {
-                    onApplied()
-                    ReceiveState.Done
-                },
-                onFailure = { ReceiveState.Failed },
-            )
+            val inspection = backupRepository.inspectBackupBytes(backup).getOrNull()
+            _receiving.value = if (inspection == null) {
+                ReceiveState.Failed
+            } else {
+                backupRepository.restoreBackup(inspection, inspection.availableCategories).fold(
+                    onSuccess = {
+                        onApplied()
+                        ReceiveState.Done
+                    },
+                    onFailure = { ReceiveState.Failed },
+                )
+            }
         }
-    }
-
-    /** Turns down what arrived. It is dropped where it is, having never been applied. */
-    fun declineIncoming() {
-        pending = null
-        _receiving.value = ReceiveState.Declined
     }
 
     /** Closes the session and forgets it. The code is never reused: coming back to the screen starts a
@@ -215,15 +189,14 @@ class DeviceTransferViewModel @Inject constructor(
         host = null
         hostJob?.cancel()
         hostJob = null
-        pending = null
         _receiving.value = ReceiveState.Starting
     }
 
     /** A fresh session with a fresh code, without leaving the screen. What the user is offered when a
      *  code expired or was guessed at too often, so that neither is a dead end. */
-    fun restartReceiving() {
+    fun restartReceiving(onApplied: () -> Unit = {}) {
         stopReceiving()
-        startReceiving()
+        startReceiving(onApplied)
     }
 
     /**

@@ -427,11 +427,7 @@
     <string name="transfer_done">Tamam. Veriler uygulandı.</string>
     <string name="transfer_sent">Veriler gönderildi.</string>
     <string name="transfer_what_to_send">Ne gönderilecek</string>
-    <string name="transfer_confirm_DESC">Başka bir cihaz size bunu gönderdi. Siz kabul edene kadar hiçbir şey uygulanmaz.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Uygula</string>
     <string name="transfer_decline_action">Reddet</string>
-    <string name="transfer_declined">Reddedildi. Hiçbir şey uygulanmadı.</string>
     <string name="transfer_new_code">Yeni kod</string>
     <string name="transfer_no_network">Bu cihaz yerel bir ağda değil. Wi-Fi\'ye bağlanıp tekrar deneyin.</string>
     <string name="transfer_abandoned">Çok fazla yanlış kod. Tekrar denemek için yeni bir kod alın.</string>

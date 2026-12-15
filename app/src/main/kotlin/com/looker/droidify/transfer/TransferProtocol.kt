@@ -99,6 +99,10 @@ internal fun newPairingCode(): String {
  *  off one screen and typing it into another. */
 fun formatPairingCode(code: String): String = code.chunked(4).joinToString(" ")
 
+/** The link a QR code on the receiving screen carries: the code, for the sending device to scan rather
+ *  than have it typed. Read back by `deeplinkType` (see Deeplinks). */
+fun pairingCodeLink(code: String): String = "omnify://transfer?code=${code.filter { it.isDigit() }}"
+
 /**
  * What the user typed, reduced to the bare code, or null when it could not be one.
  *

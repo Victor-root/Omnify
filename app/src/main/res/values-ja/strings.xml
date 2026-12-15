@@ -371,11 +371,7 @@
     <string name="transfer_done">完了しました。データを適用しました。</string>
     <string name="transfer_sent">データを送信しました。</string>
     <string name="transfer_what_to_send">送信する内容</string>
-    <string name="transfer_confirm_DESC">別の端末からデータが届きました。承認するまで何も適用されません。</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">適用</string>
     <string name="transfer_decline_action">拒否</string>
-    <string name="transfer_declined">拒否しました。何も適用されていません。</string>
     <string name="transfer_new_code">新しいコード</string>
     <string name="transfer_no_network">この端末はローカルネットワークに接続していません。Wi-Fi に接続してからやり直してください。</string>
     <string name="transfer_abandoned">コードの誤りが多すぎます。新しいコードを取得してやり直してください。</string>

@@ -483,11 +483,7 @@
     <string name="transfer_done">完成，資料已套用。</string>
     <string name="transfer_sent">資料已傳送。</string>
     <string name="transfer_what_to_send">要傳送的內容</string>
-    <string name="transfer_confirm_DESC">另一部裝置傳送了以下內容給你。在你接受之前，不會套用任何內容。</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">套用</string>
     <string name="transfer_decline_action">拒絕</string>
-    <string name="transfer_declined">已拒絕，未套用任何內容。</string>
     <string name="transfer_new_code">新代碼</string>
     <string name="transfer_no_network">這部裝置未連上區域網路。請連線至 Wi-Fi 後再試一次。</string>
     <string name="transfer_abandoned">輸入錯誤代碼的次數過多。請取得新代碼後再試一次。</string>

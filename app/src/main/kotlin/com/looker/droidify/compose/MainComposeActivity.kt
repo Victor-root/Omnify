@@ -61,6 +61,7 @@ import com.looker.droidify.compose.settings.exploreCarousels.navigation.navigate
 import com.looker.droidify.compose.settings.hiddenApps.navigation.hiddenApps
 import com.looker.droidify.compose.settings.hiddenApps.navigation.navigateToHiddenApps
 import com.looker.droidify.compose.settings.navigation.navigateToSettings
+import com.looker.droidify.compose.settings.transfer.PendingTransferCode
 import com.looker.droidify.compose.settings.navigation.settings
 import com.looker.droidify.compose.theme.DroidifyTheme
 import com.looker.droidify.compose.theme.LocalIsTelevision
@@ -494,6 +495,14 @@ class MainComposeActivity : ComponentActivity() {
                     is DeeplinkType.AddExternalSource -> {
                         openAddExternalSource(deeplink.draft, navController)
                         // Consume the launching intent so an activity recreation can't re-open the dialog.
+                        intent.action = null
+                        setIntent(intent)
+                    }
+                    // The QR code of a device waiting to receive this one's data: the send dialog opens
+                    // with its code typed, in Settings where that dialog lives.
+                    is DeeplinkType.SendData -> {
+                        PendingTransferCode.set(deeplink.code)
+                        navController.navigateToSettings()
                         intent.action = null
                         setIntent(intent)
                     }

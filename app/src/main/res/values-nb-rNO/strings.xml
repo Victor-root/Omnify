@@ -212,11 +212,7 @@
     <string name="transfer_done">Ferdig. Dataene er tatt i bruk.</string>
     <string name="transfer_sent">Data sendt.</string>
     <string name="transfer_what_to_send">Hva skal sendes</string>
-    <string name="transfer_confirm_DESC">En annen enhet har sendt deg dette. Ingenting tas i bruk før du godtar.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Ta i bruk</string>
     <string name="transfer_decline_action">Avslå</string>
-    <string name="transfer_declined">Avslått. Ingenting ble tatt i bruk.</string>
     <string name="transfer_new_code">Ny kode</string>
     <string name="transfer_no_network">Denne enheten er ikke på et lokalt nettverk. Koble til Wi-Fi og prøv igjen.</string>
     <string name="transfer_abandoned">For mange feil koder. Hent en ny kode for å prøve igjen.</string>

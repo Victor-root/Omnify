@@ -498,11 +498,7 @@
     <string name="transfer_done">Valmis. Tiedot on otettu käyttöön.</string>
     <string name="transfer_sent">Tiedot lähetetty.</string>
     <string name="transfer_what_to_send">Mitä lähetetään</string>
-    <string name="transfer_confirm_DESC">Toinen laite lähetti sinulle tämän. Mitään ei oteta käyttöön ennen kuin hyväksyt.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Ota käyttöön</string>
     <string name="transfer_decline_action">Hylkää</string>
-    <string name="transfer_declined">Hylätty. Mitään ei otettu käyttöön.</string>
     <string name="transfer_new_code">Uusi koodi</string>
     <string name="transfer_no_network">Tämä laite ei ole paikallisessa verkossa. Yhdistä Wi-Fi-verkkoon ja yritä uudelleen.</string>
     <string name="transfer_abandoned">Liian monta väärää koodia. Hae uusi koodi yrittääksesi uudelleen.</string>

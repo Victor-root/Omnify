@@ -397,11 +397,7 @@
     <string name="transfer_done">Pronto. Os dados foram aplicados.</string>
     <string name="transfer_sent">Dados enviados.</string>
     <string name="transfer_what_to_send">O que enviar</string>
-    <string name="transfer_confirm_DESC">Outro dispositivo enviou isto para você. Nada é aplicado até você aceitar.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Aplicar</string>
     <string name="transfer_decline_action">Recusar</string>
-    <string name="transfer_declined">Recusado. Nada foi aplicado.</string>
     <string name="transfer_new_code">Novo código</string>
     <string name="transfer_no_network">Este dispositivo não está em uma rede local. Conecte-se ao Wi-Fi e tente novamente.</string>
     <string name="transfer_abandoned">Códigos errados demais. Peça um código novo para tentar de novo.</string>

@@ -398,11 +398,7 @@
     <string name="transfer_done">完成。数据已应用。</string>
     <string name="transfer_sent">数据已发送。</string>
     <string name="transfer_what_to_send">发送哪些内容</string>
-    <string name="transfer_confirm_DESC">另一台设备向你发送了这些内容。在你同意之前不会应用任何内容。</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">应用</string>
     <string name="transfer_decline_action">拒绝</string>
-    <string name="transfer_declined">已拒绝，未应用任何内容。</string>
     <string name="transfer_new_code">新配对码</string>
     <string name="transfer_no_network">本设备不在局域网中。请连接 Wi-Fi 后重试。</string>
     <string name="transfer_abandoned">错误配对码次数过多。获取新的配对码后重试。</string>

@@ -441,11 +441,7 @@
     <string name="transfer_done">Gotowe. Dane zostały zastosowane.</string>
     <string name="transfer_sent">Dane wysłane.</string>
     <string name="transfer_what_to_send">Co wysłać</string>
-    <string name="transfer_confirm_DESC">Inne urządzenie przysłało ci to. Nic nie zostanie zastosowane, dopóki nie wyrazisz zgody.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Zastosuj</string>
     <string name="transfer_decline_action">Odrzuć</string>
-    <string name="transfer_declined">Odrzucono. Nic nie zostało zastosowane.</string>
     <string name="transfer_new_code">Nowy kod</string>
     <string name="transfer_no_network">To urządzenie nie jest w sieci lokalnej. Połącz się z Wi-Fi i spróbuj ponownie.</string>
     <string name="transfer_abandoned">Zbyt wiele błędnych kodów. Pobierz nowy kod, aby spróbować ponownie.</string>

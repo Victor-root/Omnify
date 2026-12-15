@@ -513,11 +513,7 @@
     <string name="transfer_done">Hotovo. Data byla použita.</string>
     <string name="transfer_sent">Data odeslána.</string>
     <string name="transfer_what_to_send">Co odeslat</string>
-    <string name="transfer_confirm_DESC">Jiné zařízení vám poslalo toto. Dokud nepřijmete, nic se nepoužije.</string>
-    <string name="transfer_confirm_item_FORMAT">•  %1$s</string>
-    <string name="transfer_apply_action">Použít</string>
     <string name="transfer_decline_action">Odmítnout</string>
-    <string name="transfer_declined">Odmítnuto. Nic nebylo použito.</string>
     <string name="transfer_new_code">Nový kód</string>
     <string name="transfer_no_network">Toto zařízení není v místní síti. Připojte se k Wi-Fi a zkuste to znovu.</string>
     <string name="transfer_abandoned">Příliš mnoho chybných kódů. Pro nový pokus získejte nový kód.</string>
