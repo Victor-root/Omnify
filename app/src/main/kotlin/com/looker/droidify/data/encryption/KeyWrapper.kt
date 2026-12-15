@@ -2,6 +2,8 @@ package com.looker.droidify.data.encryption
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
+import com.looker.droidify.BuildConfig
+import com.looker.droidify.utility.diagnostics.DiagnosticLog
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -61,6 +63,8 @@ class KeystoreKeyWrapper(private val alias: String = DEFAULT_ALIAS) : KeyWrapper
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, wrappingKey(), GCMParameterSpec(TAG_BITS, iv))
         Key(cipher.doFinal(body))
+    }.onFailure {
+        if (BuildConfig.DIAGNOSTICS) DiagnosticLog.log("Key unwrap failed: ${it::class.java.simpleName} ${it.message}")
     }.getOrNull()
 
     /** This app's wrapping key, generated on first use and read back from the key store after that. */

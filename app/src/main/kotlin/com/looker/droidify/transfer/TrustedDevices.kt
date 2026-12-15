@@ -1,8 +1,10 @@
 package com.looker.droidify.transfer
 
 import android.util.Base64
+import com.looker.droidify.BuildConfig
 import com.looker.droidify.data.encryption.Key
 import com.looker.droidify.data.encryption.KeyWrapper
+import com.looker.droidify.utility.diagnostics.DiagnosticLog
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -115,6 +117,12 @@ class TrustedDeviceStore(
         ownId = stored?.ownId?.takeIf { it.isDeviceId() } ?: newDeviceId()
         _devices.value = stored?.devices.orEmpty().mapNotNull { it.open() }
         loaded = true
+        if (BuildConfig.DIAGNOSTICS) {
+            DiagnosticLog.log(
+                "Paired devices: file ${if (stored == null) "unreadable or missing" else "read"}, " +
+                    "${stored?.devices?.size ?: 0} stored, ${_devices.value.size} opened",
+            )
+        }
         if (stored?.ownId != ownId) save(_devices.value)
     }
 

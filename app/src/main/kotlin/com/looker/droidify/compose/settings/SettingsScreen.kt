@@ -316,9 +316,11 @@ fun SettingsScreen(
         PendingPairingCode.clear()
     }
 
-    // TV / D-pad: drop focus from the header into the settings list (the top bar won't on its own).
+    // TV / D-pad: the way from the header (the top bar won't on its own) and the sidebar into the list.
     val contentFocusRequester = remember { FocusRequester() }
-    TvInitialFocus(contentFocusRequester)
+    // A television opens on its sidebar, on the section shown, as the home does.
+    val sectionFocus = remember { FocusRequester() }
+    TvInitialFocus(sectionFocus)
     val header = rememberCollapsibleHeader()
     // A television shows one section at a time, picked in a sidebar like the home's; a phone runs through
     // them all (null). Opened to fix the GitHub token, it starts on that token's section.
@@ -326,7 +328,6 @@ fun SettingsScreen(
         mutableStateOf(if (highlightGithubToken) SettingsSection.EXTERNAL_SOURCES else SettingsSection.PERSONALIZATION)
     }
     val shownSection = tvSection.takeIf { isTelevision }
-    val sectionFocus = remember { FocusRequester() }
     LaunchedEffect(shownSection) { if (shownSection != null) settingsListState.scrollToItem(0) }
 
     // On TV the accent wash spans the whole screen (behind the header too, so there's no seam), so the
