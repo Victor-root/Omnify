@@ -11,12 +11,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -220,7 +221,10 @@ private const val EASTER_EGG_REQUIRED_TAPS = 7
 private const val EASTER_EGG_TAP_TIMEOUT_MS = 1500L
 
 /** How long a phone's settings section takes to slide in or out. */
-private const val SECTION_SLIDE_MS = 300
+private const val SECTION_SLIDE_MS = 500
+
+/** How much the list of sections fades as a section's page is pushed over it. */
+private const val PUSHED_BACK_ALPHA = 0.4f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -329,7 +333,6 @@ fun SettingsScreen(
     val sectionFocus = remember { FocusRequester() }
     TvInitialFocus(sectionFocus)
     val enterContent = rememberTvEnterContent(contentFocusRequester)
-    val header = rememberCollapsibleHeader()
     // A television shows one section at a time, picked in a sidebar like the home's. A phone lists the
     // sections (null) and opens each on a page of its own. Opened to fix the GitHub token, both start on
     // that token's section.
@@ -346,8 +349,6 @@ fun SettingsScreen(
     }
     GoToSettingsTarget(settingsTarget, openSection, settingsListState)
     BackHandler(enabled = !isTelevision && phoneSection != null) { phoneSection = null }
-    // The page that comes in starts with its title showing, though the last one was scrolled past it.
-    header.RevealOnChange(phoneSection)
     // The list of sections keeps its place while one of them is open.
     val indexListState = rememberLazyListState()
     // Its search, over the list of sections, finds any setting and opens its section on it.
@@ -933,117 +934,132 @@ fun SettingsScreen(
         item { Spacer(Modifier.height(16.dp)) }
     }
 
-    // On TV the accent wash spans the whole screen (behind the header too, so there's no seam), so the
-    // Scaffold is transparent and the wash is drawn behind it. On phone the Scaffold keeps its own
-    // background and draws the wash inside the content as before.
-    Box(modifier = Modifier.fillMaxSize()) {
-        if (isTelevision) TvAccentBackground()
-        Scaffold(
-        modifier = header.scaffoldModifier,
-        containerColor = if (isTelevision) Color.Transparent else MaterialTheme.colorScheme.background,
-        topBar = {
-            // A television names the page at the head of its sidebar instead.
-            if (!isTelevision) {
-                Box(modifier = header.headerModifier.tvDpadDownTo(contentFocusRequester)) {
-                    TopAppBar(
-                        colors = accentTopAppBarColors(),
-                        expandedHeight = AccentBarHeight,
-                        title = { Text(text = stringResource(phoneSection?.title ?: R.string.settings)) },
-                        navigationIcon = {
-                            BackButton(onClick = { if (phoneSection != null) phoneSection = null else onBackClick() })
-                        },
-                        actions = { if (phoneSection == null) SettingsSearchButton(search) },
-                    )
-                    SettingsSearchField(
-                        search = search,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .windowInsetsPadding(TopAppBarDefaults.windowInsets),
-                    )
-                }
-            }
-        },
-    ) { contentPadding ->
-        if (!isTelevision) FloatingAppCardsBackground(
-            Modifier.padding(contentPadding.forFloatingBackground()),
-        )
-        Row(modifier = Modifier.fillMaxSize()) {
-        if (isTelevision) {
-            val railWidth = rememberTvRailWidth(shownSettingsSections.map { stringResource(it.title) })
-            TvRail(sectionFocus = sectionFocus, width = railWidth) {
-                TvRailTitle(painterResource(R.drawable.ic_tv_settings), stringResource(R.string.settings))
-                shownSettingsSections.forEach { section ->
-                    TvRailButton(
-                        icon = painterResource(section.icon),
-                        label = stringResource(section.title),
-                        selected = section == tvSection,
-                        labelLines = 2,
-                        modifier = if (section == tvSection) Modifier.focusRequester(sectionFocus) else Modifier,
-                    ) { tvSection = section; enterContent() }
+    val listModifier = Modifier
+        .tvEntersAtTop(contentFocusRequester) { !settingsListState.canScrollBackward }
+        .focusRequester(contentFocusRequester)
+        .focusGroup()
+    if (isTelevision) {
+        // The accent wash spans the whole screen, behind the sidebar too, so there's no seam: the
+        // Scaffold is transparent and the wash is drawn behind it.
+        Box(modifier = Modifier.fillMaxSize()) {
+            TvAccentBackground()
+            Scaffold(containerColor = Color.Transparent) {
+                Row(modifier = Modifier.fillMaxSize()) {
+                    val railWidth = rememberTvRailWidth(shownSettingsSections.map { stringResource(it.title) })
+                    TvRail(sectionFocus = sectionFocus, width = railWidth) {
+                        TvRailTitle(painterResource(R.drawable.ic_tv_settings), stringResource(R.string.settings))
+                        shownSettingsSections.forEach { section ->
+                            TvRailButton(
+                                icon = painterResource(section.icon),
+                                label = stringResource(section.title),
+                                selected = section == tvSection,
+                                labelLines = 2,
+                                modifier = if (section == tvSection) Modifier.focusRequester(sectionFocus) else Modifier,
+                            ) { tvSection = section; enterContent() }
+                        }
+                    }
+                    CompositionLocalProvider(LocalSettingsTarget provides settingsTarget) {
+                        LazyColumn(
+                            state = settingsListState,
+                            contentPadding = PaddingValues(start = 24.dp, end = TvOverscan, top = TvOverscan, bottom = TvOverscan),
+                            modifier = Modifier.weight(1f).fillMaxHeight().then(listModifier),
+                        ) { settingsItems(tvSection) }
+                    }
                 }
             }
         }
-        val listModifier = Modifier
-            .tvEntersAtTop(contentFocusRequester) { !settingsListState.canScrollBackward }
-            .focusRequester(contentFocusRequester)
-            .focusGroup()
-        if (isTelevision) {
-            CompositionLocalProvider(LocalSettingsTarget provides settingsTarget) {
-                LazyColumn(
-                    state = settingsListState,
-                    contentPadding = PaddingValues(start = 24.dp, end = TvOverscan, top = TvOverscan, bottom = TvOverscan),
-                    modifier = Modifier.weight(1f).fillMaxHeight().then(listModifier),
-                ) { settingsItems(tvSection) }
-            }
-        } else {
-            // The search's results take the list's place while it is open.
-            Crossfade(targetState = search.expanded, label = "settingsSearch", modifier = Modifier.weight(1f).fillMaxHeight()) { searching ->
-                if (searching) {
-                    Box(modifier = Modifier.fillMaxSize().padding(contentPadding.aroundScroll())) {
-                        SettingsSearchResults(search = search, isTablet = isTablet, bottomPadding = contentPadding) { section, title, fallback ->
-                            if (title != null) settingsTarget.set(section, title, fallback)
-                            search.close()
-                            phoneSection = section
-                        }
-                    }
+    } else {
+        // Each section is a page of its own, title bar included, pushed over the list of sections from
+        // the right as another screen is, the list drawing back a little behind it, and the other way on
+        // the way back. The page coming in starts with its title bar showing, whatever the last one did.
+        AnimatedContent(
+            targetState = phoneSection,
+            transitionSpec = {
+                val forward = targetState != null
+                val spec = tween<IntOffset>(SECTION_SLIDE_MS)
+                if (forward) {
+                    ContentTransform(
+                        targetContentEnter = slideInHorizontally(spec) { it },
+                        initialContentExit = slideOutHorizontally(spec) { -it / 10 } +
+                            fadeOut(tween(SECTION_SLIDE_MS), targetAlpha = PUSHED_BACK_ALPHA),
+                        targetContentZIndex = 1f,
+                    )
                 } else {
-                    // A section's page comes in from the side the way a pushed screen does, and goes back
-                    // the same way.
-                    AnimatedContent(
-                        targetState = phoneSection,
-                        transitionSpec = {
-                            val forward = targetState != null
-                            (slideInHorizontally(tween(SECTION_SLIDE_MS)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(SECTION_SLIDE_MS)))
-                                .togetherWith(
-                                    slideOutHorizontally(tween(SECTION_SLIDE_MS)) { if (forward) -it / 4 else it / 4 } +
-                                        fadeOut(tween(SECTION_SLIDE_MS / 2)),
-                                )
-                        },
-                        label = "settingsSection",
-                        modifier = Modifier.fillMaxSize(),
-                    ) { section ->
-                        CompositionLocalProvider(LocalSettingsTarget provides settingsTarget) {
-                            LazyColumn(
-                                state = if (section == null) indexListState else settingsListState,
-                                contentPadding = PaddingValues(
-                                    start = 16.dp,
-                                    end = 16.dp,
-                                    top = 16.dp,
-                                    bottom = 16.dp + contentPadding.calculateBottomPadding(),
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(20.dp),
+                    ContentTransform(
+                        targetContentEnter = slideInHorizontally(spec) { -it / 10 } +
+                            fadeIn(tween(SECTION_SLIDE_MS), initialAlpha = PUSHED_BACK_ALPHA),
+                        initialContentExit = slideOutHorizontally(spec) { it },
+                        targetContentZIndex = -1f,
+                    )
+                }
+            },
+            label = "settingsSection",
+        ) { section ->
+            val header = rememberCollapsibleHeader()
+            Scaffold(
+                modifier = header.scaffoldModifier,
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    Box(modifier = header.headerModifier.tvDpadDownTo(contentFocusRequester)) {
+                        TopAppBar(
+                            colors = accentTopAppBarColors(),
+                            expandedHeight = AccentBarHeight,
+                            title = { Text(text = stringResource(section?.title ?: R.string.settings)) },
+                            navigationIcon = {
+                                BackButton(onClick = { if (section != null) phoneSection = null else onBackClick() })
+                            },
+                            actions = { if (section == null) SettingsSearchButton(search) },
+                        )
+                        if (section == null) {
+                            SettingsSearchField(
+                                search = search,
                                 modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(contentPadding.aroundScroll())
-                                    .then(listModifier),
-                            ) { settingsItems(section) }
+                                    .align(Alignment.TopEnd)
+                                    .windowInsetsPadding(TopAppBarDefaults.windowInsets),
+                            )
+                        }
+                    }
+                },
+            ) { contentPadding ->
+                FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
+                val list: @Composable () -> Unit = {
+                    CompositionLocalProvider(LocalSettingsTarget provides settingsTarget) {
+                        LazyColumn(
+                            state = if (section == null) indexListState else settingsListState,
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 16.dp,
+                                bottom = 16.dp + contentPadding.calculateBottomPadding(),
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(20.dp),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(contentPadding.aroundScroll())
+                                .then(listModifier),
+                        ) { settingsItems(section) }
+                    }
+                }
+                if (section != null) {
+                    list()
+                } else {
+                    // The search's results take the list's place while it is open.
+                    Crossfade(targetState = search.expanded, label = "settingsSearch") { searching ->
+                        if (searching) {
+                            Box(modifier = Modifier.fillMaxSize().padding(contentPadding.aroundScroll())) {
+                                SettingsSearchResults(search = search, isTablet = isTablet, bottomPadding = contentPadding) { target, title, fallback ->
+                                    if (title != null) settingsTarget.set(target, title, fallback)
+                                    search.close()
+                                    phoneSection = target
+                                }
+                            }
+                        } else {
+                            list()
                         }
                     }
                 }
             }
         }
-        }
-    }
     }
 
     if (showColorPicker) {
