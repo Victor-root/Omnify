@@ -6,12 +6,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,8 +29,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.AccentAlertDialog
-import com.looker.droidify.compose.components.rememberTvTyping
-import com.looker.droidify.compose.components.tvTypeOnOk
 import com.looker.droidify.transfer.pairDeviceLink
 
 /**
@@ -46,6 +40,8 @@ fun PairedDevicesDialog(
     onDismiss: () -> Unit,
     // The code of a QR code just scanned: the pairing starts with it, with nothing to type.
     initialCode: String? = null,
+    // Opens the scanner for the other device's QR code; null where none can be scanned.
+    onScan: (() -> Unit)? = null,
     viewModel: PairedDevicesViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -122,18 +118,7 @@ fun PairedDevicesDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(16.dp))
-                        val codeTyping = rememberTvTyping()
-                        OutlinedTextField(
-                            value = typed,
-                            onValueChange = { entered -> typed = entered.filter { it.isDigit() } },
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.transfer_code_label)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            isError = current.error != null,
-                            keyboardActions = KeyboardActions(onAny = { codeTyping.stop() }),
-                            readOnly = codeTyping.readOnly,
-                            modifier = Modifier.tvTypeOnOk(codeTyping).fillMaxWidth(),
-                        )
+                        CodeField(typed, { typed = it }, isError = current.error != null, onScan = onScan)
                         current.error?.let { failure ->
                             Spacer(Modifier.height(8.dp))
                             Text(

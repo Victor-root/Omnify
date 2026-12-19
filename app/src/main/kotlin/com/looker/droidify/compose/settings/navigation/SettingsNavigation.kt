@@ -30,6 +30,7 @@ fun NavGraphBuilder.settings(
     onOpenEasterEgg: () -> Unit,
     onNavigateToHiddenApps: () -> Unit,
     onNavigateToExploreCarousels: () -> Unit,
+    onScanQr: () -> Unit,
 ) {
     screen<Settings> { backStackEntry ->
         val route = backStackEntry.toRoute<Settings>()
@@ -39,6 +40,7 @@ fun NavGraphBuilder.settings(
             onOpenEasterEgg = onOpenEasterEgg,
             onNavigateToHiddenApps = onNavigateToHiddenApps,
             onNavigateToExploreCarousels = onNavigateToExploreCarousels,
+            onScanQr = onScanQr,
             highlightGithubToken = route.highlightGithubToken,
         )
     }

@@ -79,6 +79,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.BuildConfig
 import com.looker.droidify.R
+import com.looker.droidify.compose.shortcuts.canScanQrCodes
 import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
@@ -234,6 +235,7 @@ fun SettingsScreen(
     onOpenEasterEgg: () -> Unit,
     onNavigateToHiddenApps: () -> Unit,
     onNavigateToExploreCarousels: () -> Unit,
+    onScanQr: () -> Unit,
     highlightGithubToken: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -316,6 +318,9 @@ fun SettingsScreen(
         PendingTransferCode.clear()
     }
     var showTransferReceive by remember { mutableStateOf(false) }
+    // Where the phone can read a QR code: the other device's, in place of typing the code it shows. What
+    // it names comes back here and opens the same dialog with the code filled in.
+    val scanQr = onScanQr.takeIf { !isTelevision && context.canScanQrCodes() }
     var showPairedDevices by remember { mutableStateOf(false) }
     // The code of a device waiting to be paired, scanned: the pairing starts with it.
     var scannedPairingCode by remember { mutableStateOf<String?>(null) }
@@ -1099,6 +1104,7 @@ fun SettingsScreen(
     if (showTransferSend) {
         DeviceTransferSendDialog(
             initialCode = scannedTransferCode,
+            onScan = scanQr,
             onDismiss = {
                 showTransferSend = false
                 scannedTransferCode = null
@@ -1109,6 +1115,7 @@ fun SettingsScreen(
     if (showPairedDevices) {
         PairedDevicesDialog(
             initialCode = scannedPairingCode,
+            onScan = scanQr,
             onDismiss = {
                 showPairedDevices = false
                 scannedPairingCode = null

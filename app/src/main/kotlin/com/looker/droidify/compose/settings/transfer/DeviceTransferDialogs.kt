@@ -15,6 +15,9 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.res.painterResource
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -150,10 +153,53 @@ internal fun CodeToShare(code: String, link: String) {
             }
         }
     } else {
-        PairingCode(code)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            QrCode(content = link, size = QR_SIZE)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                text = stringResource(R.string.transfer_receive_qr_DESC),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+            Spacer(Modifier.height(12.dp))
+            PairingCode(code)
+        }
         Spacer(Modifier.height(20.dp))
         WorkingRow(stringResource(R.string.transfer_waiting))
     }
+}
+
+/**
+ * The field the code another device shows is typed in, digits only, so nothing a numeric keypad cannot
+ * produce ever reaches it and pasting something else cannot half-fill it. With [onScan], a button at
+ * its end reads that device's QR code instead.
+ */
+@Composable
+internal fun CodeField(typed: String, onTyped: (String) -> Unit, isError: Boolean, onScan: (() -> Unit)?) {
+    val codeTyping = rememberTvTyping()
+    OutlinedTextField(
+        value = typed,
+        onValueChange = { entered -> onTyped(entered.filter { it.isDigit() }) },
+        singleLine = true,
+        label = { Text(stringResource(R.string.transfer_code_label)) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        isError = isError,
+        keyboardActions = KeyboardActions(onAny = { codeTyping.stop() }),
+        readOnly = codeTyping.readOnly,
+        trailingIcon = onScan?.let { scan ->
+            {
+                IconButton(onClick = scan) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_tabler_qrcode),
+                        contentDescription = stringResource(R.string.scan_qr),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        },
+        modifier = Modifier.tvTypeOnOk(codeTyping).fillMaxWidth(),
+    )
 }
 
 /** The code to type, on one line in monospace so no two digits can be misread from across a room: a
@@ -184,6 +230,8 @@ fun DeviceTransferSendDialog(
     onDismiss: () -> Unit,
     // The code of a QR code just scanned, already typed for the user to send with a single tap.
     initialCode: String? = null,
+    // Opens the scanner for the receiving device's QR code; null where none can be scanned.
+    onScan: (() -> Unit)? = null,
     viewModel: DeviceTransferViewModel = hiltViewModel(),
 ) {
     val state by viewModel.sending.collectAsStateWithLifecycle()
@@ -212,20 +260,7 @@ fun DeviceTransferSendDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(16.dp))
-                        val codeTyping = rememberTvTyping()
-                        OutlinedTextField(
-                            value = typed,
-                            // Digits only, so nothing a numeric keypad cannot produce ever reaches
-                            // the field, and pasting something else cannot half-fill it either.
-                            onValueChange = { entered -> typed = entered.filter { it.isDigit() } },
-                            singleLine = true,
-                            label = { Text(stringResource(R.string.transfer_code_label)) },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            isError = current.error != null,
-                            keyboardActions = KeyboardActions(onAny = { codeTyping.stop() }),
-                            readOnly = codeTyping.readOnly,
-                            modifier = Modifier.tvTypeOnOk(codeTyping).fillMaxWidth(),
-                        )
+                        CodeField(typed, { typed = it }, isError = current.error != null, onScan = onScan)
                         current.error?.let { failure ->
                             Spacer(Modifier.height(8.dp))
                             Text(
