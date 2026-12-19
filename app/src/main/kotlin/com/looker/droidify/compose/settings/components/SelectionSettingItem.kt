@@ -41,6 +41,7 @@ fun <T> SelectionSettingItem(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            .settingsTarget(title)
             .fillMaxWidth()
             .settingRowFocusFill()
             .settingRowClick(enabled) { showDialog = true }

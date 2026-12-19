@@ -1,8 +1,5 @@
 package com.looker.droidify.compose.settings.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.verticalScroll
@@ -35,7 +32,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.AccentAlertDialog
-import com.looker.droidify.compose.components.animatedBackground
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.tvTypeOnOk
 
@@ -63,27 +59,14 @@ fun TextInputSettingItem(
     // Optional help text shown behind a "Help" toggle inside the edit dialog (e.g. how to create a
     // token). Null hides the help button entirely.
     helpText: String? = null,
-    // Pulses the row's background a couple of times right after this becomes true — the landing point
-    // after scrolling here from a warning banner elsewhere, on a settings list long enough that where
-    // the row ends up isn't otherwise obvious at a glance.
-    highlighted: Boolean = false,
 ) {
     var showDialog by remember { mutableStateOf(false) }
-    val highlightAlpha = remember { Animatable(0f) }
-    LaunchedEffect(highlighted) {
-        if (!highlighted) return@LaunchedEffect
-        repeat(2) {
-            highlightAlpha.animateTo(1f, animationSpec = tween(450, easing = FastOutSlowInEasing))
-            highlightAlpha.animateTo(0f, animationSpec = tween(450, easing = FastOutSlowInEasing))
-        }
-    }
-    val highlightColor = MaterialTheme.colorScheme.primary
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            .settingsTarget(title)
             .fillMaxWidth()
-            .animatedBackground { highlightColor.copy(alpha = highlightAlpha.value * 0.24f) }
             .settingRowFocusFill()
             .settingRowClick(enabled) { showDialog = true }
             .padding(settingRowPadding),

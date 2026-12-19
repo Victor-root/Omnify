@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.looker.droidify.compose.components.tvFocusFill
 import com.looker.droidify.compose.theme.LocalAccentBarColor
 import com.looker.droidify.compose.theme.LocalIsTelevision
@@ -43,7 +44,7 @@ import com.looker.droidify.compose.theme.LocalOnAccentBarColor
  * built around the focus fill that marks the row the remote is on.
  */
 
-private val TileShape = RoundedCornerShape(14.dp)
+private val TileShape = RoundedCornerShape(12.dp)
 private val RowShape = RoundedCornerShape(20.dp)
 
 /** How much a pressed row shrinks. */
@@ -68,8 +69,11 @@ internal fun SettingLeadingIcon(icon: Painter?, enabled: Boolean) {
             modifier = Modifier.size(20.dp),
         )
     }
-    Spacer(Modifier.width(14.dp))
+    Spacer(Modifier.width(SettingIconGap))
 }
+
+/** Between a touch row's leading icon and its text. */
+internal val SettingIconGap = 12.dp
 
 /** The rounded tile a touch row's leading icon sits on, filled with [color]. */
 @Composable
@@ -89,7 +93,7 @@ internal val settingRowPadding: PaddingValues
     @Composable get() = if (LocalIsTelevision.current) {
         PaddingValues(16.dp)
     } else {
-        PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+        PaddingValues(horizontal = 6.dp, vertical = 6.dp)
     }
 
 /** A row's title. */
@@ -97,7 +101,9 @@ internal val settingTitleStyle: TextStyle
     @Composable get() = if (LocalIsTelevision.current) {
         MaterialTheme.typography.bodyLarge
     } else {
-        MaterialTheme.typography.titleMedium
+        // Tighter than the style's own line height, which otherwise reads as more space between a
+        // wrapped title's two lines than between the title and the description under it.
+        MaterialTheme.typography.titleMedium.copy(lineHeight = 20.sp)
     }
 
 /** On a television, the fill marking the row the remote is on, inset from the card's sides and rounded

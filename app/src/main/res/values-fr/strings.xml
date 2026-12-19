@@ -879,4 +879,21 @@
     <string name="device_app_android_FORMAT">Android %1$s</string>
     <string name="device_app_version_code">Code de version</string>
     <string name="device_app_system_note">Fournie avec le système : elle ne peut pas être désinstallée, seulement désactivée dans les paramètres d\'Android (la roue dentée)</string>
+    <string name="settings_personalization_summary">Langue, thème, couleurs, écran d\'accueil</string>
+    <string name="settings_updates_summary">Mises à jour automatiques, notifications, préversions</string>
+    <string name="settings_sync_summary">Vérification des dépôts, nettoyage</string>
+    <string name="settings_install_summary">Installateur, fichiers APK téléchargés</string>
+    <string name="settings_proxy_summary">Connexion par un proxy</string>
+    <string name="settings_external_sources_summary">Jeton GitHub, pages des projets</string>
+    <string name="settings_translation_summary">Moteur, traduction automatique</string>
+    <string name="settings_debug_summary">Diagnostic</string>
+    <string name="settings_import_export_summary">Sauvegarde, transfert, appareils associés</string>
+    <string name="settings_custom_buttons_summary">Vos propres liens sur la page de chaque appli</string>
+    <string name="settings_author_summary">Le projet Omnify et son auteur</string>
+    <string name="settings_credits_summary">Les projets dont Omnify est issu, version</string>
+    <string name="settings_search_placeholder">Rechercher un paramètre</string>
+    <string name="settings_search_hint">Saisissez ce que vous souhaitez régler, par exemple une couleur ou les mises à jour</string>
+    <string name="settings_search_no_results">Aucun résultat</string>
+    <string name="settings_search_no_results_hint">Essayez un autre mot</string>
+    <string name="settings_search_results">Résultats de recherche</string>
 </resources>

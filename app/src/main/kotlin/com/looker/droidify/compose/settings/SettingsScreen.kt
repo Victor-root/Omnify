@@ -6,12 +6,23 @@ import android.content.pm.PackageManager
 import android.os.SystemClock
 import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -21,7 +32,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,18 +48,20 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -57,59 +72,72 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
-import com.looker.droidify.compose.components.AccentAlertDialog
-import com.looker.droidify.compose.components.TvOverscan
-import com.looker.droidify.compose.components.rememberCollapsibleHeader
-import com.looker.droidify.compose.externalApps.prereleaseModeDescription
-import com.looker.droidify.compose.externalApps.prereleaseModeName
-import com.looker.droidify.compose.settings.components.SettingIconTile
-import com.looker.droidify.compose.settings.components.SettingLeadingIcon
-import com.looker.droidify.compose.settings.components.SettingsSection
-import com.looker.droidify.compose.settings.components.settingRowClick
-import com.looker.droidify.compose.settings.components.settingRowPadding
-import com.looker.droidify.compose.settings.components.settingTitleStyle
-import com.looker.droidify.compose.settings.components.settingsCard
-import com.looker.droidify.compose.tv.TvAccentBackground
 import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.BuildConfig
 import com.looker.droidify.R
+import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
+import com.looker.droidify.compose.components.TvInitialFocus
+import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.aroundScroll
 import com.looker.droidify.compose.components.forFloatingBackground
-import com.looker.droidify.compose.components.tvBringIntoViewOnFocus
-import com.looker.droidify.compose.components.TvInitialFocus
+import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.rememberTvEnterContent
+import com.looker.droidify.compose.components.tvBringIntoViewOnFocus
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.tvFocusFill
+import com.looker.droidify.compose.externalApps.prereleaseModeDescription
+import com.looker.droidify.compose.externalApps.prereleaseModeName
 import com.looker.droidify.compose.settings.SettingsViewModel.Companion.batteryHungrySyncIntervals
 import com.looker.droidify.compose.settings.SettingsViewModel.Companion.cleanUpIntervals
 import com.looker.droidify.compose.settings.SettingsViewModel.Companion.localeCodesList
 import com.looker.droidify.compose.settings.SettingsViewModel.Companion.syncIntervals
 import com.looker.droidify.compose.settings.components.ActionSettingItem
 import com.looker.droidify.compose.settings.components.BackupCategoryDialog
-import com.looker.droidify.compose.settings.components.RestoreCategoriesDialog
-import com.looker.droidify.compose.settings.components.rememberRestoreFilePicker
 import com.looker.droidify.compose.settings.components.CustomButtonsSettingItem
+import com.looker.droidify.compose.settings.components.GoToSettingsTarget
+import com.looker.droidify.compose.settings.components.LocalSettingsTarget
+import com.looker.droidify.compose.settings.components.RestoreCategoriesDialog
 import com.looker.droidify.compose.settings.components.SelectionSettingItem
+import com.looker.droidify.compose.settings.components.SettingIconGap
+import com.looker.droidify.compose.settings.components.SettingIconTile
+import com.looker.droidify.compose.settings.components.SettingLeadingIcon
+import com.looker.droidify.compose.settings.components.SettingsSearchButton
+import com.looker.droidify.compose.settings.components.SettingsSearchField
+import com.looker.droidify.compose.settings.components.SettingsSearchResults
+import com.looker.droidify.compose.settings.components.SettingsSection
+import com.looker.droidify.compose.settings.components.SettingsTarget
 import com.looker.droidify.compose.settings.components.SwitchSettingItem
 import com.looker.droidify.compose.settings.components.TextInputSettingItem
 import com.looker.droidify.compose.settings.components.ThemeColorPickerDialog
 import com.looker.droidify.compose.settings.components.WarningBanner
+import com.looker.droidify.compose.settings.components.rememberRestoreFilePicker
+import com.looker.droidify.compose.settings.components.rememberSettingsSearchState
+import com.looker.droidify.compose.settings.components.settingRowClick
+import com.looker.droidify.compose.settings.components.settingRowPadding
+import com.looker.droidify.compose.settings.components.settingTitleStyle
+import com.looker.droidify.compose.settings.components.settingsCard
+import com.looker.droidify.compose.settings.components.settingsIndex
+import com.looker.droidify.compose.settings.components.settingsTarget
+import com.looker.droidify.compose.settings.components.shownSettingsSections
 import com.looker.droidify.compose.settings.transfer.DeviceTransferReceiveDialog
 import com.looker.droidify.compose.settings.transfer.DeviceTransferSendDialog
+import com.looker.droidify.compose.settings.transfer.PairedDevicesDialog
 import com.looker.droidify.compose.settings.transfer.PendingPairingCode
 import com.looker.droidify.compose.settings.transfer.PendingTransferCode
-import com.looker.droidify.compose.settings.transfer.PairedDevicesDialog
+import com.looker.droidify.compose.theme.AccentBarHeight
+import com.looker.droidify.compose.theme.LocalIsTelevision
+import com.looker.droidify.compose.theme.accentTopAppBarColors
+import com.looker.droidify.compose.tv.TvAccentBackground
 import com.looker.droidify.compose.tv.TvRail
 import com.looker.droidify.compose.tv.TvRailButton
 import com.looker.droidify.compose.tv.TvRailTitle
-import com.looker.droidify.compose.tv.tvEntersAtTop
 import com.looker.droidify.compose.tv.rememberTvRailWidth
+import com.looker.droidify.compose.tv.tvEntersAtTop
 import com.looker.droidify.data.backup.BackupCategory
 import com.looker.droidify.datastore.model.AutoSync
 import com.looker.droidify.datastore.model.BackgroundStyle
@@ -117,8 +145,8 @@ import com.looker.droidify.datastore.model.HomeTabsStyle
 import com.looker.droidify.datastore.model.InstallerType
 import com.looker.droidify.datastore.model.LegacyInstallerComponent
 import com.looker.droidify.datastore.model.ProxyType
-import com.looker.droidify.datastore.model.TranslationEngine
 import com.looker.droidify.datastore.model.Theme
+import com.looker.droidify.datastore.model.TranslationEngine
 import com.looker.droidify.external.PrereleaseMode
 import com.looker.droidify.translation.ModelPreparation
 import com.looker.droidify.translation.bergamot.bergamotSupported
@@ -131,9 +159,6 @@ import com.looker.droidify.utility.common.hasOwnBackgroundControls
 import com.looker.droidify.utility.common.isIgnoreBatteryEnabled
 import com.looker.droidify.utility.common.localeOfCode
 import com.looker.droidify.utility.common.openBackgroundActivitySettings
-import com.looker.droidify.compose.theme.AccentBarHeight
-import com.looker.droidify.compose.theme.LocalIsTelevision
-import com.looker.droidify.compose.theme.accentTopAppBarColors
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.time.Duration
@@ -184,11 +209,6 @@ private const val AUTHOR_REPO_URL = "https://github.com/Victor-root/Omnify"
 private const val AUTHOR_GITHUB_URL = "https://github.com/Victor-root"
 private const val GITHUB_TOKENS_URL = "https://github.com/settings/tokens"
 
-/** Stable key on the GitHub token row's own `item {}`, so [SettingsScreen] can find its live index (via
- *  [androidx.compose.foundation.lazy.LazyListState.layoutInfo]) to scroll to it — see
- *  highlightGithubToken's own doc comment on [com.looker.droidify.compose.settings.navigation.Settings]. */
-private const val GITHUB_TOKEN_ITEM_KEY = "github_token"
-
 /** Taps on [VersionFooter] required to reach the hidden easter egg, mirroring Android's own
  *  well-known "tap the build number" secret. */
 private const val EASTER_EGG_REQUIRED_TAPS = 7
@@ -198,6 +218,9 @@ private const val EASTER_EGG_REQUIRED_TAPS = 7
  *  count by accident. Long enough that a curious user reading each countdown toast (~2s) before
  *  tapping again is never reset mid-attempt. */
 private const val EASTER_EGG_TAP_TIMEOUT_MS = 1500L
+
+/** How long a phone's settings section takes to slide in or out. */
+private const val SECTION_SLIDE_MS = 300
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -241,28 +264,11 @@ fun SettingsScreen(
     }
 
     val settingsListState = rememberLazyListState()
-    // True once the row's been scrolled to and it's time to pulse it — see GITHUB_TOKEN_ITEM_KEY.
-    var pulseGithubToken by remember { mutableStateOf(false) }
-    // The GitHub token row's position isn't fixed: several items above it (the battery banner, the
-    // page-swiping/edge-to-edge group, the proxy fields, this very screen's own token-rejected banner…)
-    // come and go depending on settings and device state, so its index can't be hardcoded. Instead, walk
-    // forward by whatever's already visible until the keyed row itself shows up, then land on it exactly.
+    // Where a search result, or the GitHub token's warning, leads: the row it names lights up.
+    val settingsTarget = remember { SettingsTarget() }
+    val githubTokenTitle = stringResource(R.string.github_token)
     LaunchedEffect(highlightGithubToken) {
-        if (!highlightGithubToken) return@LaunchedEffect
-        var attempts = 0
-        while (attempts < 30) {
-            val info = settingsListState.layoutInfo
-            val target = info.visibleItemsInfo.firstOrNull { it.key == GITHUB_TOKEN_ITEM_KEY }
-            if (target != null) {
-                settingsListState.animateScrollToItem(target.index)
-                pulseGithubToken = true
-                return@LaunchedEffect
-            }
-            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index
-            if (lastVisible == null || lastVisible >= info.totalItemsCount - 1) return@LaunchedEffect
-            settingsListState.scrollToItem((lastVisible + 1).coerceAtMost(info.totalItemsCount - 1))
-            attempts++
-        }
+        if (highlightGithubToken) settingsTarget.set(SettingsSection.EXTERNAL_SOURCES, githubTokenTitle)
     }
 
     // Re-check on every resume — in particular when returning from the system battery-optimisation
@@ -324,13 +330,608 @@ fun SettingsScreen(
     TvInitialFocus(sectionFocus)
     val enterContent = rememberTvEnterContent(contentFocusRequester)
     val header = rememberCollapsibleHeader()
-    // A television shows one section at a time, picked in a sidebar like the home's; a phone runs through
-    // them all (null). Opened to fix the GitHub token, it starts on that token's section.
+    // A television shows one section at a time, picked in a sidebar like the home's. A phone lists the
+    // sections (null) and opens each on a page of its own. Opened to fix the GitHub token, both start on
+    // that token's section.
     var tvSection by rememberSaveable {
         mutableStateOf(if (highlightGithubToken) SettingsSection.EXTERNAL_SOURCES else SettingsSection.PERSONALIZATION)
     }
-    val shownSection = tvSection.takeIf { isTelevision }
-    LaunchedEffect(shownSection) { if (shownSection != null) settingsListState.scrollToItem(0) }
+    var phoneSection by rememberSaveable {
+        mutableStateOf(if (highlightGithubToken) SettingsSection.EXTERNAL_SOURCES else null)
+    }
+    val openSection = if (isTelevision) tvSection else phoneSection
+    // A section opens at its top, unless a search result leads further down it.
+    LaunchedEffect(openSection) {
+        if (openSection != null && settingsTarget.section == null) settingsListState.scrollToItem(0)
+    }
+    GoToSettingsTarget(settingsTarget, openSection, settingsListState)
+    BackHandler(enabled = !isTelevision && phoneSection != null) { phoneSection = null }
+    // The page that comes in starts with its title showing, though the last one was scrolled past it.
+    header.RevealOnChange(phoneSection)
+    // The list of sections keeps its place while one of them is open.
+    val indexListState = rememberLazyListState()
+    // Its search, over the list of sections, finds any setting and opens its section on it.
+    val search = rememberSettingsSearchState()
+    BackHandler(enabled = search.expanded) { search.close() }
+
+    // Everything the settings list shows for [shownSection]: on a phone, the list of sections for null.
+    val settingsItems: LazyListScope.(SettingsSection?) -> Unit = { shownSection ->
+        // Battery-optimisation exemption is a phone/handheld concern; Android TV has no such
+        // setting, so never nag about it there.
+        if (
+            !isTelevision && !isBackgroundAllowed && settings.autoSync != AutoSync.NEVER &&
+            (shownSection == null || shownSection == SettingsSection.SYNC)
+        ) {
+            item {
+                WarningBanner(
+                    title = stringResource(R.string.require_background_access),
+                    description = stringResource(
+                        if (hasOwnBackgroundControls()) {
+                            R.string.welcome_background_hint_app_page
+                        } else {
+                            R.string.require_background_access_DESC
+                        },
+                    ),
+                    // The state refreshes on resume (see LifecycleEventEffect above) once the user
+                    // returns from the system dialog, so the banner clears on its own.
+                    onClick = { context.openBackgroundActivitySettings() },
+                )
+            }
+        }
+
+        if (shownSection == null) settingsIndex { phoneSection = it }
+
+        settingsCard(SettingsSection.PERSONALIZATION, shownSection) {
+            row {
+                LanguageSetting(
+                    icon = painterResource(R.drawable.ic_language),
+                    selectedLanguage = settings.language,
+                    onLanguageSelected = viewModel::setLanguage,
+                )
+            }
+
+            row {
+                ThemeSetting(
+                    icon = painterResource(R.drawable.ic_tabler_paint),
+                    selectedTheme = settings.theme,
+                    onThemeSelected = viewModel::setTheme,
+                )
+            }
+
+            row {
+                ActionSettingItem(
+                    title = stringResource(R.string.theme_color),
+                    description = stringResource(R.string.theme_color_DESC),
+                    icon = painterResource(R.drawable.ic_tabler_palette),
+                    onClick = { showColorPicker = true },
+                )
+            }
+
+            row {
+                BackgroundStyleSetting(
+                    selectedStyle = settings.backgroundStyle,
+                    onStyleSelected = viewModel::setBackgroundStyle,
+                )
+            }
+
+            row {
+                SwitchSettingItem(
+                    title = stringResource(R.string.accent_matches_app_icon_title),
+                    description = stringResource(R.string.accent_matches_app_icon_DESC),
+                    icon = painterResource(R.drawable.ic_tabler_palette),
+                    checked = settings.accentMatchesAppIcon,
+                    onCheckedChange = viewModel::setAccentMatchesAppIcon,
+                )
+            }
+
+            // Page-swiping and edge-to-edge are phone/tablet concerns — neither applies to a D-pad TV,
+            // so they're hidden there.
+            if (!isTelevision) {
+                row {
+                    SwitchSettingItem(
+                        title = stringResource(R.string.home_screen_swiping),
+                        description = stringResource(R.string.home_screen_swiping_DESC),
+                        icon = painterResource(R.drawable.ic_tabler_arrows_horizontal),
+                        checked = settings.homeScreenSwiping,
+                        onCheckedChange = viewModel::setHomeScreenSwiping,
+                    )
+                }
+
+                row {
+                    SelectionSettingItem(
+                        title = stringResource(R.string.home_tabs_style),
+                        icon = painterResource(R.drawable.ic_home_tab_installed),
+                        selectedValue = settings.homeTabsStyle,
+                        values = HomeTabsStyle.entries,
+                        onValueSelected = viewModel::setHomeTabsStyle,
+                        valueToString = { style ->
+                            when (style) {
+                                HomeTabsStyle.TEXT -> stringResource(R.string.home_tabs_style_text)
+                                HomeTabsStyle.ICONS -> stringResource(R.string.home_tabs_style_icons)
+                                HomeTabsStyle.ICONS_AND_TEXT -> stringResource(R.string.home_tabs_style_icons_and_text)
+                            }
+                        },
+                    )
+                }
+
+                row {
+                    SwitchSettingItem(
+                        title = stringResource(R.string.edge_to_edge),
+                        description = stringResource(R.string.edge_to_edge_summary),
+                        icon = painterResource(R.drawable.ic_tabler_maximize),
+                        checked = settings.edgeToEdge,
+                        onCheckedChange = viewModel::setEdgeToEdge,
+                    )
+                }
+            }
+
+            if (isTablet) {
+                row {
+                    SwitchSettingItem(
+                        title = stringResource(R.string.split_view_title),
+                        description = stringResource(R.string.split_view_DESC),
+                        icon = rememberVectorPainter(Icons.Filled.ViewColumn),
+                        checked = settings.splitViewEnabled,
+                        onCheckedChange = viewModel::setSplitViewEnabled,
+                    )
+                }
+            }
+
+            row {
+                SwitchSettingItem(
+                    title = stringResource(R.string.show_device_apps_title),
+                    description = stringResource(R.string.show_device_apps_DESC),
+                    icon = painterResource(R.drawable.ic_tabler_apps),
+                    checked = settings.showDeviceApps,
+                    onCheckedChange = viewModel::setShowDeviceApps,
+                )
+            }
+
+            row {
+                ActionSettingItem(
+                    title = stringResource(R.string.hidden_apps_title),
+                    description = stringResource(R.string.hidden_apps_DESC),
+                    icon = rememberVectorPainter(Icons.Filled.VisibilityOff),
+                    onClick = onNavigateToHiddenApps,
+                )
+            }
+
+            row {
+                ActionSettingItem(
+                    title = stringResource(R.string.explore_carousels_title),
+                    description = stringResource(R.string.explore_carousels_DESC),
+                    icon = rememberVectorPainter(Icons.Filled.ViewCarousel),
+                    onClick = onNavigateToExploreCarousels,
+                )
+            }
+        }
+
+        settingsCard(SettingsSection.UPDATES, shownSection) {
+            row {
+                SwitchSettingItem(
+                    title = stringResource(R.string.auto_update),
+                    description = stringResource(R.string.auto_update_apps),
+                    icon = painterResource(R.drawable.ic_tabler_refresh),
+                    checked = settings.autoUpdate,
+                    onCheckedChange = viewModel::setAutoUpdate,
+                )
+            }
+
+            row {
+                SwitchSettingItem(
+                    title = stringResource(R.string.notify_about_updates),
+                    description = stringResource(R.string.notify_about_updates_summary),
+                    icon = painterResource(R.drawable.ic_tabler_bell),
+                    checked = settings.notifyUpdate,
+                    onCheckedChange = viewModel::setNotifyUpdates,
+                )
+            }
+
+            row {
+                SelectionSettingItem(
+                    title = stringResource(R.string.default_prereleases),
+                    icon = painterResource(R.drawable.ic_bug_report),
+                    selectedValue = settings.defaultPrereleases,
+                    values = PrereleaseMode.entries,
+                    onValueSelected = viewModel::setDefaultPrereleases,
+                    valueToString = { prereleaseModeName(it) },
+                    supportingText = stringResource(R.string.default_prereleases_summary),
+                    dialogTitle = stringResource(R.string.prereleases_title),
+                    valueDescription = { prereleaseModeDescription(it) },
+                    dialogMessage = stringResource(R.string.prereleases_warning),
+                )
+            }
+
+            row {
+                SwitchSettingItem(
+                    title = stringResource(R.string.incompatible_versions),
+                    description = stringResource(R.string.incompatible_versions_summary),
+                    icon = painterResource(R.drawable.ic_tabler_alert_triangle),
+                    checked = settings.incompatibleVersions,
+                    onCheckedChange = viewModel::setIncompatibleUpdates,
+                )
+            }
+        }
+
+        settingsCard(SettingsSection.SYNC, shownSection) {
+            row {
+                AutoSyncSetting(
+                    icon = painterResource(R.drawable.ic_sync),
+                    selectedAutoSync = settings.autoSync,
+                    onAutoSyncSelected = viewModel::setAutoSync,
+                )
+            }
+
+            if (settings.autoSync != AutoSync.NEVER) {
+                row {
+                    SyncIntervalSetting(
+                        icon = painterResource(R.drawable.ic_time),
+                        selectedInterval = settings.syncInterval,
+                        onIntervalSelected = viewModel::setSyncInterval,
+                    )
+                }
+            }
+
+            row {
+                CleanUpIntervalSetting(
+                    icon = painterResource(R.drawable.ic_time),
+                    selectedInterval = settings.cleanUpInterval,
+                    onIntervalSelected = viewModel::setCleanUpInterval,
+                )
+            }
+
+            if (settings.cleanUpInterval == Duration.INFINITE) {
+                row {
+                    ActionSettingItem(
+                        title = stringResource(R.string.force_clean_up),
+                        description = stringResource(R.string.force_clean_up_DESC),
+                        icon = painterResource(R.drawable.ic_tabler_trash),
+                        onClick = { viewModel.forceCleanup(context) },
+                    )
+                }
+            }
+
+            row {
+                SwitchSettingItem(
+                    title = stringResource(R.string.download_stats),
+                    description = stringResource(R.string.download_statistics_summary),
+                    icon = painterResource(R.drawable.ic_download),
+                    checked = settings.dlStatsEnabled,
+                    onCheckedChange = viewModel::setDownloadStatisticsEnabled,
+                )
+            }
+
+            row {
+                SwitchSettingItem(
+                    title = stringResource(R.string.reproducibility_logs),
+                    description = stringResource(R.string.reproducibility_logs_summary),
+                    icon = painterResource(R.drawable.ic_code),
+                    checked = settings.rbLogsEnabled,
+                    onCheckedChange = viewModel::setReproducibilityLogsEnabled,
+                )
+            }
+        }
+
+        settingsCard(SettingsSection.INSTALL, shownSection) {
+            row {
+                InstallerTypeSetting(
+                    icon = painterResource(R.drawable.ic_apk_install),
+                    selectedInstaller = settings.installerType,
+                    onInstallerSelected = viewModel::setInstaller,
+                )
+            }
+
+            if (settings.installerType.canSetInstallSource) {
+                row {
+                    SwitchSettingItem(
+                        title = stringResource(R.string.play_store_install_source),
+                        description = stringResource(R.string.play_store_install_source_summary),
+                        icon = painterResource(R.drawable.ic_tabler_rubber_stamp),
+                        checked = settings.playStoreInstallSource,
+                        onCheckedChange = viewModel::setPlayStoreInstallSource,
+                    )
+                }
+            }
+
+            if (settings.installerType == InstallerType.LEGACY) {
+                row {
+                    LegacyInstallerComponentSetting(
+                        icon = painterResource(R.drawable.ic_tabler_package),
+                        selectedComponent = settings.legacyInstallerComponent,
+                        onComponentSelected = viewModel::setLegacyInstallerComponent,
+                    )
+                }
+            }
+
+            if (settings.installerType != InstallerType.LEGACY) {
+                row {
+                    SwitchSettingItem(
+                        title = stringResource(R.string.delete_apk_on_install),
+                        description = stringResource(R.string.delete_apk_on_install_summary),
+                        icon = painterResource(R.drawable.ic_delete),
+                        checked = settings.deleteApkOnInstall,
+                        onCheckedChange = viewModel::setDeleteApkOnInstall,
+                    )
+                }
+            }
+        }
+
+        settingsCard(SettingsSection.PROXY, shownSection) {
+            row {
+                ProxyTypeSetting(
+                    icon = painterResource(R.drawable.ic_proxy),
+                    selectedProxyType = settings.proxy.type,
+                    onProxyTypeSelected = viewModel::setProxyType,
+                )
+            }
+
+            if (settings.proxy.type != ProxyType.DIRECT) {
+                row {
+                    TextInputSettingItem(
+                        title = stringResource(R.string.proxy_host),
+                        value = settings.proxy.host,
+                        icon = painterResource(R.drawable.ic_public),
+                        onValueChange = viewModel::setProxyHost,
+                    )
+                }
+
+                row {
+                    TextInputSettingItem(
+                        title = stringResource(R.string.proxy_port),
+                        value = settings.proxy.port.toString(),
+                        icon = painterResource(R.drawable.ic_public),
+                        onValueChange = viewModel::setProxyPort,
+                    )
+                }
+            }
+        }
+
+        // A token GitHub is actively rejecting silently stops every GitHub-backed source from
+        // refreshing otherwise (no other error surfaces from a background refresh), so it's called
+        // out right here, next to the field that fixes it, not just on the External tab where the
+        // symptom shows up.
+        if (githubTokenInvalid && (shownSection == null || shownSection == SettingsSection.EXTERNAL_SOURCES)) {
+            item {
+                WarningBanner(
+                    title = stringResource(R.string.external_token_invalid_title),
+                    description = stringResource(R.string.external_token_invalid_DESC),
+                    onClick = { context.openLink(GITHUB_TOKENS_URL) },
+                )
+            }
+        }
+
+        settingsCard(SettingsSection.EXTERNAL_SOURCES, shownSection) {
+            row {
+                TextInputSettingItem(
+                    title = stringResource(R.string.github_token),
+                    value = settings.githubToken,
+                    valueDisplay = when {
+                        settings.githubToken.isBlank() -> stringResource(R.string.github_token_unset)
+                        githubTokenInvalid -> stringResource(R.string.github_token_invalid)
+                        else -> stringResource(R.string.github_token_verified)
+                    },
+                    valueDisplayIsError = githubTokenInvalid && settings.githubToken.isNotBlank(),
+                    valueDisplayIsVerified = !githubTokenInvalid && settings.githubToken.isNotBlank(),
+                    icon = painterResource(R.drawable.ic_github),
+                    dialogTitle = stringResource(R.string.github_token),
+                    helpText = stringResource(R.string.github_token_help),
+                    onValueChange = viewModel::setGithubToken,
+                )
+            }
+
+            row {
+                SwitchSettingItem(
+                    title = stringResource(R.string.readme_javascript_title),
+                    description = stringResource(R.string.readme_javascript_DESC),
+                    icon = painterResource(R.drawable.ic_source_code),
+                    checked = settings.readmeJavaScriptEnabled,
+                    onCheckedChange = viewModel::setReadmeJavaScriptEnabled,
+                )
+            }
+
+            row {
+                SwitchSettingItem(
+                    title = stringResource(R.string.confirm_badge_add_title),
+                    description = stringResource(R.string.confirm_badge_add_DESC),
+                    icon = painterResource(R.drawable.ic_tabler_link),
+                    checked = settings.confirmBadgeAdd,
+                    onCheckedChange = viewModel::setConfirmBadgeAdd,
+                )
+            }
+        }
+
+        settingsCard(SettingsSection.TRANSLATION, shownSection) {
+            row {
+                SelectionSettingItem(
+                    title = stringResource(R.string.translation_engine),
+                    icon = painterResource(R.drawable.ic_language),
+                    selectedValue = settings.translationEngine,
+                    // Mozilla's engine only where it runs (see bergamotSupported).
+                    values = TranslationEngine.entries.filter {
+                        it != TranslationEngine.BERGAMOT || bergamotSupported()
+                    },
+                    onValueSelected = viewModel::setTranslationEngine,
+                    valueToString = { translationEngineLabel(it) },
+                    recommended = TranslationEngine.BERGAMOT,
+                    supportingText = translationModelPreparation?.let { preparation ->
+                        stringResource(
+                            when (preparation) {
+                                ModelPreparation.DOWNLOADING -> R.string.translation_model_downloading
+                                ModelPreparation.READY -> R.string.translation_model_ready
+                                ModelPreparation.FAILED -> R.string.translation_model_failed
+                            },
+                        )
+                    },
+                )
+            }
+
+            row {
+                SwitchSettingItem(
+                    title = stringResource(R.string.auto_translate),
+                    description = stringResource(R.string.auto_translate_DESC),
+                    icon = painterResource(R.drawable.ic_language),
+                    checked = settings.autoTranslate,
+                    onCheckedChange = viewModel::setAutoTranslate,
+                    // No point auto-translating when no engine is selected.
+                    enabled = settings.translationEngine != TranslationEngine.NONE,
+                )
+            }
+
+            if (settings.translationEngine == TranslationEngine.LIBRETRANSLATE) {
+                row {
+                    TextInputSettingItem(
+                        title = stringResource(R.string.libretranslate_url),
+                        value = settings.libreTranslateUrl,
+                        valueDisplay = settings.libreTranslateUrl.ifBlank {
+                            stringResource(R.string.libretranslate_url_unset)
+                        },
+                        icon = painterResource(R.drawable.ic_public),
+                        helpText = stringResource(R.string.libretranslate_url_help),
+                        onValueChange = viewModel::setLibreTranslateUrl,
+                    )
+                }
+                row {
+                    TextInputSettingItem(
+                        title = stringResource(R.string.libretranslate_api_key),
+                        value = settings.libreTranslateApiKey,
+                        valueDisplay = if (settings.libreTranslateApiKey.isBlank()) {
+                            stringResource(R.string.unspecified)
+                        } else {
+                            stringResource(R.string.github_token_set)
+                        },
+                        icon = painterResource(R.drawable.ic_public),
+                        onValueChange = viewModel::setLibreTranslateApiKey,
+                    )
+                }
+            }
+        }
+
+        if (BuildConfig.TRACES) {
+            settingsCard(SettingsSection.DEBUG, shownSection) {
+                row {
+                    SwitchSettingItem(
+                        title = stringResource(R.string.show_diagnostics_button),
+                        description = stringResource(R.string.show_diagnostics_button_summary),
+                        icon = painterResource(R.drawable.ic_bug_report),
+                        checked = settings.showDiagnosticsButton,
+                        onCheckedChange = viewModel::setShowDiagnosticsButton,
+                    )
+                }
+            }
+        }
+
+        settingsCard(SettingsSection.IMPORT_EXPORT, shownSection) {
+            row {
+                ActionSettingItem(
+                    title = stringResource(R.string.backup_title),
+                    description = stringResource(
+                        if (canPickFiles) R.string.backup_row_DESC else R.string.backup_no_file_picker_DESC,
+                    ),
+                    icon = painterResource(R.drawable.ic_save),
+                    onClick = { showBackupDialog = true },
+                    enabled = canPickFiles,
+                )
+            }
+
+            row {
+                ActionSettingItem(
+                    title = stringResource(R.string.restore_title),
+                    description = stringResource(
+                        if (canPickFiles) R.string.restore_row_DESC else R.string.restore_no_file_picker_DESC,
+                    ),
+                    icon = painterResource(R.drawable.ic_download),
+                    onClick = pickRestoreFile,
+                    enabled = canPickFiles,
+                )
+            }
+
+            row {
+                ActionSettingItem(
+                    title = stringResource(R.string.transfer_send_title),
+                    description = stringResource(R.string.transfer_send_row_DESC),
+                    icon = painterResource(R.drawable.ic_tabler_home_up),
+                    onClick = { showTransferSend = true },
+                )
+            }
+
+            row {
+                ActionSettingItem(
+                    title = stringResource(R.string.transfer_receive_title),
+                    description = stringResource(R.string.transfer_receive_row_DESC),
+                    icon = painterResource(R.drawable.ic_tabler_home_down),
+                    onClick = { showTransferReceive = true },
+                )
+            }
+
+            row {
+                ActionSettingItem(
+                    title = stringResource(R.string.paired_devices_title),
+                    description = stringResource(R.string.paired_devices_row_DESC),
+                    icon = painterResource(R.drawable.ic_share),
+                    onClick = { showPairedDevices = true },
+                )
+            }
+        }
+
+        settingsCard(SettingsSection.CUSTOM_BUTTONS, shownSection) {
+            row {
+                CustomButtonsSettingItem(
+                    buttons = customButtons,
+                    onAddButton = viewModel::addCustomButton,
+                    onUpdateButton = viewModel::updateCustomButton,
+                    onRemoveButton = viewModel::removeCustomButton,
+                )
+            }
+        }
+
+        settingsCard(SettingsSection.AUTHOR, shownSection) {
+            row {
+                AuthorRow(
+                    icon = painterResource(R.drawable.ic_person),
+                    title = AUTHOR_NAME,
+                    subtitle = stringResource(R.string.author_repo_subtitle),
+                    onClick = { context.openLink(AUTHOR_REPO_URL) },
+                )
+            }
+
+            row {
+                AuthorRow(
+                    icon = painterResource(R.drawable.ic_github),
+                    title = stringResource(R.string.follow_on_github),
+                    subtitle = null,
+                    onClick = { context.openLink(AUTHOR_GITHUB_URL) },
+                )
+            }
+        }
+
+        settingsCard(SettingsSection.CREDITS, shownSection) {
+            row {
+                ActionSettingItem(
+                    title = FOXY_DROID_TITLE,
+                    description = FOXY_DROID_AUTHOR,
+                    icon = painterResource(R.drawable.ic_github),
+                    onClick = { context.openLink(FOXY_DROID_URL) },
+                )
+            }
+
+            row {
+                ActionSettingItem(
+                    title = DROID_IFY_AUTHOR,
+                    description = DROID_IFY_ORIGINAL,
+                    icon = painterResource(R.drawable.ic_github),
+                    onClick = { context.openLink(DROID_IFY_URL) },
+                )
+            }
+        }
+
+        // The version on a card of its own, without a band.
+        if (shownSection == null || shownSection == SettingsSection.CREDITS) {
+            settingsCard {
+                row { VersionFooter(onEasterEgg = onOpenEasterEgg) }
+            }
+        }
+        item { Spacer(Modifier.height(16.dp)) }
+    }
 
     // On TV the accent wash spans the whole screen (behind the header too, so there's no seam), so the
     // Scaffold is transparent and the wash is drawn behind it. On phone the Scaffold keeps its own
@@ -343,13 +944,23 @@ fun SettingsScreen(
         topBar = {
             // A television names the page at the head of its sidebar instead.
             if (!isTelevision) {
-                TopAppBar(
-                    colors = accentTopAppBarColors(),
-                    expandedHeight = AccentBarHeight,
-                    modifier = header.headerModifier.tvDpadDownTo(contentFocusRequester),
-                    title = { Text(text = stringResource(R.string.settings)) },
-                    navigationIcon = { BackButton(onBackClick) },
-                )
+                Box(modifier = header.headerModifier.tvDpadDownTo(contentFocusRequester)) {
+                    TopAppBar(
+                        colors = accentTopAppBarColors(),
+                        expandedHeight = AccentBarHeight,
+                        title = { Text(text = stringResource(phoneSection?.title ?: R.string.settings)) },
+                        navigationIcon = {
+                            BackButton(onClick = { if (phoneSection != null) phoneSection = null else onBackClick() })
+                        },
+                        actions = { if (phoneSection == null) SettingsSearchButton(search) },
+                    )
+                    SettingsSearchField(
+                        search = search,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .windowInsetsPadding(TopAppBarDefaults.windowInsets),
+                    )
+                }
             }
         },
     ) { contentPadding ->
@@ -358,11 +969,10 @@ fun SettingsScreen(
         )
         Row(modifier = Modifier.fillMaxSize()) {
         if (isTelevision) {
-            val railSections = SettingsSection.entries.filter { it != SettingsSection.DEBUG || BuildConfig.TRACES }
-            val railWidth = rememberTvRailWidth(railSections.map { stringResource(it.title) })
+            val railWidth = rememberTvRailWidth(shownSettingsSections.map { stringResource(it.title) })
             TvRail(sectionFocus = sectionFocus, width = railWidth) {
                 TvRailTitle(painterResource(R.drawable.ic_tv_settings), stringResource(R.string.settings))
-                railSections.forEach { section ->
+                shownSettingsSections.forEach { section ->
                     TvRailButton(
                         icon = painterResource(section.icon),
                         label = stringResource(section.title),
@@ -373,592 +983,64 @@ fun SettingsScreen(
                 }
             }
         }
-        LazyColumn(
-            state = settingsListState,
-            contentPadding = if (isTelevision) {
-                PaddingValues(start = 24.dp, end = TvOverscan, top = TvOverscan, bottom = TvOverscan)
-            } else {
-                PaddingValues(bottom = contentPadding.calculateBottomPadding())
-            },
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-                .then(if (isTelevision) Modifier else Modifier.padding(contentPadding.aroundScroll()))
-                .tvEntersAtTop(contentFocusRequester) { !settingsListState.canScrollBackward }
-                .focusRequester(contentFocusRequester)
-                .focusGroup(),
-        ) {
-            // Battery-optimisation exemption is a phone/handheld concern; Android TV has no such
-            // setting, so never nag about it there.
-            if (!isTelevision && !isBackgroundAllowed && settings.autoSync != AutoSync.NEVER) {
-                item {
-                    WarningBanner(
-                        title = stringResource(R.string.require_background_access),
-                        description = stringResource(
-                            if (hasOwnBackgroundControls()) {
-                                R.string.welcome_background_hint_app_page
-                            } else {
-                                R.string.require_background_access_DESC
-                            },
-                        ),
-                        // The state refreshes on resume (see LifecycleEventEffect above) once the user
-                        // returns from the system dialog, so the banner clears on its own.
-                        onClick = { context.openBackgroundActivitySettings() },
-                    )
-                }
+        val listModifier = Modifier
+            .tvEntersAtTop(contentFocusRequester) { !settingsListState.canScrollBackward }
+            .focusRequester(contentFocusRequester)
+            .focusGroup()
+        if (isTelevision) {
+            CompositionLocalProvider(LocalSettingsTarget provides settingsTarget) {
+                LazyColumn(
+                    state = settingsListState,
+                    contentPadding = PaddingValues(start = 24.dp, end = TvOverscan, top = TvOverscan, bottom = TvOverscan),
+                    modifier = Modifier.weight(1f).fillMaxHeight().then(listModifier),
+                ) { settingsItems(tvSection) }
             }
-
-            settingsCard(SettingsSection.PERSONALIZATION, shownSection) {
-                row {
-                    LanguageSetting(
-                        icon = painterResource(R.drawable.ic_language),
-                        selectedLanguage = settings.language,
-                        onLanguageSelected = viewModel::setLanguage,
-                    )
-                }
-
-                row {
-                    ThemeSetting(
-                        icon = painterResource(R.drawable.ic_tabler_paint),
-                        selectedTheme = settings.theme,
-                        onThemeSelected = viewModel::setTheme,
-                    )
-                }
-
-                row {
-                    ActionSettingItem(
-                        title = stringResource(R.string.theme_color),
-                        description = stringResource(R.string.theme_color_DESC),
-                        icon = painterResource(R.drawable.ic_tabler_palette),
-                        onClick = { showColorPicker = true },
-                    )
-                }
-
-                row {
-                    BackgroundStyleSetting(
-                        selectedStyle = settings.backgroundStyle,
-                        onStyleSelected = viewModel::setBackgroundStyle,
-                    )
-                }
-
-                row {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.accent_matches_app_icon_title),
-                        description = stringResource(R.string.accent_matches_app_icon_DESC),
-                        icon = painterResource(R.drawable.ic_tabler_palette),
-                        checked = settings.accentMatchesAppIcon,
-                        onCheckedChange = viewModel::setAccentMatchesAppIcon,
-                    )
-                }
-
-                // Page-swiping and edge-to-edge are phone/tablet concerns — neither applies to a D-pad TV,
-                // so they're hidden there.
-                if (!isTelevision) {
-                    row {
-                        SwitchSettingItem(
-                            title = stringResource(R.string.home_screen_swiping),
-                            description = stringResource(R.string.home_screen_swiping_DESC),
-                            icon = painterResource(R.drawable.ic_tabler_arrows_horizontal),
-                            checked = settings.homeScreenSwiping,
-                            onCheckedChange = viewModel::setHomeScreenSwiping,
-                        )
+        } else {
+            // The search's results take the list's place while it is open.
+            Crossfade(targetState = search.expanded, label = "settingsSearch", modifier = Modifier.weight(1f).fillMaxHeight()) { searching ->
+                if (searching) {
+                    Box(modifier = Modifier.fillMaxSize().padding(contentPadding.aroundScroll())) {
+                        SettingsSearchResults(search = search, isTablet = isTablet, bottomPadding = contentPadding) { section, title, fallback ->
+                            if (title != null) settingsTarget.set(section, title, fallback)
+                            search.close()
+                            phoneSection = section
+                        }
                     }
-
-                    row {
-                        SelectionSettingItem(
-                            title = stringResource(R.string.home_tabs_style),
-                            icon = painterResource(R.drawable.ic_home_tab_installed),
-                            selectedValue = settings.homeTabsStyle,
-                            values = HomeTabsStyle.entries,
-                            onValueSelected = viewModel::setHomeTabsStyle,
-                            valueToString = { style ->
-                                when (style) {
-                                    HomeTabsStyle.TEXT -> stringResource(R.string.home_tabs_style_text)
-                                    HomeTabsStyle.ICONS -> stringResource(R.string.home_tabs_style_icons)
-                                    HomeTabsStyle.ICONS_AND_TEXT -> stringResource(R.string.home_tabs_style_icons_and_text)
-                                }
-                            },
-                        )
-                    }
-
-                    row {
-                        SwitchSettingItem(
-                            title = stringResource(R.string.edge_to_edge),
-                            description = stringResource(R.string.edge_to_edge_summary),
-                            icon = painterResource(R.drawable.ic_tabler_maximize),
-                            checked = settings.edgeToEdge,
-                            onCheckedChange = viewModel::setEdgeToEdge,
-                        )
-                    }
-                }
-
-                if (isTablet) {
-                    row {
-                        SwitchSettingItem(
-                            title = stringResource(R.string.split_view_title),
-                            description = stringResource(R.string.split_view_DESC),
-                            icon = rememberVectorPainter(Icons.Filled.ViewColumn),
-                            checked = settings.splitViewEnabled,
-                            onCheckedChange = viewModel::setSplitViewEnabled,
-                        )
-                    }
-                }
-
-                row {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.show_device_apps_title),
-                        description = stringResource(R.string.show_device_apps_DESC),
-                        icon = painterResource(R.drawable.ic_tabler_apps),
-                        checked = settings.showDeviceApps,
-                        onCheckedChange = viewModel::setShowDeviceApps,
-                    )
-                }
-
-                row {
-                    ActionSettingItem(
-                        title = stringResource(R.string.hidden_apps_title),
-                        description = stringResource(R.string.hidden_apps_DESC),
-                        icon = rememberVectorPainter(Icons.Filled.VisibilityOff),
-                        onClick = onNavigateToHiddenApps,
-                    )
-                }
-
-                row {
-                    ActionSettingItem(
-                        title = stringResource(R.string.explore_carousels_title),
-                        description = stringResource(R.string.explore_carousels_DESC),
-                        icon = rememberVectorPainter(Icons.Filled.ViewCarousel),
-                        onClick = onNavigateToExploreCarousels,
-                    )
-                }
-            }
-
-            settingsCard(SettingsSection.UPDATES, shownSection) {
-                row {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.auto_update),
-                        description = stringResource(R.string.auto_update_apps),
-                        icon = painterResource(R.drawable.ic_tabler_refresh),
-                        checked = settings.autoUpdate,
-                        onCheckedChange = viewModel::setAutoUpdate,
-                    )
-                }
-
-                row {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.notify_about_updates),
-                        description = stringResource(R.string.notify_about_updates_summary),
-                        icon = painterResource(R.drawable.ic_tabler_bell),
-                        checked = settings.notifyUpdate,
-                        onCheckedChange = viewModel::setNotifyUpdates,
-                    )
-                }
-
-                row {
-                    SelectionSettingItem(
-                        title = stringResource(R.string.default_prereleases),
-                        icon = painterResource(R.drawable.ic_bug_report),
-                        selectedValue = settings.defaultPrereleases,
-                        values = PrereleaseMode.entries,
-                        onValueSelected = viewModel::setDefaultPrereleases,
-                        valueToString = { prereleaseModeName(it) },
-                        supportingText = stringResource(R.string.default_prereleases_summary),
-                        dialogTitle = stringResource(R.string.prereleases_title),
-                        valueDescription = { prereleaseModeDescription(it) },
-                        dialogMessage = stringResource(R.string.prereleases_warning),
-                    )
-                }
-
-                row {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.incompatible_versions),
-                        description = stringResource(R.string.incompatible_versions_summary),
-                        icon = painterResource(R.drawable.ic_tabler_alert_triangle),
-                        checked = settings.incompatibleVersions,
-                        onCheckedChange = viewModel::setIncompatibleUpdates,
-                    )
-                }
-            }
-
-            settingsCard(SettingsSection.SYNC, shownSection) {
-                row {
-                    AutoSyncSetting(
-                        icon = painterResource(R.drawable.ic_sync),
-                        selectedAutoSync = settings.autoSync,
-                        onAutoSyncSelected = viewModel::setAutoSync,
-                    )
-                }
-
-                if (settings.autoSync != AutoSync.NEVER) {
-                    row {
-                        SyncIntervalSetting(
-                            icon = painterResource(R.drawable.ic_time),
-                            selectedInterval = settings.syncInterval,
-                            onIntervalSelected = viewModel::setSyncInterval,
-                        )
-                    }
-                }
-
-                row {
-                    CleanUpIntervalSetting(
-                        icon = painterResource(R.drawable.ic_time),
-                        selectedInterval = settings.cleanUpInterval,
-                        onIntervalSelected = viewModel::setCleanUpInterval,
-                    )
-                }
-
-                if (settings.cleanUpInterval == Duration.INFINITE) {
-                    row {
-                        ActionSettingItem(
-                            title = stringResource(R.string.force_clean_up),
-                            description = stringResource(R.string.force_clean_up_DESC),
-                            icon = painterResource(R.drawable.ic_tabler_trash),
-                            onClick = { viewModel.forceCleanup(context) },
-                        )
-                    }
-                }
-
-                row {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.download_stats),
-                        description = stringResource(R.string.download_statistics_summary),
-                        icon = painterResource(R.drawable.ic_download),
-                        checked = settings.dlStatsEnabled,
-                        onCheckedChange = viewModel::setDownloadStatisticsEnabled,
-                    )
-                }
-
-                row {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.reproducibility_logs),
-                        description = stringResource(R.string.reproducibility_logs_summary),
-                        icon = painterResource(R.drawable.ic_code),
-                        checked = settings.rbLogsEnabled,
-                        onCheckedChange = viewModel::setReproducibilityLogsEnabled,
-                    )
-                }
-            }
-
-            settingsCard(SettingsSection.INSTALL, shownSection) {
-                row {
-                    InstallerTypeSetting(
-                        icon = painterResource(R.drawable.ic_apk_install),
-                        selectedInstaller = settings.installerType,
-                        onInstallerSelected = viewModel::setInstaller,
-                    )
-                }
-
-                if (settings.installerType.canSetInstallSource) {
-                    row {
-                        SwitchSettingItem(
-                            title = stringResource(R.string.play_store_install_source),
-                            description = stringResource(R.string.play_store_install_source_summary),
-                            icon = painterResource(R.drawable.ic_tabler_rubber_stamp),
-                            checked = settings.playStoreInstallSource,
-                            onCheckedChange = viewModel::setPlayStoreInstallSource,
-                        )
-                    }
-                }
-
-                if (settings.installerType == InstallerType.LEGACY) {
-                    row {
-                        LegacyInstallerComponentSetting(
-                            icon = painterResource(R.drawable.ic_tabler_package),
-                            selectedComponent = settings.legacyInstallerComponent,
-                            onComponentSelected = viewModel::setLegacyInstallerComponent,
-                        )
-                    }
-                }
-
-                if (settings.installerType != InstallerType.LEGACY) {
-                    row {
-                        SwitchSettingItem(
-                            title = stringResource(R.string.delete_apk_on_install),
-                            description = stringResource(R.string.delete_apk_on_install_summary),
-                            icon = painterResource(R.drawable.ic_delete),
-                            checked = settings.deleteApkOnInstall,
-                            onCheckedChange = viewModel::setDeleteApkOnInstall,
-                        )
-                    }
-                }
-            }
-
-            settingsCard(SettingsSection.PROXY, shownSection) {
-                row {
-                    ProxyTypeSetting(
-                        icon = painterResource(R.drawable.ic_proxy),
-                        selectedProxyType = settings.proxy.type,
-                        onProxyTypeSelected = viewModel::setProxyType,
-                    )
-                }
-
-                if (settings.proxy.type != ProxyType.DIRECT) {
-                    row {
-                        TextInputSettingItem(
-                            title = stringResource(R.string.proxy_host),
-                            value = settings.proxy.host,
-                            icon = painterResource(R.drawable.ic_public),
-                            onValueChange = viewModel::setProxyHost,
-                        )
-                    }
-
-                    row {
-                        TextInputSettingItem(
-                            title = stringResource(R.string.proxy_port),
-                            value = settings.proxy.port.toString(),
-                            icon = painterResource(R.drawable.ic_public),
-                            onValueChange = viewModel::setProxyPort,
-                        )
-                    }
-                }
-            }
-
-            // A token GitHub is actively rejecting silently stops every GitHub-backed source from
-            // refreshing otherwise (no other error surfaces from a background refresh), so it's called
-            // out right here, next to the field that fixes it, not just on the External tab where the
-            // symptom shows up.
-            if (githubTokenInvalid && (shownSection == null || shownSection == SettingsSection.EXTERNAL_SOURCES)) {
-                item {
-                    WarningBanner(
-                        title = stringResource(R.string.external_token_invalid_title),
-                        description = stringResource(R.string.external_token_invalid_DESC),
-                        onClick = { context.openLink(GITHUB_TOKENS_URL) },
-                    )
-                }
-            }
-
-            settingsCard(SettingsSection.EXTERNAL_SOURCES, shownSection) {
-                row(key = GITHUB_TOKEN_ITEM_KEY) {
-                    TextInputSettingItem(
-                        title = stringResource(R.string.github_token),
-                        value = settings.githubToken,
-                        valueDisplay = when {
-                            settings.githubToken.isBlank() -> stringResource(R.string.github_token_unset)
-                            githubTokenInvalid -> stringResource(R.string.github_token_invalid)
-                            else -> stringResource(R.string.github_token_verified)
+                } else {
+                    // A section's page comes in from the side the way a pushed screen does, and goes back
+                    // the same way.
+                    AnimatedContent(
+                        targetState = phoneSection,
+                        transitionSpec = {
+                            val forward = targetState != null
+                            (slideInHorizontally(tween(SECTION_SLIDE_MS)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(SECTION_SLIDE_MS)))
+                                .togetherWith(
+                                    slideOutHorizontally(tween(SECTION_SLIDE_MS)) { if (forward) -it / 4 else it / 4 } +
+                                        fadeOut(tween(SECTION_SLIDE_MS / 2)),
+                                )
                         },
-                        valueDisplayIsError = githubTokenInvalid && settings.githubToken.isNotBlank(),
-                        valueDisplayIsVerified = !githubTokenInvalid && settings.githubToken.isNotBlank(),
-                        icon = painterResource(R.drawable.ic_github),
-                        dialogTitle = stringResource(R.string.github_token),
-                        helpText = stringResource(R.string.github_token_help),
-                        onValueChange = viewModel::setGithubToken,
-                        highlighted = pulseGithubToken,
-                    )
-                }
-
-                row {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.readme_javascript_title),
-                        description = stringResource(R.string.readme_javascript_DESC),
-                        icon = painterResource(R.drawable.ic_source_code),
-                        checked = settings.readmeJavaScriptEnabled,
-                        onCheckedChange = viewModel::setReadmeJavaScriptEnabled,
-                    )
-                }
-
-                row {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.confirm_badge_add_title),
-                        description = stringResource(R.string.confirm_badge_add_DESC),
-                        icon = painterResource(R.drawable.ic_tabler_link),
-                        checked = settings.confirmBadgeAdd,
-                        onCheckedChange = viewModel::setConfirmBadgeAdd,
-                    )
-                }
-            }
-
-            settingsCard(SettingsSection.TRANSLATION, shownSection) {
-                row {
-                    SelectionSettingItem(
-                        title = stringResource(R.string.translation_engine),
-                        icon = painterResource(R.drawable.ic_language),
-                        selectedValue = settings.translationEngine,
-                        // Mozilla's engine only where it runs (see bergamotSupported).
-                        values = TranslationEngine.entries.filter {
-                            it != TranslationEngine.BERGAMOT || bergamotSupported()
-                        },
-                        onValueSelected = viewModel::setTranslationEngine,
-                        valueToString = { translationEngineLabel(it) },
-                        recommended = TranslationEngine.BERGAMOT,
-                        supportingText = translationModelPreparation?.let { preparation ->
-                            stringResource(
-                                when (preparation) {
-                                    ModelPreparation.DOWNLOADING -> R.string.translation_model_downloading
-                                    ModelPreparation.READY -> R.string.translation_model_ready
-                                    ModelPreparation.FAILED -> R.string.translation_model_failed
-                                },
-                            )
-                        },
-                    )
-                }
-
-                row {
-                    SwitchSettingItem(
-                        title = stringResource(R.string.auto_translate),
-                        description = stringResource(R.string.auto_translate_DESC),
-                        icon = painterResource(R.drawable.ic_language),
-                        checked = settings.autoTranslate,
-                        onCheckedChange = viewModel::setAutoTranslate,
-                        // No point auto-translating when no engine is selected.
-                        enabled = settings.translationEngine != TranslationEngine.NONE,
-                    )
-                }
-
-                if (settings.translationEngine == TranslationEngine.LIBRETRANSLATE) {
-                    row {
-                        TextInputSettingItem(
-                            title = stringResource(R.string.libretranslate_url),
-                            value = settings.libreTranslateUrl,
-                            valueDisplay = settings.libreTranslateUrl.ifBlank {
-                                stringResource(R.string.libretranslate_url_unset)
-                            },
-                            icon = painterResource(R.drawable.ic_public),
-                            helpText = stringResource(R.string.libretranslate_url_help),
-                            onValueChange = viewModel::setLibreTranslateUrl,
-                        )
-                    }
-                    row {
-                        TextInputSettingItem(
-                            title = stringResource(R.string.libretranslate_api_key),
-                            value = settings.libreTranslateApiKey,
-                            valueDisplay = if (settings.libreTranslateApiKey.isBlank()) {
-                                stringResource(R.string.unspecified)
-                            } else {
-                                stringResource(R.string.github_token_set)
-                            },
-                            icon = painterResource(R.drawable.ic_public),
-                            onValueChange = viewModel::setLibreTranslateApiKey,
-                        )
+                        label = "settingsSection",
+                        modifier = Modifier.fillMaxSize(),
+                    ) { section ->
+                        CompositionLocalProvider(LocalSettingsTarget provides settingsTarget) {
+                            LazyColumn(
+                                state = if (section == null) indexListState else settingsListState,
+                                contentPadding = PaddingValues(
+                                    start = 16.dp,
+                                    end = 16.dp,
+                                    top = 16.dp,
+                                    bottom = 16.dp + contentPadding.calculateBottomPadding(),
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(20.dp),
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(contentPadding.aroundScroll())
+                                    .then(listModifier),
+                            ) { settingsItems(section) }
+                        }
                     }
                 }
             }
-
-            if (BuildConfig.TRACES) {
-                settingsCard(SettingsSection.DEBUG, shownSection) {
-                    row {
-                        SwitchSettingItem(
-                            title = stringResource(R.string.show_diagnostics_button),
-                            description = stringResource(R.string.show_diagnostics_button_summary),
-                            icon = painterResource(R.drawable.ic_bug_report),
-                            checked = settings.showDiagnosticsButton,
-                            onCheckedChange = viewModel::setShowDiagnosticsButton,
-                        )
-                    }
-                }
-            }
-
-            settingsCard(SettingsSection.IMPORT_EXPORT, shownSection) {
-                row {
-                    ActionSettingItem(
-                        title = stringResource(R.string.backup_title),
-                        description = stringResource(
-                            if (canPickFiles) R.string.backup_row_DESC else R.string.backup_no_file_picker_DESC,
-                        ),
-                        icon = painterResource(R.drawable.ic_save),
-                        onClick = { showBackupDialog = true },
-                        enabled = canPickFiles,
-                    )
-                }
-
-                row {
-                    ActionSettingItem(
-                        title = stringResource(R.string.restore_title),
-                        description = stringResource(
-                            if (canPickFiles) R.string.restore_row_DESC else R.string.restore_no_file_picker_DESC,
-                        ),
-                        icon = painterResource(R.drawable.ic_download),
-                        onClick = pickRestoreFile,
-                        enabled = canPickFiles,
-                    )
-                }
-
-                row {
-                    ActionSettingItem(
-                        title = stringResource(R.string.transfer_send_title),
-                        description = stringResource(R.string.transfer_send_row_DESC),
-                        icon = painterResource(R.drawable.ic_tabler_home_up),
-                        onClick = { showTransferSend = true },
-                    )
-                }
-
-                row {
-                    ActionSettingItem(
-                        title = stringResource(R.string.transfer_receive_title),
-                        description = stringResource(R.string.transfer_receive_row_DESC),
-                        icon = painterResource(R.drawable.ic_tabler_home_down),
-                        onClick = { showTransferReceive = true },
-                    )
-                }
-
-                row {
-                    ActionSettingItem(
-                        title = stringResource(R.string.paired_devices_title),
-                        description = stringResource(R.string.paired_devices_row_DESC),
-                        icon = painterResource(R.drawable.ic_share),
-                        onClick = { showPairedDevices = true },
-                    )
-                }
-            }
-
-            settingsCard(SettingsSection.CUSTOM_BUTTONS, shownSection) {
-                row {
-                    CustomButtonsSettingItem(
-                        buttons = customButtons,
-                        onAddButton = viewModel::addCustomButton,
-                        onUpdateButton = viewModel::updateCustomButton,
-                        onRemoveButton = viewModel::removeCustomButton,
-                    )
-                }
-            }
-
-            settingsCard(SettingsSection.AUTHOR, shownSection) {
-                row {
-                    AuthorRow(
-                        icon = painterResource(R.drawable.ic_person),
-                        title = AUTHOR_NAME,
-                        subtitle = stringResource(R.string.author_repo_subtitle),
-                        onClick = { context.openLink(AUTHOR_REPO_URL) },
-                    )
-                }
-
-                row {
-                    AuthorRow(
-                        icon = painterResource(R.drawable.ic_github),
-                        title = stringResource(R.string.follow_on_github),
-                        subtitle = null,
-                        onClick = { context.openLink(AUTHOR_GITHUB_URL) },
-                    )
-                }
-            }
-
-            settingsCard(SettingsSection.CREDITS, shownSection) {
-                row {
-                    ActionSettingItem(
-                        title = FOXY_DROID_TITLE,
-                        description = FOXY_DROID_AUTHOR,
-                        icon = painterResource(R.drawable.ic_github),
-                        onClick = { context.openLink(FOXY_DROID_URL) },
-                    )
-                }
-
-                row {
-                    ActionSettingItem(
-                        title = DROID_IFY_AUTHOR,
-                        description = DROID_IFY_ORIGINAL,
-                        icon = painterResource(R.drawable.ic_github),
-                        onClick = { context.openLink(DROID_IFY_URL) },
-                    )
-                }
-            }
-
-            // The version on a card of its own, without a band.
-            if (shownSection == null || shownSection == SettingsSection.CREDITS) {
-                settingsCard {
-                    row { VersionFooter(onEasterEgg = onOpenEasterEgg) }
-                }
-            }
-            item { Spacer(Modifier.height(16.dp)) }
         }
         }
     }
@@ -1108,7 +1190,7 @@ private fun VersionFooter(onEasterEgg: () -> Unit) {
                     modifier = Modifier.size(32.dp),
                 )
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(SettingIconGap))
         }
         Column {
             Text(
@@ -1144,6 +1226,7 @@ private fun AuthorRow(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
+            .settingsTarget(title)
             .fillMaxWidth()
             // TV only: a soft accent fill behind the focused row (no-op on touch).
             .tvFocusFill(RoundedCornerShape(12.dp))

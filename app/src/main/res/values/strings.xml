@@ -891,4 +891,21 @@
     <string name="device_app_android_FORMAT">Android %1$s</string>
     <string name="device_app_version_code">Version code</string>
     <string name="device_app_system_note">Came with the system: it can\'t be uninstalled, only turned off in Android\'s settings (the gear)</string>
+    <string name="settings_personalization_summary">Language, theme, colors, home screen</string>
+    <string name="settings_updates_summary">Automatic updates, notifications, pre-releases</string>
+    <string name="settings_sync_summary">When repositories are checked, clean-up</string>
+    <string name="settings_install_summary">Installer, downloaded APK files</string>
+    <string name="settings_proxy_summary">Connect through a proxy</string>
+    <string name="settings_external_sources_summary">GitHub token, project pages</string>
+    <string name="settings_translation_summary">Engine, automatic translation</string>
+    <string name="settings_debug_summary">Diagnostics</string>
+    <string name="settings_import_export_summary">Backup, transfer, paired devices</string>
+    <string name="settings_custom_buttons_summary">Your own links on every app\'s page</string>
+    <string name="settings_author_summary">Omnify\'s project and its author</string>
+    <string name="settings_credits_summary">The projects Omnify builds on, version</string>
+    <string name="settings_search_placeholder">Search settings</string>
+    <string name="settings_search_hint">Type what you want to change, such as a color or the updates</string>
+    <string name="settings_search_no_results">No results found</string>
+    <string name="settings_search_no_results_hint">Try another word</string>
+    <string name="settings_search_results">Search results</string>
 </resources>

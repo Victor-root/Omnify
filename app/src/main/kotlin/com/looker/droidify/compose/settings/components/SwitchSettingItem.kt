@@ -34,6 +34,7 @@ fun SwitchSettingItem(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = modifier
+                .settingsTarget(title)
                 .fillMaxWidth()
                 .settingRowFocusFill()
                 .clickable(enabled = enabled) { onCheckedChange(!checked) }
@@ -57,6 +58,7 @@ fun SwitchSettingItem(
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            .settingsTarget(title)
             .fillMaxWidth()
             .settingRowToggle(checked, enabled, onCheckedChange)
             .padding(settingRowPadding),

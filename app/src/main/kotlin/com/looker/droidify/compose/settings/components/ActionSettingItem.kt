@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun ActionSettingItem(
@@ -23,10 +24,13 @@ fun ActionSettingItem(
     enabled: Boolean = true,
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     descriptionColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    // A last line in the accent, such as where a search result is found.
+    note: String? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
+            .settingsTarget(title)
             .fillMaxWidth()
             .settingRowFocusFill()
             .settingRowClick(enabled, onClick)
@@ -44,6 +48,14 @@ fun ActionSettingItem(
                     text = it,
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (enabled) descriptionColor else descriptionColor.copy(alpha = 0.38f),
+                )
+            }
+            note?.let {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }

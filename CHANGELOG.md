@@ -12,6 +12,7 @@
 - **A cross to close the search**: at the right of the search field once something is typed, it empties the field and folds the search away in one tap.
 
 ### 🔄 Changed
+- **Settings on a phone: one page per section, and a search**: the settings now list their sections, each opening on a page of its own, on plain cards without an edge. The magnifier at the top finds any setting, shows where it is, and opens its section on it, lit up for a moment.
 - **Received data is applied as it arrives**: after another device sent its data, a second screen asked to apply or refuse it. That step is gone: the data is applied once it is in, since the code that was typed or scanned already says it is wanted.
 - **Omnify's caches have a size limit**: downloaded APKs, half-downloaded ones, temporary files and the repositories' indexes are trimmed, oldest first, when they pass 1 GB, 512 MB, 256 MB and 1 GB. Index files of a repository that no longer exists, and abandoned half-downloads, are removed, and a temporary file is no longer deleted within an hour of its making. Test builds also log how much space each folder holds (Diagnostics, "Storage …").
 - **Explore's categories open and close with an animation**: the apps fade in under the category while the rows below slide down, and the chevron turns over, instead of everything jumping at once.
