@@ -1,15 +1,16 @@
 package com.looker.droidify.compose.tv
 
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -116,7 +117,8 @@ internal fun rememberTvRailWidth(labels: List<String>): Dp {
  * effective height, plus the debug build's Journal, pushed Settings out of reach), while filling at least
  * the whole height so a flexible spacer still sends a last group to the bottom when everything fits;
  * focus moving down scrolls it along, through each button's tvBringIntoViewOnFocus. Coming into it from
- * the content on the left, the focus lands on [sectionFocus], the button of what is shown. Its [width]
+ * the content on the left, the focus lands on [sectionFocus], the button of what is shown, and Back from
+ * anywhere outside it brings the focus there too: Back leaves the page only from the rail. Its [width]
  * fits its buttons' names (see rememberTvRailWidth).
  */
 @Composable
@@ -126,12 +128,15 @@ internal fun TvRail(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    var focused by remember { mutableStateOf(false) }
+    BackHandler(enabled = !focused) { runCatching { sectionFocus.requestFocus() } }
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxHeight()
             .width(width)
             .background(RailNeutralBg)
             .then(modifier)
+            .onFocusChanged { focused = it.hasFocus }
             .focusProperties {
                 onEnter = { if (requestedFocusDirection == FocusDirection.Left) sectionFocus.requestFocus() }
             }

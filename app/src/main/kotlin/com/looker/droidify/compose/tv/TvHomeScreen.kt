@@ -415,20 +415,17 @@ fun TvHomeScreen(
         runCatching { contentFocus.requestFocus() }
     }
 
-    // Back handling on the TV home. Whenever focus sits in the content area (a card, a grid, the search
-    // field), Back returns it to the sidebar rail instead of leaving the app — so the remote never falls
-    // out of the app in one press. Only once focus is already on the rail does Back start the
-    // double-press-to-exit flow: the first press toasts a hint, a second within the window closes the app.
+    // Back on the TV home, once the focus is on the rail (from anywhere else, TvRail brings it there):
+    // the first press toasts a hint, a second within the window closes the app, so the remote never falls
+    // out of it in one press.
     val scope = rememberCoroutineScope()
     val railSectionFocus = remember { FocusRequester() }
     var armedToExit by remember { mutableStateOf(false) }
     val exitHint = stringResource(R.string.tv_press_back_again)
+    // Leaving the rail starts over: a press there again is a first one.
+    LaunchedEffect(railFocused) { if (!railFocused) armedToExit = false }
     BackHandler {
-        if (!railFocused) {
-            armedToExit = false
-            // On the section shown, as moving left to the rail does.
-            runCatching { railSectionFocus.requestFocus() }
-        } else if (armedToExit) {
+        if (armedToExit) {
             (context as? Activity)?.finish()
         } else {
             armedToExit = true
