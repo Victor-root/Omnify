@@ -2,6 +2,7 @@ package com.looker.droidify.utility.common
 
 import android.content.Intent
 import com.looker.droidify.compose.repoEdit.parseRepoLink
+import com.looker.droidify.data.backup.BackupCategory
 import com.looker.droidify.external.parseExternalSource
 import com.looker.droidify.transfer.pairDeviceLink
 import com.looker.droidify.transfer.sendDataLink
@@ -128,6 +129,21 @@ class ScannedCodeTest {
     fun `the code another device shows to receive its data opens the send dialog with it`() {
         val deeplink = scannedCodeIntent(sendDataLink("1234 5678"))!!.deeplinkType() as DeeplinkType.SendData
         assertEquals("12345678", deeplink.code)
+        assertTrue(deeplink.wanted.isEmpty())
+    }
+
+    @Test
+    fun `what the receiving device asks for comes with its code`() {
+        val wanted = setOf(BackupCategory.REPOSITORIES, BackupCategory.EXTERNAL_SOURCES)
+        val deeplink = scannedCodeIntent(sendDataLink("1234 5678", wanted))!!.deeplinkType() as DeeplinkType.SendData
+        assertEquals(wanted, deeplink.wanted)
+    }
+
+    @Test
+    fun `a receiving device cannot ask for the GitHub token`() {
+        val deeplink = scannedCodeIntent("omnify://transfer?code=12345678&what=github_token,favourites,nonsense")!!
+            .deeplinkType() as DeeplinkType.SendData
+        assertEquals(setOf(BackupCategory.FAVOURITES), deeplink.wanted)
     }
 
     @Test

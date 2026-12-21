@@ -522,6 +522,8 @@
     <string name="transfer_send_row_DESC">Copier vos données vers un autre appareil (réseau local uniquement)</string>
     <string name="transfer_send_DESC">Sur l\'autre appareil, ouvrez « Recevoir des données », puis saisissez ici le code qu\'il affiche.</string>
     <string name="transfer_receive_title">Recevoir des données</string>
+    <string name="transfer_receive_short">Recevoir</string>
+    <string name="transfer_receive_repositories_title">Recevoir des dépôts</string>
     <string name="transfer_receive_row_DESC">Copier les données d\'un autre appareil sur celui-ci (réseau local uniquement)</string>
     <string name="transfer_receive_DESC">Sur l\'autre appareil, ouvrez « Envoyer mes données », puis saisissez-y ce code.</string>
     <string name="transfer_receive_qr_DESC">Ou scannez ce code avec Omnify sur l\'autre appareil.</string>

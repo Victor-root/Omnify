@@ -63,6 +63,7 @@ import com.looker.droidify.compose.settings.hiddenApps.navigation.navigateToHidd
 import com.looker.droidify.compose.settings.navigation.navigateToSettings
 import com.looker.droidify.compose.settings.transfer.PendingPairingCode
 import com.looker.droidify.compose.settings.transfer.PendingTransferCode
+import com.looker.droidify.compose.settings.transfer.TransferRequest
 import com.looker.droidify.compose.settings.navigation.settings
 import com.looker.droidify.compose.theme.DroidifyTheme
 import com.looker.droidify.compose.theme.LocalIsTelevision
@@ -502,7 +503,7 @@ class MainComposeActivity : ComponentActivity() {
                     // The QR code of a device waiting to receive this one's data: the send dialog opens
                     // with its code typed, in Settings where that dialog lives.
                     is DeeplinkType.SendData -> {
-                        PendingTransferCode.set(deeplink.code)
+                        PendingTransferCode.set(TransferRequest(deeplink.code, deeplink.wanted))
                         navController.navigateToSettings()
                         intent.action = null
                         setIntent(intent)

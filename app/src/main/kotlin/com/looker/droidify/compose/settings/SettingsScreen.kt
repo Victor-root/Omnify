@@ -131,6 +131,7 @@ import com.looker.droidify.compose.settings.transfer.DeviceTransferSendDialog
 import com.looker.droidify.compose.settings.transfer.PairedDevicesDialog
 import com.looker.droidify.compose.settings.transfer.PendingPairingCode
 import com.looker.droidify.compose.settings.transfer.PendingTransferCode
+import com.looker.droidify.compose.settings.transfer.TransferRequest
 import com.looker.droidify.compose.theme.AccentBarHeight
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.compose.theme.accentTopAppBarColors
@@ -308,12 +309,12 @@ fun SettingsScreen(
     // The two halves of a device-to-device transfer: sending types the code the receiving device
     // shows.
     var showTransferSend by remember { mutableStateOf(false) }
-    // The code of a receiving device's QR code, scanned: the send dialog opens with it already typed.
-    var scannedTransferCode by remember { mutableStateOf<String?>(null) }
-    val pendingTransferCode by PendingTransferCode.pending.collectAsStateWithLifecycle()
-    LaunchedEffect(pendingTransferCode) {
-        val code = pendingTransferCode ?: return@LaunchedEffect
-        scannedTransferCode = code
+    // A receiving device's QR code, scanned: the send dialog opens with its code already typed.
+    var scannedTransfer by remember { mutableStateOf<TransferRequest?>(null) }
+    val pendingTransfer by PendingTransferCode.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingTransfer) {
+        val request = pendingTransfer ?: return@LaunchedEffect
+        scannedTransfer = request
         showTransferSend = true
         PendingTransferCode.clear()
     }
@@ -1103,11 +1104,12 @@ fun SettingsScreen(
     // different words is what made this hard to follow.
     if (showTransferSend) {
         DeviceTransferSendDialog(
-            initialCode = scannedTransferCode,
+            initialCode = scannedTransfer?.code,
+            wanted = scannedTransfer?.wanted.orEmpty(),
             onScan = scanQr,
             onDismiss = {
                 showTransferSend = false
-                scannedTransferCode = null
+                scannedTransfer = null
             },
         )
     }

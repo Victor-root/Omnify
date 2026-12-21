@@ -60,6 +60,9 @@ import com.looker.droidify.transfer.sendDataLink
 fun DeviceTransferReceiveDialog(
     onDismiss: () -> Unit,
     onApplied: () -> Unit = {},
+    title: String = stringResource(R.string.transfer_receive_title),
+    // What the other device is asked to send, ticked there once it scans the QR code.
+    wanted: Set<BackupCategory> = emptySet(),
     viewModel: DeviceTransferViewModel = hiltViewModel(),
 ) {
     val state by viewModel.receiving.collectAsStateWithLifecycle()
@@ -73,10 +76,10 @@ fun DeviceTransferReceiveDialog(
 
     AccentAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.transfer_receive_title)) },
+        title = { Text(title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                ReceiveContent(state)
+                ReceiveContent(state, wanted)
             }
         },
         confirmButton = {
@@ -105,7 +108,7 @@ fun DeviceTransferReceiveDialog(
 /** Everything the receiving dialog can be showing, from the code itself through to what arrived. */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ReceiveContent(state: ReceiveState) {
+private fun ReceiveContent(state: ReceiveState, wanted: Set<BackupCategory>) {
     when (state) {
         ReceiveState.Starting -> WorkingRow(stringResource(R.string.transfer_starting))
 
@@ -116,7 +119,7 @@ private fun ReceiveContent(state: ReceiveState) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(20.dp))
-            CodeToShare(code = state.code, link = sendDataLink(state.code))
+            CodeToShare(code = state.code, link = sendDataLink(state.code, wanted))
         }
 
         ReceiveState.Applying -> WorkingRow(stringResource(R.string.transfer_applying))
@@ -230,6 +233,8 @@ fun DeviceTransferSendDialog(
     onDismiss: () -> Unit,
     // The code of a QR code just scanned, already typed for the user to send with a single tap.
     initialCode: String? = null,
+    // What that QR code asks for, ticked in place of the usual choice.
+    wanted: Set<BackupCategory> = emptySet(),
     // Opens the scanner for the receiving device's QR code; null where none can be scanned.
     onScan: (() -> Unit)? = null,
     viewModel: DeviceTransferViewModel = hiltViewModel(),
@@ -242,6 +247,7 @@ fun DeviceTransferSendDialog(
     // The view model outlives this dialog, so without this, closing it after a transfer and opening
     // it again would show the finished state from last time instead of an empty code field.
     DisposableEffect(Unit) {
+        if (wanted.isNotEmpty()) viewModel.setSendCategories(wanted)
         onDispose { viewModel.resetSending() }
     }
 

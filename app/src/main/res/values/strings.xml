@@ -178,6 +178,8 @@
     <string name="transfer_send_row_DESC">Copy your data to another device (local network only)</string>
     <string name="transfer_send_DESC">On the other device, open \"Receive data\", then type the code it shows here.</string>
     <string name="transfer_receive_title">Receive data</string>
+    <string name="transfer_receive_short">Receive</string>
+    <string name="transfer_receive_repositories_title">Receive repositories</string>
     <string name="transfer_receive_row_DESC">Copy another device\'s data onto this one (local network only)</string>
     <string name="transfer_receive_DESC">On the other device, open \"Send my data\", then type this code there.</string>
     <string name="transfer_receive_qr_DESC">Or scan this with Omnify on the other device.</string>

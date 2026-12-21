@@ -58,9 +58,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.TvInitialFocus
-import com.looker.droidify.compose.components.rememberTvEnterContent
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.lazySectionCard
+import com.looker.droidify.compose.components.rememberTvEnterContent
 import com.looker.droidify.compose.components.tvFocusFill
 import com.looker.droidify.compose.components.tvFocusScale
 import com.looker.droidify.compose.externalApps.AddSourceState
@@ -72,14 +72,16 @@ import com.looker.droidify.compose.quickshare.QuickShareSendDialog
 import com.looker.droidify.compose.repoList.AddExternalAccountDialog
 import com.looker.droidify.compose.repoList.AddExternalSourceDialog
 import com.looker.droidify.compose.repoList.AddSourceChooserDialog
-import com.looker.droidify.compose.repoList.OmnifyLogoIcon
 import com.looker.droidify.compose.repoList.EditExternalSourceDialog
+import com.looker.droidify.compose.repoList.OmnifyLogoIcon
 import com.looker.droidify.compose.repoList.RepoIcon
 import com.looker.droidify.compose.repoList.RepoListViewModel
 import com.looker.droidify.compose.repoList.RepoTab
 import com.looker.droidify.compose.repoList.defaultRepoIcon
 import com.looker.droidify.compose.repoList.defaultRepoIconRes
 import com.looker.droidify.compose.repoList.repoTab
+import com.looker.droidify.compose.settings.transfer.DeviceTransferReceiveDialog
+import com.looker.droidify.data.backup.BackupCategory
 import com.looker.droidify.data.model.Repo
 import com.looker.droidify.external.ExternalAccount
 import com.looker.droidify.external.ExternalApp
@@ -129,6 +131,7 @@ fun TvRepoListScreen(
     }
 
     var showAddChooser by rememberSaveable { mutableStateOf(false) }
+    var showReceive by rememberSaveable { mutableStateOf(false) }
     var showAddExternal by rememberSaveable { mutableStateOf(false) }
     var showAddAccount by rememberSaveable { mutableStateOf(false) }
     var editingExternal by remember { mutableStateOf<ExternalApp?>(null) }
@@ -249,6 +252,7 @@ fun TvRepoListScreen(
                     stringResource(R.string.sync),
                     stringResource(R.string.sync_cancelled),
                     stringResource(R.string.external_add),
+                    stringResource(R.string.transfer_receive_short),
                 ),
             )
             TvRail(sectionFocus = tabFocus, width = railWidth) {
@@ -280,6 +284,13 @@ fun TvRepoListScreen(
                     label = stringResource(R.string.external_add),
                     selected = false,
                 ) { showAddChooser = true }
+                // Typing a repository's address with a remote is slow: a phone that already has it
+                // sends it instead.
+                TvRailButton(
+                    icon = painterResource(R.drawable.ic_tabler_home_down),
+                    label = stringResource(R.string.transfer_receive_short),
+                    selected = false,
+                ) { showReceive = true }
             }
             key(selectedTab) {
                 LazyColumn(
@@ -399,6 +410,14 @@ fun TvRepoListScreen(
                 }
             }
         }
+    }
+
+    if (showReceive) {
+        DeviceTransferReceiveDialog(
+            onDismiss = { showReceive = false },
+            title = stringResource(R.string.transfer_receive_repositories_title),
+            wanted = setOf(BackupCategory.REPOSITORIES, BackupCategory.EXTERNAL_SOURCES),
+        )
     }
 
     if (showAddChooser) {

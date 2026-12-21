@@ -1,5 +1,6 @@
 package com.looker.droidify.transfer
 
+import com.looker.droidify.data.backup.BackupCategory
 import java.io.DataInputStream
 import java.io.InputStream
 import java.io.OutputStream
@@ -100,8 +101,22 @@ internal fun newPairingCode(): String {
 fun formatPairingCode(code: String): String = code.chunked(4).joinToString(" ")
 
 /** The link a QR code on the screen receiving data carries: the code, for the sending device to scan
- *  rather than have it typed. Read back by `deeplinkType` (see Deeplinks). */
-fun sendDataLink(code: String): String = "omnify://transfer?code=${code.filter { it.isDigit() }}"
+ *  rather than have it typed, and what this screen asks for ([wanted], ticked there in place of the
+ *  usual choice). Read back by `deeplinkType` (see Deeplinks). */
+fun sendDataLink(code: String, wanted: Set<BackupCategory> = emptySet()): String = buildString {
+    append("omnify://transfer?code=").append(code.filter { it.isDigit() })
+    if (wanted.isNotEmpty()) append("&$WANTED_PARAM=").append(wanted.joinToString(",") { it.name.lowercase() })
+}
+
+/** What a [sendDataLink] asks for, or nothing for a link that does not say. Never the GitHub token: a
+ *  QR code shown by another device has no say in whether a credential leaves this one. */
+fun wantedCategories(value: String?): Set<BackupCategory> {
+    val names = value.orEmpty().split(',').mapTo(HashSet()) { it.trim().uppercase() }
+    return BackupCategory.entries.filterTo(HashSet()) { it.name in names } - BackupCategory.GITHUB_TOKEN
+}
+
+/** The [sendDataLink] parameter naming what is asked for. */
+const val WANTED_PARAM = "what"
 
 /** The same for the screen showing a code to pair devices: the other device pairs with it on scanning. */
 fun pairDeviceLink(code: String): String = "omnify://pair?code=${code.filter { it.isDigit() }}"

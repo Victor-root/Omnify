@@ -1,20 +1,21 @@
 package com.looker.droidify.compose.settings.transfer
 
+import com.looker.droidify.data.backup.BackupCategory
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * A code scanned from another device's QR code, waiting for Settings to act on it. Cleared the moment the
- * screen reads it, so it acts once and never again.
+ * What a QR code scanned from another device asks, waiting for Settings to act on it. Cleared the moment
+ * the screen reads it, so it acts once and never again.
  */
-class PendingCode {
+class PendingCode<T : Any> {
 
-    private val _pending = MutableStateFlow<String?>(null)
-    val pending: StateFlow<String?> = _pending.asStateFlow()
+    private val _pending = MutableStateFlow<T?>(null)
+    val pending: StateFlow<T?> = _pending.asStateFlow()
 
-    fun set(code: String) {
-        _pending.value = code
+    fun set(value: T) {
+        _pending.value = value
     }
 
     fun clear() {
@@ -22,8 +23,12 @@ class PendingCode {
     }
 }
 
-/** The code of a device waiting to receive this one's data: the send dialog opens with it typed. */
-val PendingTransferCode = PendingCode()
+/** A device waiting to receive this one's data: the send dialog opens with its code typed, and what it
+ *  asks for ticked. */
+class TransferRequest(val code: String, val wanted: Set<BackupCategory>)
+
+/** The device waiting to receive this one's data (see [TransferRequest]). */
+val PendingTransferCode = PendingCode<TransferRequest>()
 
 /** The code of a device waiting to be paired: the pairing starts with it. */
-val PendingPairingCode = PendingCode()
+val PendingPairingCode = PendingCode<String>()

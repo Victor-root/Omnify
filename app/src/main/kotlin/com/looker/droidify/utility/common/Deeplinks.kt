@@ -2,11 +2,14 @@ package com.looker.droidify.utility.common
 
 import android.content.Intent
 import android.net.Uri
+import com.looker.droidify.data.backup.BackupCategory
 import com.looker.droidify.external.SourceDraft
 import com.looker.droidify.external.parseAccountSource
 import com.looker.droidify.external.parseExternalSource
 import com.looker.droidify.external.parseObtainiumLink
+import com.looker.droidify.transfer.WANTED_PARAM
 import com.looker.droidify.transfer.normalisePairingCode
+import com.looker.droidify.transfer.wantedCategories
 import com.looker.droidify.utility.common.extension.get
 
 const val LEGACY_HOST = "droidify.eu.org"
@@ -96,7 +99,7 @@ fun Intent.deeplinkType(): DeeplinkType? {
         "omnify" if data.host == "transfer" -> {
             val code = normalisePairingCode(data["code"].orEmpty())
                 ?: invalidDeeplink("Not a transfer code: $data")
-            DeeplinkType.SendData(code)
+            DeeplinkType.SendData(code, wantedCategories(data[WANTED_PARAM]))
         }
 
         "omnify" if data.host == "pair" -> {
@@ -228,7 +231,7 @@ sealed interface DeeplinkType {
 
     /** The code another Omnify shows to receive its data (see [com.looker.droidify.transfer.pairingCodeLink]),
      *  read from its QR code: the send dialog opens with it already typed. */
-    class SendData(val code: String) : DeeplinkType
+    class SendData(val code: String, val wanted: Set<BackupCategory>) : DeeplinkType
 
     /** The code another device shows to be paired with this one, read from its QR code: the pairing
      *  starts with it, without it being typed. */

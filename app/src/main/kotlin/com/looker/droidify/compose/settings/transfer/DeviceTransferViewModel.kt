@@ -30,6 +30,9 @@ import javax.inject.Inject
  *  Announcements repeat every second, so anything not found within this was never going to be. */
 private const val DISCOVERY_TIMEOUT_MS = 20_000L
 
+/** What a send starts with: everything but the GitHub token. */
+private val DEFAULT_SEND_CATEGORIES = BackupCategory.entries.toSet() - BackupCategory.GITHUB_TOKEN
+
 /** Everything the receiving screen can be showing. */
 sealed interface ReceiveState {
     data object Starting : ReceiveState
@@ -96,7 +99,7 @@ class DeviceTransferViewModel @Inject constructor(
      * everything but the GitHub token. A transfer is a backup that travels over the network instead
      * of through a file, so there is no reason for the choice to look different.
      */
-    private val _sendCategories = MutableStateFlow(BackupCategory.entries.toSet() - BackupCategory.GITHUB_TOKEN)
+    private val _sendCategories = MutableStateFlow(DEFAULT_SEND_CATEGORIES)
     val sendCategories: StateFlow<Set<BackupCategory>> = _sendCategories.asStateFlow()
 
     private var host: TransferHost? = null
@@ -244,6 +247,8 @@ class DeviceTransferViewModel @Inject constructor(
         sendJob?.cancel()
         sendJob = null
         _sending.value = SendState.EnteringCode()
+        // A QR code may have ticked its own choice: the next send starts from the usual one again.
+        _sendCategories.value = DEFAULT_SEND_CATEGORIES
     }
 
     override fun onCleared() {
