@@ -100,6 +100,7 @@ import com.looker.droidify.compose.settings.SettingsViewModel.Companion.localeCo
 import com.looker.droidify.compose.settings.SettingsViewModel.Companion.syncIntervals
 import com.looker.droidify.compose.settings.components.ActionSettingItem
 import com.looker.droidify.compose.settings.components.BackupCategoryDialog
+import com.looker.droidify.compose.settings.components.AuthorCard
 import com.looker.droidify.compose.settings.components.CustomButtonsSettingItem
 import com.looker.droidify.compose.settings.components.GoToSettingsTarget
 import com.looker.droidify.compose.settings.components.LocalSettingsTarget
@@ -891,22 +892,12 @@ fun SettingsScreen(
             }
         }
 
-        settingsCard(SettingsSection.AUTHOR, shownSection) {
-            row {
-                AuthorRow(
-                    icon = painterResource(R.drawable.ic_person),
-                    title = AUTHOR_NAME,
-                    subtitle = stringResource(R.string.author_repo_subtitle),
-                    onClick = { context.openLink(AUTHOR_REPO_URL) },
-                )
-            }
-
-            row {
-                AuthorRow(
-                    icon = painterResource(R.drawable.ic_github),
-                    title = stringResource(R.string.follow_on_github),
-                    subtitle = null,
-                    onClick = { context.openLink(AUTHOR_GITHUB_URL) },
+        if (shownSection == SettingsSection.AUTHOR) {
+            item(key = "author-card") {
+                AuthorCard(
+                    name = AUTHOR_NAME,
+                    onGithub = { context.openLink(AUTHOR_GITHUB_URL) },
+                    onRepository = { context.openLink(AUTHOR_REPO_URL) },
                 )
             }
         }
@@ -1241,37 +1232,6 @@ private fun VersionFooter(onEasterEgg: () -> Unit) {
 
 /** A credits/author row with a leading icon, a title and an optional subtitle (e.g. the maintainer's
  *  name with "original version by …", or a "Follow on GitHub" link). */
-@Composable
-private fun AuthorRow(
-    icon: Painter,
-    title: String,
-    subtitle: String?,
-    onClick: () -> Unit,
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .settingsTarget(title)
-            .fillMaxWidth()
-            // TV only: a soft accent fill behind the focused row (no-op on touch).
-            .tvFocusFill(RoundedCornerShape(12.dp))
-            .settingRowClick(onClick = onClick)
-            .padding(settingRowPadding),
-    ) {
-        SettingLeadingIcon(icon, enabled = true)
-        Column {
-            Text(text = title, style = settingTitleStyle)
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun LanguageSetting(
     icon: Painter,

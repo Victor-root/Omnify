@@ -14,6 +14,7 @@ QR codes everywhere, settings split into pages with a search, and a smoother And
 
 ### 🔄 Changed
 - **Settings on a phone: one page per section, and a search** that finds any setting and opens it.
+- **A new author card** in Settings, with the author's logo.
 - **Received data is applied as it arrives**, without a second confirmation.
 - **Omnify's caches have a size limit**, and leftovers are cleaned up.
 - **Smoother animations**: Explore's categories open and close, and an update's percentage rides the ring around its icon.
