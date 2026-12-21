@@ -152,6 +152,10 @@ data class ExternalApp(
     /** The APK [latestApkSigners] was read from (or tried, should the read have failed), so the same APK
      *  is never read twice. */
     val apkSignersFrom: String? = null,
+    /** The language the name read from the repository was read in (see ExternalApi.nameLanguage), so
+     *  a source whose name was read in another, or before names were read translated, reads it again.
+     *  Null until read. */
+    val nameLanguage: String? = null,
 ) {
     /** The host actually called: [host] when set, otherwise the provider's public default. */
     val effectiveHost: String

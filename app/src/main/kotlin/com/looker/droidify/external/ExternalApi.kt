@@ -40,6 +40,7 @@ import org.commonmark.ext.task.list.items.TaskListItemsExtension
 import org.commonmark.parser.Parser
 import org.commonmark.renderer.html.HtmlRenderer
 import java.io.ByteArrayOutputStream
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -720,28 +721,38 @@ class ExternalApi @Inject constructor(
         return substituteManifestPlaceholders(label) { manifestPlaceholderValue(buildFile, it) }
     }
 
-    /** Finds the `<string name="[name]">` value in the module's default `res/values` string files. */
+    /**
+     * Finds the `<string name="[name]">` value in the module's string files, in the language Omnify runs
+     * in when the app is translated into it ("Téléphone" rather than its default "Phone"), the way
+     * Android itself would pick it ([localizedValueDirs]), else in its default `res/values`.
+     */
     private suspend fun resolveStringResource(
         app: ExternalApp,
         paths: List<String>,
         moduleRoot: String,
         name: String,
     ): String? {
-        val prefix = if (moduleRoot.isEmpty()) {
-            "src/main/res/values/"
-        } else {
-            "$moduleRoot/src/main/res/values/"
-        }
-        val valueFiles = paths
-            .filter { it.startsWith(prefix) && it.endsWith(".xml") && '/' !in it.removePrefix(prefix) }
-            .sortedBy { valueFileOrder(it) }
-            .take(MAX_VALUE_FILES)
-        for (file in valueFiles) {
-            val xml = fetchRaw(app, file) ?: continue
-            stringResourceValue(xml, name)?.let { return it }
+        val resRoot = if (moduleRoot.isEmpty()) "src/main/res/" else "$moduleRoot/src/main/res/"
+        val filesByDir = paths
+            .filter { it.startsWith(resRoot) && it.endsWith(".xml") }
+            .map { it.removePrefix(resRoot) }
+            .filter { it.count { char -> char == '/' } == 1 }
+            .groupBy({ it.substringBefore('/') }, { resRoot + it })
+        for (dir in localizedValueDirs(Locale.getDefault(), filesByDir.keys) + "values") {
+            val valueFiles = filesByDir[dir].orEmpty()
+                .sortedBy { valueFileOrder(it) }
+                .take(MAX_VALUE_FILES)
+            for (file in valueFiles) {
+                val xml = fetchRaw(app, file) ?: continue
+                stringResourceValue(xml, name)?.let { return it }
+            }
         }
         return null
     }
+
+    /** The language the names read from repositories are in ([resolveStringResource]): a name read
+     *  for another one is read again ([ExternalApp.nameLanguage]). */
+    fun nameLanguage(): String = Locale.getDefault().toLanguageTag()
 
     /** Fetches a repo file's text via the provider's branchless raw base ([ExternalApp.readmeBaseUrl]).
      *  For GitHub that's the rate-limit-free CDN; for Gitea/GitLab the raw endpoint. Null on failure. */
@@ -2196,6 +2207,36 @@ internal fun manifestPlaceholderValue(buildFile: String, name: String): String? 
         .filter { base -> base.isNotEmpty() && values.all { it.startsWith(base) } }
         .minByOrNull { it.length }
         ?: values.firstOrNull()
+}
+
+/** Languages Android knows under two codes, the old one still used by many resource folders. */
+private val LanguageAliases = mapOf("he" to "iw", "iw" to "he", "id" to "in", "in" to "id", "yi" to "ji", "ji" to "yi")
+
+/**
+ * Of a module's resource folders [dirs], those holding strings in [locale]'s language, in the order
+ * Android picks them: the language and region ("values-fr-rFR"), the language alone ("values-fr"),
+ * then the same language for another region, as Android 7 and up falls back to. Folders with other
+ * qualifiers (night, screen sizes) are left out. Empty when the app isn't translated into it.
+ */
+internal fun localizedValueDirs(locale: Locale, dirs: Collection<String>): List<String> {
+    val region = locale.country
+    val languages = listOfNotNull(locale.language.takeIf { it.isNotEmpty() }, LanguageAliases[locale.language])
+    if (languages.isEmpty()) return emptyList()
+    fun rank(dir: String): Int? {
+        for (language in languages) {
+            when {
+                region.isNotEmpty() && (dir == "values-$language-r$region" || dir == "values-b+$language+$region") ->
+                    return 0
+                dir == "values-$language" || dir == "values-b+$language" -> return 1
+                Regex("values-$language-r[A-Z]{2}").matches(dir) ||
+                    Regex("values-b\\+$language(\\+[A-Za-z0-9]+)+").matches(dir) -> return 2
+            }
+        }
+        return null
+    }
+    return dirs.mapNotNull { dir -> rank(dir)?.let { it to dir } }
+        .sortedWith(compareBy({ it.first }, { it.second }))
+        .map { it.second }
 }
 
 /** Orders a module's value files so the app name is found fast: strings.xml, the conventional

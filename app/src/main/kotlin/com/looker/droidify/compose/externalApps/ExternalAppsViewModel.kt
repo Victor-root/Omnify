@@ -1250,6 +1250,7 @@ class ExternalAppsViewModel @Inject constructor(
             adaptiveIconChecked = meta?.adaptiveIconSettled == true,
             supportsTelevision = meta?.supportsTelevision ?: false,
             tvChecked = meta != null,
+            nameLanguage = externalApi.nameLanguage().takeIf { meta != null },
             latestTag = release.tag,
             latestApkToken = release.apkVersionToken(filter = app.apkFilter),
             latestApkName = release.apkFileName(filter = app.apkFilter),

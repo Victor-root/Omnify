@@ -19,6 +19,7 @@
 - **An update's percentage rides the ring**: while an app downloads, a small pill with its percentage travels along the ring around its icon, instead of sitting on top of the icon and hiding it. The icon is no longer dimmed, and the ring and the pill glide between readings. Phone and Android TV.
 
 ### 🐛 Fixed
+- **A source's name in your language**: the name read from a project (before the app is installed) was always its default, often English one (AukDialer showed "Phone" on a French phone instead of "Téléphone"). The app's translation into Omnify's language is now read when it has one, and sources already followed are renamed at their next refresh, or after a change of language.
 - **Android TV: "Update all" takes the focus when an update shows up**: on the Updates tab, after "Check now" found something, the focus went back to the sidebar instead of the new "Update all" button.
 - **Android TV: Settings and Repositories open on their sidebar**: the focus went straight into the list. It now lands on the section shown, as on the home screen, and choosing a section (OK) moves it into that section's list.
 - **Android TV: removing a source keeps the focus in the list**: it went back to the sidebar. It now moves to the next source, or to the previous one when the last was removed.
