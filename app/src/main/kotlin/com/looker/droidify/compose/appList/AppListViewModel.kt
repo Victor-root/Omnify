@@ -1046,14 +1046,18 @@ class AppListViewModel @Inject constructor(
      * Each of [ownRepos] with its apps, newest first: a carousel of its own on TV, whose Explore has no
      * categories to reach them through, and the head of the phone's categories. A private repository's
      * apps otherwise only ever showed by chance among the whole catalogue's newest, or filed under
-     * whatever categories it declares, the repository itself appearing nowhere.
+     * whatever categories it declares, the repository itself appearing nowhere. With the TV filter on,
+     * only its apps made for TV, like everywhere else.
      */
     val ownRepositoryApps: StateFlow<List<RepoApps>> =
-        combine(catalogChanges, hiddenApps, ownRepos) { _, hidden, own -> hidden to own }
-        .mapLatest { (hidden, own) ->
+        combine(catalogChanges, hiddenApps, ownRepos, tvOnly, tvPackageNames) { _, hidden, own, only, tvNames ->
+            OwnReposInput(hidden, own, tvNames.takeIf { only })
+        }
+        .mapLatest { (hidden, own, tvNames) ->
             own.mapNotNull { repo ->
                 appRepository.apps(sortOrder = SortOrder.UPDATED, repoId = repo.id)
                     .excludingHidden(hidden)
+                    .filter { tvNames == null || it.packageName.name in tvNames }
                     .takeIf { it.isNotEmpty() }
                     ?.let { RepoApps(repo, it.take(SECTION_PAGE_LIMIT)) }
             }
@@ -1120,8 +1124,6 @@ class AppListViewModel @Inject constructor(
                 val leading = buildList {
                     input.favourites.filter { it.packageName in tvPackages }.takeIf { it.isNotEmpty() }
                         ?.let { add(AppRow(context.getString(R.string.favourites), it)) }
-                    // All their apps, not only those declared for TV: a repository someone added is theirs to
-                    // browse, and its index often says nothing of TV even for an app made for it.
                     input.ownRepositories.forEach { add(AppRow(it.repo.name, it.apps)) }
                     add(AppRow(context.getString(R.string.discover_new_apps), tvOnlyQuery(SortOrder.ADDED, false)))
                     add(
@@ -1340,6 +1342,12 @@ private val TV_RELEVANT_CATEGORIES = listOf(
 )
 
 /** What [AppListViewModel.tvAppRows] is built from. */
+private data class OwnReposInput(
+    val hidden: Set<String>,
+    val own: List<Repo>,
+    val tvNames: Set<String>?,
+)
+
 private data class TvRowsInput(
     val tvApps: List<AppMinimal>,
     val favourites: List<AppMinimal>,
