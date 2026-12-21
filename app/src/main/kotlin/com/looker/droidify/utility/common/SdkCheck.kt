@@ -55,6 +55,7 @@ val sdkName by lazy {
         17 to "4.2",
         18 to "4.3",
         19 to "4.4",
+        20 to "4.4W",
         21 to "5.0",
         22 to "5.1",
         23 to "6",
@@ -75,7 +76,7 @@ val sdkName by lazy {
     )
 }
 
-/** [sdkName]'s label for [version], falling back to the raw number for one outside that known table: a
- *  level read from an APK or from the device rather than from a repository's index can be one it doesn't
- *  know yet (a future one, or a malformed one). */
+/** [sdkName]'s label for [version], falling back to the raw number for one outside that known table:
+ *  a level from a repository's index, an APK or the device can be one it doesn't know (a future one, or
+ *  a malformed one). */
 fun sdkLabel(version: Int): String = sdkName[version] ?: version.toString()
