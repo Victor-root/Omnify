@@ -15,21 +15,26 @@ import java.text.NumberFormat
 /**
  * How far a synchronisation has come ([fraction], 0f..1f), beside its progress bar. As wide as the
  * widest reading (100 %) from the start, so the bar beside it keeps its length as the number climbs.
- * Truncated, so it never reads 100 % before everything is done.
  */
 @Composable
 fun SyncPercent(fraction: Float, color: Color, modifier: Modifier = Modifier) {
-    // A locale change recreates the activity, so one instance is enough.
-    val percent = remember { NumberFormat.getPercentInstance() }
     val style = MaterialTheme.typography.labelLarge
     val textMeasurer = rememberTextMeasurer()
-    val width = with(LocalDensity.current) { textMeasurer.measure(percent.format(1.0), style).size.width.toDp() }
+    val width = with(LocalDensity.current) { textMeasurer.measure(syncPercentText(1f), style).size.width.toDp() }
     Text(
-        text = percent.format((fraction * 100).toInt() / 100.0),
+        text = syncPercentText(fraction),
         style = style,
         color = color,
         textAlign = TextAlign.End,
         maxLines = 1,
         modifier = modifier.width(width),
     )
+}
+
+/** [fraction] as a percentage, truncated so it never reads 100 % before everything is done. */
+@Composable
+internal fun syncPercentText(fraction: Float): String {
+    // A locale change recreates the activity, so one instance is enough.
+    val percent = remember { NumberFormat.getPercentInstance() }
+    return percent.format((fraction * 100).toInt() / 100.0)
 }

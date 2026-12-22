@@ -20,12 +20,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoadingSpinner(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
-    CircularWavyProgressIndicator(
-        // A layer of its own, see LoadingBar.
-        modifier = modifier.graphicsLayer(),
-        color = color,
-        trackColor = MaterialTheme.colorScheme.surfaceVariant,
-    )
+    // A layer of its own, see LoadingBar.
+    SpinnerOrDots(modifier.graphicsLayer(), color) {
+        CircularWavyProgressIndicator(
+            modifier = it,
+            color = color,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+        )
+    }
 }
 
 /**
@@ -40,11 +42,36 @@ fun LoadingSpinner(modifier: Modifier = Modifier, color: Color = MaterialTheme.c
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LoadingBar(modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.primary) {
-    LinearWavyProgressIndicator(
-        // A layer of its own: its wave moves on every frame, and without one, each frame drew again the
-        // whole of whatever it sits in, the whole of an app page's column for the spinner under its card.
-        modifier = modifier.graphicsLayer(),
-        color = color,
-        trackColor = MaterialTheme.colorScheme.surfaceVariant,
-    )
+    // A layer of its own: its wave moves on every frame, and without one, each frame drew again the
+    // whole of whatever it sits in, the whole of an app page's column for the spinner under its card.
+    BarOrDots(modifier.graphicsLayer(), color) {
+        LinearWavyProgressIndicator(
+            modifier = it,
+            color = color,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+        )
+    }
+}
+
+/**
+ * A synchronisation's bar, beside its percentage: always moving, as part of what it waits for reports
+ * nothing. Where nothing moves, it fills up to [fraction] instead.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun SyncBar(fraction: Float?, color: Color, modifier: Modifier = Modifier) {
+    // A layer of its own, see LoadingBar.
+    val layered = modifier.graphicsLayer()
+    val trackColor = color.copy(alpha = 0.24f)
+    if (fraction == null || animationsEnabled()) {
+        BarOrDots(layered, color) { LinearWavyProgressIndicator(it, color, trackColor) }
+    } else {
+        LinearWavyProgressIndicator(
+            progress = { fraction },
+            modifier = layered,
+            color = color,
+            trackColor = trackColor,
+            amplitude = NoWave,
+        )
+    }
 }

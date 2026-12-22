@@ -30,6 +30,7 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.appList.CatalogAppTile
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
+import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.TvInitialFocus
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.aroundScroll
@@ -88,7 +89,7 @@ fun CategoryAppsScreen(
                     modifier = Modifier.fillMaxSize().padding(contentPadding),
                     contentAlignment = Alignment.Center,
                 ) {
-                    CircularProgressIndicator()
+                    SpinnerOrDots { CircularProgressIndicator(it) }
                 }
 
                 loaded.isEmpty() -> Box(

@@ -1,6 +1,7 @@
 package com.looker.droidify.compose.tv
 
 import com.looker.droidify.compose.components.HeroStatsRow
+import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.rememberInstalledCodeCapabilities
 import com.looker.droidify.compose.externalApps.ChangelogDialog
 import com.looker.droidify.external.PrereleaseMode
@@ -147,7 +148,7 @@ fun TvExternalAppDetailScreen(
         // Over the screen's usual backdrop rather than a flat white (or black) screen.
         Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
             TvAccentBackground()
-            TvCentered { CircularProgressIndicator() }
+            TvCentered { SpinnerOrDots { CircularProgressIndicator(it) } }
         }
         return
     }
@@ -526,7 +527,7 @@ internal fun TvExternalSourceReleases(app: ExternalApp, viewModel: ExternalAppsV
     }
     val releases = releaseHistory
     when {
-        releases == null -> CircularProgressIndicator(modifier = Modifier.padding(16.dp))
+        releases == null -> SpinnerOrDots(Modifier.padding(16.dp)) { CircularProgressIndicator(it) }
         releases.isEmpty() -> Text(
             text = stringResource(R.string.external_no_release, app.path),
             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -44,6 +44,7 @@ import com.looker.droidify.compose.components.AccentNavigationBarOverlay
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.DialogSystemBarIcons
 import com.looker.droidify.compose.components.FullScreenDialogProperties
+import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.tvPageScroll
 import com.looker.droidify.compose.components.aroundScroll
@@ -215,7 +216,7 @@ fun WebViewDialog(
                             modifier = Modifier.padding(contentPadding).fillMaxSize(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CircularWavyProgressIndicator(modifier = Modifier.size(36.dp))
+                            SpinnerOrDots(Modifier.size(36.dp)) { CircularWavyProgressIndicator(it) }
                         }
                     }
                 }

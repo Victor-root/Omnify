@@ -52,7 +52,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -112,6 +111,7 @@ import com.looker.droidify.compose.appList.rememberCarouselState
 import com.looker.droidify.compose.appList.rememberUpToDateEntrance
 import com.looker.droidify.compose.appList.restoreFocusTarget
 import com.looker.droidify.compose.components.CatalogOfflineState
+import com.looker.droidify.compose.components.FirstSyncProgress
 import com.looker.droidify.compose.components.InstalledCheck
 import com.looker.droidify.compose.components.NoSourcesState
 import com.looker.droidify.compose.components.Skeleton
@@ -498,7 +498,7 @@ fun TvHomeScreen(
                     CatalogOfflineState(Modifier.padding(horizontal = TvOverscan))
 
                 // Cold start: show a loader instead of empty carousels while the first sync runs.
-                catalogLoading && section != TvSection.EXTERNAL -> TvLoading()
+                catalogLoading && section != TvSection.EXTERNAL -> TvLoading(syncFraction)
 
                 // Explore while its rows are still being read: their placeholders, at once, rather than
                 // an empty screen (see exploreLoading).
@@ -1596,16 +1596,15 @@ internal fun TvAppCard(
 
 /** Cold-start loader shown on the home while the very first catalogue sync runs (fresh install), so the
  *  screen never just sits black as if the app had crashed. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TvLoading() {
+private fun TvLoading(syncFraction: Float?) {
     Column(
         modifier = Modifier.fillMaxSize().padding(horizontal = TvOverscan),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CircularWavyProgressIndicator(
-            color = MaterialTheme.colorScheme.primary,
+        FirstSyncProgress(
+            fraction = syncFraction,
             // Track (the not-yet-filled arc) follows the same accent hue, just faded, instead of the
             // default green so it matches the filled part whatever the accent colour is.
             trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),

@@ -20,6 +20,7 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -247,7 +248,12 @@ private fun DownloadWavyProgressIndicator(modifier: Modifier = Modifier, progres
     val trackColor = MaterialTheme.colorScheme.surfaceVariant
     // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
     if (progress != null) {
-        LinearWavyProgressIndicator(progress = progress, trackColor = trackColor, modifier = modifier.graphicsLayer())
+        LinearWavyProgressIndicator(
+            progress = progress,
+            trackColor = trackColor,
+            modifier = modifier.graphicsLayer(),
+            amplitude = if (animationsEnabled()) WavyProgressIndicatorDefaults.indicatorAmplitude else NoWave,
+        )
     } else {
         LoadingBar(modifier = modifier)
     }

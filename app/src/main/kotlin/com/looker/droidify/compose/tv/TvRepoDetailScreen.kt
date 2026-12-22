@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import com.looker.droidify.R
 import com.looker.droidify.compose.appList.CatalogAppTile
 import com.looker.droidify.compose.components.FingerprintCard
+import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.TvInitialFocus
 import com.looker.droidify.compose.components.tvFocusFill
 import com.looker.droidify.compose.components.tvReadable
@@ -274,7 +275,7 @@ private fun TvRepoAppsMessage(loading: Boolean) {
         verticalArrangement = Arrangement.Center,
     ) {
         if (loading) {
-            CircularWavyProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            SpinnerOrDots { CircularWavyProgressIndicator(it, color = MaterialTheme.colorScheme.primary) }
             Spacer(Modifier.height(12.dp))
         }
         Text(

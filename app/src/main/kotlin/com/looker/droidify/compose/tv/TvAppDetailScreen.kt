@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.Translate
 import androidx.compose.ui.platform.LocalContext
 import com.looker.droidify.compose.appDetail.PermissionsSection
 import com.looker.droidify.compose.appDetail.automaticBuild
+import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.heroStatus
 import com.looker.droidify.compose.appDetail.installedStatus
 import com.looker.droidify.compose.appDetail.capabilities
@@ -168,7 +169,7 @@ fun TvAppDetailScreen(
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ScopedAccentColor(if (accentMatchesAppIcon) iconAccent.accent else null) { TvAccentBackground() }
         when (val current = state) {
-            is AppDetailState.Loading -> TvCentered { CircularProgressIndicator() }
+            is AppDetailState.Loading -> TvCentered { SpinnerOrDots { CircularProgressIndicator(it) } }
             is AppDetailState.NotFound -> TvCentered {
                 Text(
                     stringResource(R.string.app_not_found_FORMAT, current.packageName),

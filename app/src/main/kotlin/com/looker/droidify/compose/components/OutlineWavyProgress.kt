@@ -45,6 +45,9 @@ private const val MaxSweep = 0.65f
 /** Share of the progress at each end over which the wave flattens, so a full ring closes cleanly. */
 private const val FlatEdge = 0.1f
 
+/** How much of its third of the ring the lit part covers. */
+private const val LIT_ARC = 0.8f
+
 /**
  * The wavy progress ring of [androidx.compose.material3.CircularWavyProgressIndicator], but drawn along
  * a rounded rectangle instead of a circle, so it can run all the way around a square-ish app icon.
@@ -54,7 +57,8 @@ private const val FlatEdge = 0.1f
  * amplitude) that neither the stroke nor the inner crests of the wave cover the box: it hugs an icon's
  * border from the outside, with its corners kept concentric to the icon's. [progress] null means an indeterminate ring (an arc that spins and breathes),
  * otherwise the ring fills clockwise from the top. The track is a plain neutral outline, like the
- * other wavy indicators of the app.
+ * other wavy indicators of the app. Where animations are off, the wave goes flat and the indeterminate
+ * ring lights up a third at a time.
  */
 @Composable
 fun OutlineWavyProgressIndicator(
@@ -86,6 +90,8 @@ fun OutlineWavyProgressIndicator(
         ),
         label = "sweep",
     )
+    val animated = animationsEnabled()
+    val lit = if (animated) null else rememberLitStep()
     // Everything but the animated values is worked out once per size, not on every frame.
     Spacer(
         modifier = modifier
@@ -108,14 +114,18 @@ fun OutlineWavyProgressIndicator(
                     val from: Float
                     val to: Float
                     val amplitude: Float
-                    if (fraction == null) {
+                    if (fraction == null && lit != null) {
+                        from = lit.value * measure.length / LIT_STEPS
+                        to = from + LIT_ARC * measure.length / LIT_STEPS
+                        amplitude = 0f
+                    } else if (fraction == null) {
                         from = spin * measure.length
                         to = from + sweep * measure.length
                         amplitude = amplitudePx
                     } else {
                         from = 0f
                         to = fraction * measure.length
-                        amplitude = amplitudePx * minOf(1f, fraction / FlatEdge, (1f - fraction) / FlatEdge)
+                        amplitude = if (!animated) 0f else amplitudePx * minOf(1f, fraction / FlatEdge, (1f - fraction) / FlatEdge)
                     }
                     wave.rewind()
                     wave.traceWave(measure, from, to, amplitude, wavelengthPx, wavePhase, stepPx)

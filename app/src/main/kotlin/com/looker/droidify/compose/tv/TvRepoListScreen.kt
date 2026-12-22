@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
+import com.looker.droidify.compose.components.BarOrDots
+import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.TvInitialFocus
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.lazySectionCard
@@ -713,13 +715,13 @@ private fun TvRepoRow(
         progress = if (isSyncing) {
             {
                 // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
-                LinearWavyProgressIndicator(
+                BarOrDots(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp)
                         .padding(top = 2.dp, bottom = 8.dp)
                         .graphicsLayer(),
-                )
+                ) { LinearWavyProgressIndicator(it) }
             }
         } else {
             null
@@ -829,7 +831,7 @@ private fun TvAccountRow(
             val isFirstScan = account.enabled && appCount == 0 && account.lastScan == 0L
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (isFirstScan || isScanning) {
-                    CircularWavyProgressIndicator(modifier = Modifier.size(12.dp).graphicsLayer())
+                    SpinnerOrDots(Modifier.size(12.dp).graphicsLayer()) { CircularWavyProgressIndicator(it) }
                     Spacer(Modifier.size(6.dp))
                 }
                 val status = when {

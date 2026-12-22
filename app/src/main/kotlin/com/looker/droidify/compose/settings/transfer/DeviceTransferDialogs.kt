@@ -38,6 +38,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.AccentAlertDialog
+import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.tvTypeOnOk
 import com.looker.droidify.compose.settings.components.BackupCategoryChecklist
@@ -318,7 +319,7 @@ fun DeviceTransferSendDialog(
 @Composable
 internal fun WorkingRow(label: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        CircularWavyProgressIndicator(modifier = Modifier.size(18.dp))
+        SpinnerOrDots(Modifier.size(18.dp)) { CircularWavyProgressIndicator(it) }
         Spacer(Modifier.size(12.dp))
         Text(text = label, style = MaterialTheme.typography.bodyMedium)
     }

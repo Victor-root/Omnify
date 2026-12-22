@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
+import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.repoDetail.InfoAndAppsTabs
 import com.looker.droidify.compose.repoDetail.SourceInfoTab
 import com.looker.droidify.compose.components.BackButton
@@ -277,7 +278,7 @@ private fun AccountAppsTab(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                CircularWavyProgressIndicator()
+                SpinnerOrDots { CircularWavyProgressIndicator(it) }
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.syncing),

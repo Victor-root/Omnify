@@ -26,9 +26,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -91,7 +89,6 @@ import kotlinx.coroutines.delay
  * action buttons on a phone-width bar, unlike the old full-width strip that had room to spare. Spoken
  * to accessibility services only.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HeaderTitleOrSync(
     syncing: Boolean,
@@ -175,14 +172,12 @@ fun HeaderTitleOrSync(
                     // instead of a fixed dp guess that undershoots a wide bar and risks overflowing a
                     // narrow one.
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        LinearWavyProgressIndicator(
-                            // Its own layer: its every frame drew the whole header again (see LoadingBar).
+                        SyncBar(
+                            fraction = syncFraction,
+                            color = LocalOnAccentBarColor.current,
                             modifier = Modifier
                                 .weight(1f)
-                                .graphicsLayer()
                                 .semantics { contentDescription = syncingLabel },
-                            color = LocalOnAccentBarColor.current,
-                            trackColor = LocalOnAccentBarColor.current.copy(alpha = 0.24f),
                         )
                         if (syncFraction != null) {
                             Spacer(Modifier.width(8.dp))

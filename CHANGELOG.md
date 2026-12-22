@@ -1,5 +1,14 @@
 # 📋 Changelog
 
+## 🚀 v1.0.11-beta.12 (Unreleased)
+
+### ✨ Added
+- **The first launch shows how far it has come**, as a percentage in its spinner, on phone and TV.
+
+### 🔄 Changed
+- **A steadier sync percentage**: each repository counts for its size, and the figure keeps moving while the apps are read and saved, not only while downloading.
+- **Progress stays readable with the system's animations turned off**: bars and rings fill up, and short waits show three dots, instead of a frozen line or circle.
+
 ## 🚀 v1.0.10-beta.11 (2026-12-21)
 
 QR codes everywhere, settings split into pages with a search, and a smoother Android TV.

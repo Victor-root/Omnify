@@ -39,6 +39,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -77,6 +78,7 @@ import com.looker.droidify.compose.appList.CatalogAppTile
 import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.AccentTabs
 import com.looker.droidify.compose.components.DescriptionTranslation
+import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.TranslateAction
 import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.datastore.model.HomeTabsStyle
@@ -578,7 +580,7 @@ private fun RepoAppsContent(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                CircularWavyProgressIndicator()
+                SpinnerOrDots { CircularWavyProgressIndicator(it) }
                 Spacer(Modifier.height(12.dp))
                 Text(
                     text = stringResource(R.string.syncing),
@@ -675,7 +677,7 @@ internal fun InstallAllButton(
     }
     val content: @Composable RowScope.() -> Unit = {
         if (isInstalling) {
-            CircularWavyProgressIndicator(modifier = Modifier.size(20.dp))
+            SpinnerOrDots(Modifier.size(20.dp), LocalContentColor.current) { CircularWavyProgressIndicator(it) }
         } else {
             Icon(imageVector = Icons.Filled.Download, contentDescription = null)
         }

@@ -25,9 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,7 +45,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -61,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.CANCELLED_SHOWN_MS
+import com.looker.droidify.compose.components.SyncBar
 import com.looker.droidify.compose.components.SyncPercent
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.animatedBackground
@@ -297,7 +295,6 @@ internal fun TvRailButton(
  * single press then does nothing, rather than asking for a sync already running. "Cancelled" stands in
  * the label for a moment after.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun TvRailSyncButton(
     syncing: Boolean,
@@ -331,12 +328,7 @@ internal fun TvRailSyncButton(
             val label = stringResource(if (cancelled) R.string.sync_cancelled else R.string.sync)
             Crossfade(targetState = busy && !cancelled, label = "tvSyncLabel") { showsBar ->
                 if (showsBar) {
-                    // Its own layer, so its every frame doesn't draw again what it sits in (see LoadingBar).
-                    LinearWavyProgressIndicator(
-                        modifier = Modifier.width(80.dp).graphicsLayer(),
-                        color = LocalContentColor.current,
-                        trackColor = LocalContentColor.current.copy(alpha = 0.24f),
-                    )
+                    SyncBar(fraction = syncFraction, color = LocalContentColor.current, modifier = Modifier.width(80.dp))
                 } else {
                     Text(
                         text = label,

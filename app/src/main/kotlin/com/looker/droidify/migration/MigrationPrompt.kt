@@ -19,6 +19,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
 import com.looker.droidify.compose.components.AccentAlertDialog
+import com.looker.droidify.compose.components.BarOrDots
+import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.tvFocusScale
 
 /**
@@ -50,7 +52,7 @@ fun MigrationPrompt(viewModel: MigrationViewModel = hiltViewModel()) {
                     Text(stringResource(R.string.migration_to_stable_DESC))
                     if (current.installing) {
                         Text(stringResource(R.string.migration_installing_stable))
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        BarOrDots(Modifier.fillMaxWidth()) { LinearProgressIndicator(it) }
                     }
                 }
             },
@@ -133,7 +135,7 @@ private fun ImportDialog(
                     ),
                 )
                 if (running) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    SpinnerOrDots { CircularProgressIndicator(it, color = MaterialTheme.colorScheme.primary) }
                 }
             }
         },
