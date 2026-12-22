@@ -25,6 +25,8 @@ class V1Syncable(
         block: (SyncState) -> Unit,
     ) = withContext(dispatcher) {
         try {
+            // Nothing announces a v1 index's size ahead of its download: the server's answer is the first word.
+            var sizeKnown = false
             val jar = downloader.downloadIndex(
                 context = context,
                 repo = repo,
@@ -34,6 +36,10 @@ class V1Syncable(
                 // resuming, and writing over it in place would shrink a file that may still be open.
                 clean = true,
                 onProgress = { bytes, total ->
+                    if (!sizeKnown && total != null) {
+                        sizeKnown = true
+                        block(SyncState.IndexDownload.Size(repo.id, bytes = total.value, indexBytes = total.value))
+                    }
                     val percent = (bytes percentBy total)
                     block(SyncState.IndexDownload.Progress(repo.id, percent))
                 },

@@ -47,11 +47,17 @@ class RepoCatalogue @Inject constructor(
         ).first()
     }
 
-    /** Writes [index] as [repoId]'s catalogue, unless the repository has been disabled. True if written. */
-    suspend fun save(repoId: Int, fingerprint: Fingerprint, index: IndexV2): Boolean {
+    /** Writes [index] as [repoId]'s catalogue, unless the repository has been disabled. True if written.
+     *  [onProgress] hears how much of it is, 0f..1f. */
+    suspend fun save(
+        repoId: Int,
+        fingerprint: Fingerprint,
+        index: IndexV2,
+        onProgress: (Float) -> Unit = {},
+    ): Boolean {
         lock.withLock {
             if (!settingsRepository.isRepoEnabled(repoId)) return false
-            indexDao.insertIndex(fingerprint = fingerprint, index = index, expectedRepoId = repoId)
+            indexDao.insertIndex(fingerprint = fingerprint, index = index, expectedRepoId = repoId, onProgress = onProgress)
             return true
         }
     }

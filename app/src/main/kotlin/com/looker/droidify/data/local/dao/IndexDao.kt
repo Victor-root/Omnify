@@ -49,6 +49,15 @@ import com.looker.droidify.sync.v2.model.LocalizedString
  *  Android (pre-3.32); one slot is taken by repoId, so stay safely below that. */
 private const val MAX_IN_CLAUSE_VARIABLES = 900
 
+/** Rows written between two progress reports. */
+private const val ROWS_PER_STEP = 2000
+
+/** How far saving an index has come once its authors, then its apps are in, then once the rest is ready to
+ *  be written, row by row: the shares of the time each takes (measured on a Galaxy A32). */
+private const val AUTHORS_SAVED = 0.1f
+private const val APPS_SAVED = 0.23f
+private const val DATA_READY = 0.31f
+
 @Dao
 interface IndexDao {
 
@@ -57,6 +66,7 @@ interface IndexDao {
         fingerprint: Fingerprint,
         index: IndexV2,
         expectedRepoId: Int = 0,
+        onProgress: (Float) -> Unit = {},
     ) {
         // The index's own "repo.address" field is the repo author's self-declared canonical URL, which
         // often differs harmlessly from the address the user actually configured (e.g. NanoDroid's index
@@ -87,6 +97,8 @@ interface IndexDao {
                 val id = upsertAuthor(author)
                 authorIdsByAuthor[author] = id
             }
+
+        onProgress(AUTHORS_SAVED)
 
         val appEntities = packageEntries.map { (packageName, packages) ->
             val authorId = authorIdsByAuthor[packages.metadata.authorEntity()]!!
@@ -129,6 +141,8 @@ interface IndexDao {
         }
 
         val appIdByPackage: Map<String, Int> = existingIdByPackage + insertedIds
+
+        onProgress(APPS_SAVED)
 
         // The index is the repository's whole catalogue, so what it no longer lists goes: an app it
         // dropped, and whatever an app it still lists has lost (a category, a version, a screenshot...).
@@ -180,25 +194,29 @@ interface IndexDao {
             metadata.donateEntity(appId)?.let { allDonations += it }
         }
 
-        if (allVersions.isNotEmpty()) insertVersions(allVersions)
-        if (allAntiFeatureAppRelations.isNotEmpty()) {
-            insertAntiFeatureAppRelation(
-                allAntiFeatureAppRelations,
-            )
+        val rows = listOf(
+            allVersions, allAntiFeatureAppRelations, allCategoryAppRelations, allAppNames, allAppSummaries,
+            allAppDescriptions, allAppIcons, allLinks, allScreenshots, allGraphics, allDonations,
+        ).sumOf { it.size }
+        var saved = 0
+        // A part at a time, for the progress only: all of it is written in this one transaction.
+        suspend fun <T> List<T>.save(insert: suspend (List<T>) -> Unit) = chunked(ROWS_PER_STEP).forEach { part ->
+            onProgress(DATA_READY + (1f - DATA_READY) * saved / rows)
+            insert(part)
+            saved += part.size
         }
-        if (allCategoryAppRelations.isNotEmpty()) insertCategoryAppRelation(allCategoryAppRelations)
 
-        insertLocalizedAppData(
-            names = allAppNames,
-            summaries = allAppSummaries.ifEmpty { null },
-            descriptions = allAppDescriptions.ifEmpty { null },
-            icons = allAppIcons.ifEmpty { null },
-        )
-
-        if (allLinks.isNotEmpty()) insertLinks(allLinks)
-        if (allScreenshots.isNotEmpty()) insertScreenshots(allScreenshots)
-        if (allGraphics.isNotEmpty()) insertGraphics(allGraphics)
-        if (allDonations.isNotEmpty()) insertDonate(allDonations)
+        allVersions.save(::insertVersions)
+        allAntiFeatureAppRelations.save(::insertAntiFeatureAppRelation)
+        allCategoryAppRelations.save(::insertCategoryAppRelation)
+        allAppNames.save(::insertLocalizedAppNames)
+        allAppSummaries.save(::insertLocalizedAppSummaries)
+        allAppDescriptions.save(::insertLocalizedAppDescriptions)
+        allAppIcons.save(::insertLocalizedAppIcons)
+        allLinks.save(::insertLinks)
+        allScreenshots.save(::insertScreenshots)
+        allGraphics.save(::insertGraphics)
+        allDonations.save(::insertDonate)
     }
 
     /** The address currently stored for [repoId] (before this sync's upsert), or null when the repo
@@ -383,19 +401,6 @@ interface IndexDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLocalizedRepoIcons(icons: List<LocalizedRepoIconEntity>)
-
-    @Transaction
-    suspend fun insertLocalizedAppData(
-        names: List<LocalizedAppNameEntity>,
-        summaries: List<LocalizedAppSummaryEntity>?,
-        descriptions: List<LocalizedAppDescriptionEntity>?,
-        icons: List<LocalizedAppIconEntity>?,
-    ) {
-        if (names.isNotEmpty()) insertLocalizedAppNames(names)
-        if (!summaries.isNullOrEmpty()) insertLocalizedAppSummaries(summaries)
-        if (!descriptions.isNullOrEmpty()) insertLocalizedAppDescriptions(descriptions)
-        if (!icons.isNullOrEmpty()) insertLocalizedAppIcons(icons)
-    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLocalizedAppNames(names: List<LocalizedAppNameEntity>)

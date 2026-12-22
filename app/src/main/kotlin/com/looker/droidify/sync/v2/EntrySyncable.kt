@@ -28,7 +28,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.json.decodeFromStream
 import java.io.File
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
 
 class EntrySyncable(
     private val context: Context,
@@ -90,10 +92,12 @@ class EntrySyncable(
             }
             val indexPath = repo.address.removeSuffix("/") + diffRef.name
             val indexFile = Cache.getIndexFile(context, "repo_${repo.id}_$INDEX_V2_NAME")
+            val reading = { percent: Int -> block(SyncState.JsonParsing.Progress(repo.id, percent)) }
             // A diff that fails to arrive or to merge leaves the full index to download instead: the
             // index left in the cache is only ever a base for the next diff, never the answer itself.
             val merged = if (diffRef != entry.index && indexFile.exists()) {
                 try {
+                    block(SyncState.IndexDownload.Size(repo.id, bytes = diffRef.size, indexBytes = entry.index.size))
                     val diffFile = downloader.downloadIndex(
                         context = context,
                         repo = repo,
@@ -127,7 +131,7 @@ class EntrySyncable(
                             }
                             // Streamed for the same reason as the full index below: the merged index
                             // is just as large.
-                            indexFile.inputStream().buffered().use { stream ->
+                            indexFile.inputStreamReporting(reading).buffered().use { stream ->
                                 JsonParser.decodeFromStream<IndexV2>(stream)
                             }
                         }
@@ -142,6 +146,7 @@ class EntrySyncable(
                 null
             }
             val indexV2 = merged ?: run {
+                block(SyncState.IndexDownload.Size(repo.id, bytes = entry.index.size, indexBytes = entry.index.size))
                 val newIndexFile = downloadFullIndex(repo, entry.index, indexFile) { bytes, total ->
                     val percent = (bytes percentBy total)
                     block(SyncState.IndexDownload.Progress(repo.id, percent))
@@ -151,7 +156,7 @@ class EntrySyncable(
                     // Parse straight from the file. The full index is tens of MB; reading it into a
                     // ByteArray and then a String first (readBytes().decodeToString()) roughly triples
                     // the peak memory and can OOM on low-heap devices during a fresh full sync.
-                    newIndexFile.inputStream().buffered().use { stream ->
+                    newIndexFile.inputStreamReporting(reading).buffered().use { stream ->
                         JsonParser.decodeFromStream<IndexV2>(stream)
                     }
                 } catch (t: Throwable) {
@@ -200,6 +205,29 @@ class EntrySyncable(
             throw IOException("The downloaded index could not be moved into place")
         }
         return indexFile
+    }
+
+    /** This file's stream, telling [onPercent] how much of it has been read. */
+    private fun File.inputStreamReporting(onPercent: (Int) -> Unit): InputStream {
+        val total = length()
+        return object : FilterInputStream(inputStream()) {
+            private var read = 0L
+            private var percent = 0
+
+            override fun read(): Int = super.read().also { if (it >= 0) count(1) }
+
+            override fun read(b: ByteArray, off: Int, len: Int): Int =
+                super.read(b, off, len).also { if (it > 0) count(it) }
+
+            private fun count(bytes: Int) {
+                read += bytes
+                val now = read percentBy total
+                if (now != percent) {
+                    percent = now
+                    onPercent(now)
+                }
+            }
+        }
     }
 
     private fun File.matches(index: EntryFile): Boolean =
