@@ -1,5 +1,6 @@
 package com.looker.droidify.compose.components
 
+import androidx.annotation.WorkerThread
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,13 +51,44 @@ import java.util.Locale
  * store-listing guess, then a confirmed answer, then possibly an upgraded caveat), which reads as the
  * section just being wrong the first time rather than still working. [SupportedLanguagesSection] shows
  * a spinner instead of any text while this holds, so whatever's shown once it clears is final.
+ *
+ * [names] is what [codes] reads as, worked out by the view models with [languageNames]: ICU takes tens of
+ * milliseconds over it on a mid-range phone, too much for the frame the section comes in.
  */
 data class SupportedLanguages(
     val codes: List<String> = emptyList(),
     val reliable: Boolean = false,
     val sourceCrossChecked: Boolean = false,
     val isLoading: Boolean = false,
+    val names: LanguageNames = LanguageNames(),
 )
+
+/** An app's languages as the section lists them, and the [device]'s own. */
+data class LanguageNames(val languages: List<LanguageName> = emptyList(), val device: String = "")
+
+data class LanguageName(val display: String, val isDevice: Boolean)
+
+/** The languages of [codes], each named in itself: the device's first, then alphabetically. */
+@WorkerThread
+fun languageNames(codes: List<String>): LanguageNames {
+    val deviceLocale = Locale.getDefault()
+    return LanguageNames(
+        languages = codes
+            .map { code ->
+                val locale = Locale.forLanguageTag(code.replace('_', '-'))
+                val display = locale.getDisplayName(locale)
+                    .replaceFirstChar { it.uppercase(locale) }
+                    .ifBlank { code }
+                LanguageName(display, isDevice = locale.language.isNotEmpty() && locale.language == deviceLocale.language)
+            }
+            .sortedWith(
+                compareByDescending<LanguageName> { it.isDevice }
+                    .thenBy { it.display.lowercase(deviceLocale) },
+            ),
+        device = deviceLocale.getDisplayLanguage(deviceLocale)
+            .replaceFirstChar { it.uppercase(deviceLocale) },
+    )
+}
 
 /**
  * Collapsible "supported languages" section. When [SupportedLanguages.reliable] the header states
@@ -67,27 +99,11 @@ data class SupportedLanguages(
 @Composable
 fun SupportedLanguagesSection(languages: SupportedLanguages) {
     var expanded by remember { mutableStateOf(false) }
-    val deviceLocale = remember { Locale.getDefault() }
     val reliable = languages.reliable
     val localeCodes = languages.codes
-    val languageList = remember(localeCodes) {
-        localeCodes
-            .map { code ->
-                val loc = Locale.forLanguageTag(code.replace('_', '-'))
-                val display = loc.getDisplayName(loc)
-                    .replaceFirstChar { it.uppercase(loc) }
-                    .ifBlank { code }
-                Triple(code, display, loc.language.isNotEmpty() && loc.language == deviceLocale.language)
-            }
-            // Device language first, then alphabetical by display name.
-            .sortedWith(
-                compareByDescending<Triple<String, String, Boolean>> { it.third }
-                    .thenBy { it.second.lowercase(deviceLocale) },
-            )
-    }
-    val deviceSupported = languageList.any { it.third }
-    val deviceName = deviceLocale.getDisplayLanguage(deviceLocale)
-        .replaceFirstChar { it.uppercase(deviceLocale) }
+    val languageList = languages.names.languages
+    val deviceSupported = languageList.any { it.isDevice }
+    val deviceName = languages.names.device
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -194,7 +210,7 @@ fun SupportedLanguagesSection(languages: SupportedLanguages) {
             )
         }
         Unfolding(expanded) {
-            languageList.forEach { (_, display, isDevice) ->
+            languageList.forEach { (display, isDevice) ->
                 // Only highlight/tick the device language when the data is reliable, so an
                 // approximation never implies a certainty it doesn't have.
                 val highlight = isDevice && reliable

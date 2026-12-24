@@ -32,6 +32,7 @@ import com.looker.droidify.data.model.Html
 import com.looker.droidify.data.signerMismatch
 import com.looker.droidify.compose.components.DescriptionTranslation
 import com.looker.droidify.compose.components.SupportedLanguages
+import com.looker.droidify.compose.components.languageNames
 import com.looker.droidify.data.model.Package
 import com.looker.droidify.data.model.PackageName
 import com.looker.droidify.data.model.Repo
@@ -737,7 +738,10 @@ class AppDetailViewModel @Inject constructor(
         } else {
             withoutDetection
         }
-        merged.copy(isLoading = remoteApkPending || sourceCrossCheckPending)
+        merged.copy(
+            isLoading = remoteApkPending || sourceCrossCheckPending,
+            names = languageNames(merged.codes),
+        )
     }.distinctUntilChanged().flowOn(Dispatchers.Default).asStateFlow(SupportedLanguages())
 
     /**
