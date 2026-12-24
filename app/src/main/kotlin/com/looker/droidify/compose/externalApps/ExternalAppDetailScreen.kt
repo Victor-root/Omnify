@@ -127,6 +127,7 @@ import com.looker.droidify.compose.components.LoadingBar
 import com.looker.droidify.compose.components.LoadingSpinner
 import com.looker.droidify.compose.components.CapabilityBadges
 import com.looker.droidify.compose.components.rememberScrollAnchor
+import com.looker.droidify.compose.components.rememberStagedRows
 import com.looker.droidify.compose.components.scrollAnchoring
 import com.looker.droidify.compose.components.ScrollToTopFab
 import com.looker.droidify.compose.components.unfoldingHeight
@@ -1637,7 +1638,8 @@ private fun ExternalReleaseList(
     }
     // Keyed on the file too: a release whose file changes (another one picked) reads the new
     // one's manifest, see onFirstVisible below.
-    rows.forEach { row -> key(row.release.tag, row.apkUrl) {
+    val stagedRows = rememberStagedRows()
+    rows.take(stagedRows.of(rows.size)).forEach { row -> key(row.release.tag, row.apkUrl) {
         val release = row.release
         val isThisRowDownloading = activeDownloadTag == release.tag &&
             (downloadStatus != null || installing)
@@ -1703,7 +1705,7 @@ private fun ExternalReleaseList(
             onToggle = {
                 val expanding = !versionsExpanded
                 versionsExpanded = expanding
-                if (expanding) onExpandVersions()
+                if (expanding) onExpandVersions() else stagedRows.foldTo(VERSIONS_COLLAPSED_COUNT)
             },
             modifier = Modifier.onFocusChanged {
                 if (it.isFocused) {

@@ -225,7 +225,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import com.looker.droidify.compose.components.VersionsCard
+import com.looker.droidify.compose.components.StagedRows
 import com.looker.droidify.compose.components.VersionsCardDivider
+import com.looker.droidify.compose.components.rememberStagedRows
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -1634,6 +1636,8 @@ private fun VersionsSection(
     val shownTab = tabs.firstOrNull { it.source == selectedSource }
     val shownExternal = shownTab?.external
     val externalViewModel = sources.externalViewModel
+    // The section's rather than each list's: another source picked shows its list whole, as it slides in.
+    val stagedRows = rememberStagedRows()
     val prereleaseChoices = externalViewModel?.prereleaseChoices?.collectAsStateWithLifecycle()?.value.orEmpty()
     Box(
         modifier = Modifier
@@ -1713,6 +1717,7 @@ private fun VersionsSection(
                         downloadTargetVersionCode = downloadTargetVersionCode,
                         onCancel = onCancel,
                         showIncompatibleVersions = showIncompatibleVersions,
+                        stagedRows = stagedRows,
                         lastVersionFocusRequester = lastVersionFocusRequester,
                     )
                 }
@@ -1988,6 +1993,7 @@ private fun RepositoryVersions(
     downloadTargetVersionCode: Long?,
     onCancel: () -> Unit,
     showIncompatibleVersions: Boolean,
+    stagedRows: StagedRows,
     lastVersionFocusRequester: FocusRequester?,
 ) {
     // Versions offered by the selected repo. Multi-ABI apps (Brave, VLC, …) ship one APK per
@@ -2038,7 +2044,7 @@ private fun RepositoryVersions(
             // Where "see all versions" (see the hero card link) lands focus, so D-pad "up" from there walks
             // back up through the list normally instead of jumping straight back to that now off-screen link.
             val lastVisibleIndex = minOf(visibleCount, rows.size) - 1
-            rows.take(visibleCount).forEachIndexed { index, (pkg, repo) ->
+            rows.take(stagedRows.of(lastVisibleIndex + 1)).forEachIndexed { index, (pkg, repo) ->
                 val isSuggested = suggested != null && pkg.manifest.versionCode == suggested
                 val isThisRowDownloading = downloadTargetVersionCode == pkg.manifest.versionCode &&
                     (downloadStatus != null || installing)
@@ -2116,7 +2122,10 @@ private fun RepositoryVersions(
                 ShowMoreRow(
                     hiddenCount = minOf(rows.size, MAX_VERSIONS_SHOWN) - VERSIONS_COLLAPSED_COUNT,
                     expanded = versionsExpanded,
-                    onToggle = { versionsExpanded = !versionsExpanded },
+                    onToggle = {
+                        if (versionsExpanded) stagedRows.foldTo(VERSIONS_COLLAPSED_COUNT)
+                        versionsExpanded = !versionsExpanded
+                    },
                 )
             }
         }
