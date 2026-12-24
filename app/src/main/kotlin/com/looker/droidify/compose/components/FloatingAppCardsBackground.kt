@@ -1,5 +1,6 @@
 package com.looker.droidify.compose.components
 
+import android.view.ViewTreeObserver
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableLongStateOf
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -85,7 +88,7 @@ fun FloatingAppCardsBackground(
     val tones = remember(accent, dark, background, intensity) {
         BackdropTones(accent, dark, black = background == Color.Black, intensity)
     }
-    val clock = rememberDriftClock()
+    val clock = rememberDriftClock(restsWhileBusy = style in LineStyles)
     // The clock is read inside the draw lambda only, so each tick re-runs that draw and nothing else.
     Spacer(
         frame.modifier
@@ -115,9 +118,14 @@ fun FloatingAppCardsBackground(
  * steps nothing runs at all, so a screen at rest lets the CPU and GPU sleep.
  *
  * Follows the system's animation scale like any other animation, and stands still when it is off.
+ *
+ * With [restsWhileBusy], it also stands still while anything else on the screen moves: a scroll, a page
+ * coming in. A backdrop too long to draw between two frames ([LineStyles]) otherwise held one up twenty times
+ * a second, and nobody watches it drift just then.
  */
 @Composable
-private fun rememberDriftClock(): State<Long> {
+private fun rememberDriftClock(restsWhileBusy: Boolean): State<Long> {
+    val draws = if (restsWhileBusy) rememberDrawCount() else null
     val clock = remember { mutableLongStateOf(0L) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle) {
@@ -125,16 +133,22 @@ private fun rememberDriftClock(): State<Long> {
         // Stands still with the screen it lies behind: the home stays composed under the others (see
         // HomeLayer), and picks the drift up where it left it.
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val scale = coroutineContext[MotionDurationScale]
             var last = withInfiniteAnimationFrameNanos { it }
+            var seenDraws = 0
             while (true) {
                 delay(DriftStepMillis)
-                val now = withInfiniteAnimationFrameNanos { it }
-                val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-                if (scale > 0f) {
-                    elapsedNanos += ((now - last) / scale).toLong()
-                    clock.longValue = elapsedNanos / 1_000_000
+                withInfiniteAnimationFrameNanos { now ->
+                    // Past the draw its own last step took.
+                    val isBusy = draws != null && draws.value > seenDraws + 1
+                    seenDraws = draws?.value ?: 0
+                    val speed = scale?.scaleFactor ?: 1f
+                    if (!isBusy && speed > 0f) {
+                        elapsedNanos += ((now - last) / speed).toLong()
+                        clock.longValue = elapsedNanos / 1_000_000
+                    }
+                    last = now
                 }
-                last = now
             }
         }
     }
@@ -142,6 +156,26 @@ private fun rememberDriftClock(): State<Long> {
 }
 
 private const val DriftStepMillis = 50L
+
+/** The styles made of long curved lines, which take several milliseconds of the GPU's time to draw. */
+private val LineStyles = setOf(BackgroundStyle.CONTOUR, BackgroundStyle.SILK, BackgroundStyle.FLOW)
+
+/** How many frames the window has drawn. */
+@Composable
+private fun rememberDrawCount(): DrawCount {
+    val view = LocalView.current
+    val draws = remember { DrawCount() }
+    DisposableEffect(view) {
+        val count = ViewTreeObserver.OnDrawListener { draws.value++ }
+        view.viewTreeObserver.addOnDrawListener(count)
+        onDispose { view.viewTreeObserver.removeOnDrawListener(count) }
+    }
+    return draws
+}
+
+private class DrawCount {
+    var value = 0
+}
 
 /**
  * The original backdrop, kept as [BackgroundStyle.AURORA]: a handful of large, softly overlapping
@@ -154,7 +188,7 @@ private fun AuroraBackground(frame: BackdropFrame, accent: Color, dark: Boolean,
     val palette = remember(accent) { auroraPaletteFrom(accent) }
     // Read directly inside the Canvas draw lambda below (not hoisted via `by`), so only that draw phase
     // re-runs on each tick instead of the whole composable recomposing.
-    val clock = rememberDriftClock()
+    val clock = rememberDriftClock(restsWhileBusy = false)
     // Everything is drawn into ONE Canvas/layer with additive blending, not one Box per blob: several
     // separately composited layers (even borderless ones) still showed as visually distinct dots
     // where they overlapped instead of merging into a continuous colour field. A single draw pass
