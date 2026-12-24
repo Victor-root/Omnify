@@ -93,21 +93,26 @@ fun UpdateRingIcon(
 ) {
     // The ring follows the icon's outline: a rounded square, or a circle for a round logo. The icon is a
     // caller-supplied slot with no shape to read, so it is recorded here and its corners are looked at
-    // when the update starts.
-    val iconLayer = rememberGraphicsLayer()
+    // when the update starts, and only then: a layer for every tile of every list was a tenth of what a
+    // tile costs to build.
     var roundIcon by remember { mutableStateOf(false) }
-    if (isUpdating) {
-        LaunchedEffect(Unit) {
-            // An icon that appears mid-update has not been drawn yet: wait for that first frame.
+    val iconLayer = if (isUpdating) rememberGraphicsLayer() else null
+    if (iconLayer != null) {
+        LaunchedEffect(iconLayer) {
+            // Not drawn into the layer yet: wait for that first frame.
             withFrameNanos { }
             roundIcon = iconLayer.size != IntSize.Zero && iconLayer.toImageBitmap().isRoundLogo()
         }
     }
     Box(contentAlignment = Alignment.Center, modifier = modifier) {
         Box(
-            modifier = Modifier.drawWithContent {
-                iconLayer.record { this@drawWithContent.drawContent() }
-                drawLayer(iconLayer)
+            modifier = if (iconLayer == null) {
+                Modifier
+            } else {
+                Modifier.drawWithContent {
+                    iconLayer.record { this@drawWithContent.drawContent() }
+                    drawLayer(iconLayer)
+                }
             },
         ) {
             icon()

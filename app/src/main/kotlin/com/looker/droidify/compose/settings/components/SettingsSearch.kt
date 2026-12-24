@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -389,26 +390,24 @@ fun SettingsSearchResults(
                     modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp),
                 )
             }
-            item {
-                SettingsGroupCard {
-                    results.forEach { setting ->
-                        ActionSettingItem(
-                            title = setting.title,
-                            description = setting.supporting,
-                            note = setting.path,
-                            icon = setting.entry.painter(),
-                            onClick = {
-                                // Left up, the keyboard would cover the section that opens.
-                                focusManager.clearFocus()
-                                val entry = setting.entry
-                                onOpen(
-                                    entry.section,
-                                    setting.title.takeUnless { entry.isSection },
-                                    entry.shownBy?.let(resources::getString),
-                                )
-                            },
-                        )
-                    }
+            itemsIndexed(results, contentType = { _, _ -> "result" }) { index, setting ->
+                SettingsGroupCardRow(index, results.size) {
+                    ActionSettingItem(
+                        title = setting.title,
+                        description = setting.supporting,
+                        note = setting.path,
+                        icon = setting.entry.painter(),
+                        onClick = {
+                            // Left up, the keyboard would cover the section that opens.
+                            focusManager.clearFocus()
+                            val entry = setting.entry
+                            onOpen(
+                                entry.section,
+                                setting.title.takeUnless { entry.isSection },
+                                entry.shownBy?.let(resources::getString),
+                            )
+                        },
+                    )
                 }
             }
         }

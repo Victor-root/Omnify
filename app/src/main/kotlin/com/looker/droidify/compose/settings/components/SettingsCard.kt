@@ -4,11 +4,13 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -70,6 +72,12 @@ internal val SettingsCardSidePadding = 8.dp
 
 private val SettingsCardShape = RoundedCornerShape(28.dp)
 
+/** What a [SettingsGroupCard] leaves above its first row and below its last. */
+private val SettingsCardEndPadding = 16.dp
+
+/** What a [SettingsGroupCard] leaves between two rows. */
+private val SettingsCardRowGap = 12.dp
+
 /**
  * A card of setting rows on a touch screen, drawn as AukDialer's: standing out from the page by its own
  * shade alone, with no edge, its rows a little apart.
@@ -77,13 +85,45 @@ private val SettingsCardShape = RoundedCornerShape(28.dp)
 @Composable
 internal fun SettingsGroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(SettingsCardRowGap),
         modifier = modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.surfaceContainerLow, SettingsCardShape)
-            .padding(horizontal = SettingsCardSidePadding, vertical = 16.dp),
+            .padding(horizontal = SettingsCardSidePadding, vertical = SettingsCardEndPadding),
         content = content,
     )
+}
+
+/**
+ * The [index]th of [count] rows of a [SettingsGroupCard] that is a lazy list's items, one a row, for a card
+ * too long to be built whole at once: its own slice of the card, the slices looking like the one card.
+ */
+@Composable
+internal fun SettingsGroupCardRow(index: Int, count: Int, content: @Composable () -> Unit) {
+    val first = index == 0
+    val last = index == count - 1
+    val square = CornerSize(0)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(
+                MaterialTheme.colorScheme.surfaceContainerLow,
+                SettingsCardShape.copy(
+                    topStart = if (first) SettingsCardShape.topStart else square,
+                    topEnd = if (first) SettingsCardShape.topEnd else square,
+                    bottomStart = if (last) SettingsCardShape.bottomStart else square,
+                    bottomEnd = if (last) SettingsCardShape.bottomEnd else square,
+                ),
+            )
+            .padding(
+                start = SettingsCardSidePadding,
+                end = SettingsCardSidePadding,
+                top = if (first) SettingsCardEndPadding else 0.dp,
+                bottom = if (last) SettingsCardEndPadding else SettingsCardRowGap,
+            ),
+    ) {
+        content()
+    }
 }
 
 /** The sections of the settings, in the order the page runs through them, by name, icon and a line on
