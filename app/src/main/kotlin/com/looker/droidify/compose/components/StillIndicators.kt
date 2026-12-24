@@ -37,11 +37,13 @@ import kotlinx.coroutines.delay
  */
 
 /**
- * False once the system's animations are switched off. Read from the very scale Compose's animations
- * run at, so it is true exactly when they move, and follows a change made while the app is open.
+ * False once the system's animations are switched off, or while nobody can see them
+ * ([LocalScreenCovered]). Read from the very scale Compose's animations run at, so it is true exactly when
+ * they move, and follows a change made while the app is open.
  */
 @Composable
 fun animationsEnabled(): Boolean {
+    if (LocalScreenCovered.current()) return false
     val motion = rememberCoroutineScope().coroutineContext[MotionDurationScale] ?: return true
     return motion.scaleFactor > 0f
 }
@@ -93,8 +95,9 @@ fun LoadingDots(modifier: Modifier = Modifier, color: Color = MaterialTheme.colo
 @Composable
 internal fun rememberLitStep(): State<Int> {
     val step = remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        while (true) {
+    val covered = LocalScreenCovered.current()
+    LaunchedEffect(covered) {
+        while (!covered) {
             delay(LIT_STEP_MS)
             step.intValue = (step.intValue + 1) % LIT_STEPS
         }

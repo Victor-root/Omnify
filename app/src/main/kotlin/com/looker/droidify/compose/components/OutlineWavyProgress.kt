@@ -12,7 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.State
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -68,29 +69,8 @@ fun OutlineWavyProgressIndicator(
     color: Color = MaterialTheme.colorScheme.primary,
     trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
-    val transition = rememberInfiniteTransition(label = "outlineWavy")
-    val wavePhase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 2 * PI.toFloat(),
-        animationSpec = infiniteRepeatable(tween(WaveCycleMillis, easing = LinearEasing)),
-        label = "wavePhase",
-    )
-    val spin by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(SpinMillis, easing = LinearEasing)),
-        label = "spin",
-    )
-    val sweep by transition.animateFloat(
-        initialValue = MinSweep,
-        targetValue = MaxSweep,
-        animationSpec = infiniteRepeatable(
-            animation = tween(SweepMillis, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "sweep",
-    )
     val animated = animationsEnabled()
+    val motion = if (animated) rememberRingMotion() else null
     val lit = if (animated) null else rememberLitStep()
     // Everything but the animated values is worked out once per size, not on every frame.
     Spacer(
@@ -119,8 +99,8 @@ fun OutlineWavyProgressIndicator(
                         to = from + LIT_ARC * measure.length / LIT_STEPS
                         amplitude = 0f
                     } else if (fraction == null) {
-                        from = spin * measure.length
-                        to = from + sweep * measure.length
+                        from = (motion?.spin?.value ?: 0f) * measure.length
+                        to = from + (motion?.sweep?.value ?: MinSweep) * measure.length
                         amplitude = amplitudePx
                     } else {
                         from = 0f
@@ -128,7 +108,7 @@ fun OutlineWavyProgressIndicator(
                         amplitude = if (!animated) 0f else amplitudePx * minOf(1f, fraction / FlatEdge, (1f - fraction) / FlatEdge)
                     }
                     wave.rewind()
-                    wave.traceWave(measure, from, to, amplitude, wavelengthPx, wavePhase, stepPx)
+                    wave.traceWave(measure, from, to, amplitude, wavelengthPx, motion?.wavePhase?.value ?: 0f, stepPx)
                     drawPath(path = wave, color = color, style = stroke)
                 }
             },
@@ -160,6 +140,36 @@ private fun roundedRectPath(bounds: Rect, radius: Float): Path = Path().apply {
     lineTo(bounds.left, bounds.top + radius)
     arcTo(Rect(bounds.left, bounds.top, bounds.left + diameter, bounds.top + diameter), 180f, 90f, false)
     close()
+}
+
+/** What moves in a ring that does: its wave's phase, and the spin and the length of an indeterminate one's arc. */
+private class RingMotion(val wavePhase: State<Float>, val spin: State<Float>, val sweep: State<Float>)
+
+@Composable
+private fun rememberRingMotion(): RingMotion {
+    val transition = rememberInfiniteTransition(label = "outlineWavy")
+    val wavePhase = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 2 * PI.toFloat(),
+        animationSpec = infiniteRepeatable(tween(WaveCycleMillis, easing = LinearEasing)),
+        label = "wavePhase",
+    )
+    val spin = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(SpinMillis, easing = LinearEasing)),
+        label = "spin",
+    )
+    val sweep = transition.animateFloat(
+        initialValue = MinSweep,
+        targetValue = MaxSweep,
+        animationSpec = infiniteRepeatable(
+            animation = tween(SweepMillis, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "sweep",
+    )
+    return remember(wavePhase, spin, sweep) { RingMotion(wavePhase, spin, sweep) }
 }
 
 /**

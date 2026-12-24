@@ -28,21 +28,27 @@ import coil3.compose.AsyncImagePainter
  */
 @Composable
 fun Skeleton(modifier: Modifier = Modifier) {
-    val pulse = rememberInfiniteTransition(label = "skeleton")
-    val alpha by pulse.animateFloat(
-        initialValue = 0.10f,
-        targetValue = 0.28f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = 800), RepeatMode.Reverse),
-        label = "skeletonAlpha",
-    )
+    val pulse = if (animationsEnabled()) {
+        rememberInfiniteTransition(label = "skeleton").animateFloat(
+            initialValue = 0.10f,
+            targetValue = SKELETON_ALPHA,
+            animationSpec = infiniteRepeatable(tween(durationMillis = 800), RepeatMode.Reverse),
+            label = "skeletonAlpha",
+        )
+    } else {
+        null
+    }
     Box(
         modifier = modifier
-            .graphicsLayer { this.alpha = alpha }
+            .graphicsLayer { alpha = pulse?.value ?: SKELETON_ALPHA }
             // The text colour, faded: stands out on any background, light or dark, where a surface tone
             // nearly matched the list behind it.
             .background(MaterialTheme.colorScheme.onSurface),
     )
 }
+
+/** A [Skeleton]'s opacity at the height of its pulse, and where nothing moves. */
+private const val SKELETON_ALPHA = 0.28f
 
 /**
  * An image loaded by Coil over a [Skeleton] while its load is under way, in place of an empty (on TV,

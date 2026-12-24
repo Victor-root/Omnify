@@ -157,6 +157,8 @@ import com.looker.droidify.data.model.AppMinimal
 import com.looker.droidify.compose.components.AccentTabRow
 import com.looker.droidify.compose.components.CatalogOfflineState
 import com.looker.droidify.compose.components.DiagnosticLogDialog
+import com.looker.droidify.compose.components.KeptBuilt
+import com.looker.droidify.compose.components.LocalScreenCovered
 import com.looker.droidify.compose.components.HeaderBadge
 import com.looker.droidify.compose.components.HeaderTitleOrSync
 import com.looker.droidify.compose.components.NoSourcesState
@@ -183,6 +185,7 @@ import com.looker.droidify.utility.common.openBackgroundActivitySettings
 import com.looker.droidify.work.BatchUpdateProgress
 import kotlin.math.abs
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -248,14 +251,26 @@ fun AppListScreen(
     val homeScreenSwiping by viewModel.homeScreenSwiping.collectAsStateWithLifecycle()
     val homeTabsStyle by viewModel.homeTabsStyle.collectAsStateWithLifecycle()
     val activeSearch by viewModel.activeSearch.collectAsStateWithLifecycle()
+    // The Explore tab shows the Discover home (3 curated carousels + the categories list) by default;
+    // once the user is searching or has opened a category, it shows a flat list of apps instead. Derived
+    // so a keystroke only recomposes the screen when this flips, not on every character.
+    val isSearching = remember(viewModel.searchQuery) {
+        derivedStateOf { viewModel.searchQuery.text.isNotBlank() }
+    }.value
+    // A curated carousel's "see all" opens it as its own page (a flat list of the whole section);
+    // null means we're on the Discover home. Categories, by contrast, expand inline in the accordion.
+    val sectionView = openedSection != null
+    // That flat list lies over the Discover home, which stays built under it, where it was scrolled to.
+    val exploreListShown = isSearching || sectionView
     // One grid per tab, each keeping its own scroll position across swipes.
     val exploreGridState = rememberLazyGridState()
+    val exploreListState = rememberLazyGridState()
     val installedGridState = rememberLazyGridState()
     val updatesGridState = rememberLazyGridState()
     val externalGridState = rememberLazyGridState()
     val gridStateOf: (AppTab) -> LazyGridState = { tab ->
         when (tab) {
-            AppTab.AVAILABLE -> exploreGridState
+            AppTab.AVAILABLE -> if (exploreListShown) exploreListState else exploreGridState
             AppTab.INSTALLED -> installedGridState
             AppTab.UPDATES -> updatesGridState
             AppTab.EXTERNAL -> externalGridState
@@ -268,15 +283,6 @@ fun AppListScreen(
         gridStateOf(selectedTab).run { canScrollForward || canScrollBackward }
     }
     var searchExpanded by rememberSaveable { mutableStateOf(false) }
-    // The Explore tab shows the Discover home (3 curated carousels + the categories list) by default;
-    // once the user is searching or has opened a category, it shows a flat list of apps instead. Derived
-    // so a keystroke only recomposes the screen when this flips, not on every character.
-    val isSearching = remember(viewModel.searchQuery) {
-        derivedStateOf { viewModel.searchQuery.text.isNotBlank() }
-    }.value
-    // A curated carousel's "see all" opens it as its own page (a flat list of the whole section);
-    // null means we're on the Discover home. Categories, by contrast, expand inline in the accordion.
-    val sectionView = openedSection != null
     // Collapse the in-header search on system back (folds it back into the magnifier).
     BackHandler(enabled = searchExpanded) {
         searchExpanded = false
@@ -291,21 +297,24 @@ fun AppListScreen(
     BackHandler(enabled = tvOnly && !searchExpanded && !sectionView) {
         viewModel.toggleTvOnly()
     }
-    // Entering or leaving a section page swaps the whole list, so start it at the top. Compare against
-    // the last section we handled (saveable) rather than firing on every composition: returning from an
-    // app detail re-enters composition with the same section, and we must not snap the restored scroll
-    // position back to the top then.
-    var lastHandledSection by rememberSaveable { mutableStateOf(openedSection) }
-    LaunchedEffect(openedSection) {
-        if (openedSection != lastHandledSection) {
-            lastHandledSection = openedSection
-            exploreGridState.scrollToItem(0)
+    // The flat list opens at its top, whatever it showed before. Compare against the last one we handled
+    // (saveable) rather than firing on every composition: a recreated activity comes back with the same one,
+    // and must not snap the restored scroll position back to the top then.
+    val exploreList = openedSection ?: SEARCH_RESULTS.takeIf { isSearching }
+    var lastHandledList by rememberSaveable { mutableStateOf(exploreList) }
+    LaunchedEffect(exploreList) {
+        if (exploreList != lastHandledList) {
+            lastHandledList = exploreList
+            if (exploreList != null) exploreListState.scrollToItem(0)
             header.reveal()
         }
     }
     // Switching tab or opening search must reveal the collapsed header again — otherwise a short
     // tab (e.g. a near-empty Installed list) could leave it stuck hidden with no room to scroll up.
     header.RevealOnChange(selectedTab, searchExpanded)
+    // Shown again by the time the home comes back from under another screen.
+    val isCovered = LocalScreenCovered.current
+    LaunchedEffect(header, isCovered) { snapshotFlow(isCovered).collect { covered -> if (covered) header.show() } }
     // An intent asking for a particular tab (the "updates available" notification), read once and
     // cleared. Goes through selectTab exactly as tapping that tab does, so it lands in the same state.
     val requestedTab by PendingAppListTab.pending.collectAsStateWithLifecycle()
@@ -375,7 +384,7 @@ fun AppListScreen(
     val isRefreshingExternal by externalViewModel.isRefreshing.collectAsStateWithLifecycle()
     // External-repo updates surface in the Updates tab too (no difference from F-Droid repos), so we
     // refresh release tags on screen entry — not only when the External tab is open.
-    LaunchedEffect(Unit) {
+    LifecycleEventEffect(Lifecycle.Event.ON_START) {
         externalViewModel.refresh()
         externalViewModel.refreshInstalled()
     }
@@ -845,7 +854,15 @@ fun AppListScreen(
                 derivedStateOf { kotlin.math.abs(pagerState.currentPage - page) <= 1 }
             }
             var built by remember(page) { mutableStateOf(false) }
-            LaunchedEffect(inReach) { if (inReach) built = true }
+            LaunchedEffect(inReach) {
+                // The others ahead of the first tap on their tab, one after another, once the first page has
+                // settled and while nothing moves.
+                if (!inReach) {
+                    delay(OTHER_PAGES_DELAY_MS * page)
+                    snapshotFlow { exploreGridState.isScrollInProgress || isCovered() }.first { !it }
+                }
+                built = true
+            }
             if (!inReach && !built) return@HorizontalPager
             val tab = AppTab.entries[page]
             val tabApps = when (tab) {
@@ -866,13 +883,18 @@ fun AppListScreen(
                 isOffline && pageCatalogEmpty -> CatalogOfflineState(modifier = Modifier.padding(pagePadding))
                 if (isTelevision) !catalogReady && tab != AppTab.EXTERNAL else (isSyncing || isSyncScheduled) && pageCatalogEmpty ->
                     RepoFetchingState(syncFraction, modifier = Modifier.padding(pagePadding))
-                else ->
+                else -> {
+            // [overHome]: the flat list the Explore tab shows over its home, rather than the tab's own grid.
+            val tabGrid: @Composable (overHome: Boolean) -> Unit = { overHome ->
+            val gridState = if (tab == AppTab.AVAILABLE && !overHome) exploreGridState else gridStateOf(tab)
+            val inFront = page == pagerState.currentPage && (tab != AppTab.AVAILABLE || overHome == exploreListShown)
+            val tileStage = rememberTileStage(gridState)
             LazyVerticalGrid(
                 // A tile grid (icon + name), the same density as the Discover carousels, shared by every
                 // tab so the apps look identical everywhere. Bigger cells on TV (larger icons, fewer columns)
                 // to use the screen and stay legible from the couch.
                 columns = GridCells.Adaptive(minSize = if (isTelevision) 150.dp else 100.dp),
-                state = gridStateOf(tab),
+                state = gridState,
                 contentPadding = gridContentPadding,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
                 // Focus target for the header's D-pad "down": as a focus group, requesting focus here
@@ -883,9 +905,10 @@ fun AppListScreen(
                     // tab (e.g. "Updates" with nothing to update) the swipeable area shrank to the little
                     // centred message and the rest of the screen no longer responded to the page swipe.
                     .fillMaxSize()
-                    .then(if (page == pagerState.currentPage) Modifier.focusRequester(contentFocusRequester) else Modifier)
+                    .then(if (inFront) Modifier.focusRequester(contentFocusRequester) else Modifier)
                     .focusGroup(),
             ) {
+                val allowance = TileAllowance(tileStage)
                 // Installed package names, used to badge every tile that's already installed.
                 val installedPackages = installedVersionNames.keys
                 if (tab == AppTab.EXTERNAL) {
@@ -899,7 +922,7 @@ fun AppListScreen(
                         }
                     }
                     // Install happens on the detail screen; the grid mirrors the catalogue tabs exactly.
-                    items(items = searchedExternalApps, key = { it.key }, contentType = { "ext-tile" }) { app ->
+                    items(allowance.of(searchedExternalApps), key = { it.key }, contentType = { "ext-tile" }) { app ->
                         ExternalAppTile(
                             app = app,
                             isInstalled = app.key in externalInstalledKeys,
@@ -914,9 +937,9 @@ fun AppListScreen(
                 }
                 // Discover home (Explore tab, not searching, not on a "see all" page): the 3 curated
                 // carousels then the categories accordion. A carousel arrow opens that section as its own
-                // page; a category chevron expands its apps inline. When searching or on a section page,
-                // this is skipped and the apps render as a flat list below.
-                if (tab == AppTab.AVAILABLE && !isSearching && !sectionView) {
+                // page; a category chevron expands its apps inline. What a search finds, or a section
+                // page, is a flat list in a grid of its own over this one ([overHome]).
+                if (tab == AppTab.AVAILABLE && !overHome) {
                     // Breathing room below the header: the first carousel's round "see all" button
                     // otherwise sits glued to the tabs.
                     item(span = { GridItemSpan(maxLineSpan) }, key = "discover-top-gap") {
@@ -1172,7 +1195,7 @@ fun AppListScreen(
                 }
                 val showEmpty = when (tab) {
                     AppTab.AVAILABLE ->
-                        isSearching && !sectionView && activeSearch.isNotEmpty() &&
+                        overHome && isSearching && !sectionView && activeSearch.isNotEmpty() &&
                             tabApps.isEmpty() && searchedExternalApps.isEmpty()
                     AppTab.INSTALLED -> tabApps.isEmpty() && searchedInstalledExternal.isEmpty() && deviceApps.isEmpty()
                     // The tiles rather than the lists: the last updated app shrinks away before anything
@@ -1252,15 +1275,10 @@ fun AppListScreen(
                 // The Explore tab ends at the categories accordion — no flat grid under the Discover home.
                 // A flat list of app tiles appears when searching (search results) or on a carousel "see
                 // all" page (the whole section). The Installed/Updates tabs use the same tiles.
-                if (tab == AppTab.AVAILABLE) {
-                    // The favourites carousel's own "see all" reuses the exact list already backing it
-                    // ([favouriteApps]/[favouriteExternalApps]) rather than a fresh query, so the row and
-                    // this page can never disagree.
-                    val flatList = when {
-                        sectionView -> openedSectionApps
-                        isSearching -> tabApps
-                        else -> emptyList()
-                    }
+                if (tab == AppTab.AVAILABLE && overHome) {
+                    // The favourites page lists the carousel's own apps instead, further down, so the row and
+                    // the page can never disagree.
+                    val flatList = if (sectionView) openedSectionApps else tabApps
                     // A "see all" page runs its query after opening, so on a slow device it's briefly empty.
                     // These sections always have apps (the carousel only appears when non-empty), so an empty
                     // list here means "still loading" — show a spinner so the page never looks blank/broken.
@@ -1300,7 +1318,7 @@ fun AppListScreen(
                     // Unlike every other section, which is catalogue apps then external apps as two
                     // separate groups, because only this one lets the user reorder them at all.
                     if (openedSection == SECTION_FAVOURITES) {
-                        items(items = sortedFavourites, key = { it.key }, contentType = { "fav-tile" }) { item ->
+                        items(allowance.of(sortedFavourites), key = { it.key }, contentType = { "fav-tile" }) { item ->
                             when (item) {
                                 is FavouriteApp.Catalogue -> CatalogAppTile(
                                     app = item.app,
@@ -1324,7 +1342,7 @@ fun AppListScreen(
                         }
                     } else {
                         items(
-                            items = flatList,
+                            items = allowance.of(flatList),
                             key = { it.appId },
                             contentType = { "app-tile" },
                         ) { app ->
@@ -1343,7 +1361,7 @@ fun AppListScreen(
                     // order every carousel mixing the two uses.
                     if (isSearching && !sectionView) {
                         items(
-                            items = searchedExternalApps,
+                            items = allowance.of(searchedExternalApps),
                             key = { "search-ext-${it.key}" },
                             contentType = { "ext-tile" },
                         ) { app ->
@@ -1358,9 +1376,9 @@ fun AppListScreen(
                             )
                         }
                     }
-                } else {
+                } else if (tab != AppTab.AVAILABLE) {
                     items(
-                        items = if (tab == AppTab.UPDATES) appTiles else installedTiles,
+                        items = allowance.of(if (tab == AppTab.UPDATES) appTiles else installedTiles),
                         key = { it.item.appId },
                         contentType = { "app-tile" },
                     ) { tile ->
@@ -1399,7 +1417,7 @@ fun AppListScreen(
                 // Tracked sources installed on the device, after the catalogue's own on the Installed tab.
                 if (tab == AppTab.INSTALLED) {
                     items(
-                        items = searchedInstalledExternal,
+                        items = allowance.of(searchedInstalledExternal),
                         key = { "ext-${it.key}" },
                         contentType = { "ext-tile" },
                     ) { app ->
@@ -1423,7 +1441,7 @@ fun AppListScreen(
                             modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
                         )
                     }
-                    items(items = deviceApps, key = { "device-${it.packageName}" }, contentType = { "device-tile" }) { app ->
+                    items(allowance.of(deviceApps), key = { "device-${it.packageName}" }, contentType = { "device-tile" }) { app ->
                         DeviceAppTile(
                             app = app,
                             onClick = {
@@ -1440,7 +1458,7 @@ fun AppListScreen(
                 // External-repo updates, shown alongside the F-Droid ones on the Updates tab.
                 if (tab == AppTab.UPDATES) {
                     items(
-                        items = externalUpdateTiles,
+                        items = allowance.of(externalUpdateTiles),
                         key = { "ext-${it.item.key}" },
                         contentType = { "ext-tile" },
                     ) { tile ->
@@ -1466,6 +1484,14 @@ fun AppListScreen(
                     }
                 }
             }
+            }
+            if (tab == AppTab.AVAILABLE) {
+                KeptBuilt(isCovered = { exploreListShown }, isOnTop = !exploreListShown) { tabGrid(false) }
+                if (exploreListShown) tabGrid(true)
+            } else {
+                tabGrid(false)
+            }
+                }
             }
                 }
             }
@@ -2425,6 +2451,12 @@ private fun BackgroundChecksBanner(onOpenSettings: () -> Unit, onDismiss: () -> 
 
 /** How long the Updates tab's "Update all" button takes to fade out with the last update, or in with the first. */
 internal const val UPDATE_ALL_FADE_MS = 250
+
+/** How long after the home shows each page further than the next one is built, one such delay apart. */
+private const val OTHER_PAGES_DELAY_MS = 1500L
+
+/** The Explore tab's flat list, when it is a search's results rather than a section's page. */
+private const val SEARCH_RESULTS = "search"
 
 /** The share of the button's content colour its progress ring's track takes, on the accent. */
 private const val PROGRESS_TRACK_ALPHA = 0.3f

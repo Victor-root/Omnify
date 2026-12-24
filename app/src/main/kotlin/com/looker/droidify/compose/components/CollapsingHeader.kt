@@ -21,6 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.looker.droidify.compose.theme.LocalEdgeToEdge
 import com.looker.droidify.compose.theme.LocalHeaderAway
 import com.looker.droidify.compose.theme.LocalIsTelevision
@@ -165,22 +168,26 @@ private fun CollapsingHeaderStatusBar(scrollBehavior: TopAppBarScrollBehavior, e
     val headerAway = LocalHeaderAway.current
     val statusBarPx = WindowInsets.statusBars.getTop(LocalDensity.current)
     val owner = remember { Any() }
-    LaunchedEffect(scrollBehavior, statusBarContent, headerAway, statusBarPx, edgeToEdge) {
-        try {
-            snapshotFlow {
-                val headerHeightPx = -scrollBehavior.state.heightOffsetLimit
-                val offsetPx = scrollBehavior.state.heightOffset
-                val headerBottomPx = offsetPx + headerHeightPx
-                headerHeightPx > 0f && if (edgeToEdge) {
-                    statusBarPx > 0 && statusBarPx - headerBottomPx > statusBarPx / 2f
-                } else {
-                    offsetPx < 0f
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(scrollBehavior, statusBarContent, headerAway, statusBarPx, edgeToEdge, lifecycle) {
+        // Only while the screen shows: the home stays composed under the others (see HomeLayer).
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            try {
+                snapshotFlow {
+                    val headerHeightPx = -scrollBehavior.state.heightOffsetLimit
+                    val offsetPx = scrollBehavior.state.heightOffset
+                    val headerBottomPx = offsetPx + headerHeightPx
+                    headerHeightPx > 0f && if (edgeToEdge) {
+                        statusBarPx > 0 && statusBarPx - headerBottomPx > statusBarPx / 2f
+                    } else {
+                        offsetPx < 0f
+                    }
+                }.collect { away ->
+                    if (edgeToEdge) statusBarContent.publish(owner, away) else headerAway.publish(owner, away)
                 }
-            }.collect { away ->
-                if (edgeToEdge) statusBarContent.publish(owner, away) else headerAway.publish(owner, away)
+            } finally {
+                if (edgeToEdge) statusBarContent.release(owner) else headerAway.release(owner)
             }
-        } finally {
-            if (edgeToEdge) statusBarContent.release(owner) else headerAway.release(owner)
         }
     }
 }
