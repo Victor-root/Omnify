@@ -6,7 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -21,25 +21,34 @@ import kotlinx.coroutines.flow.first
 @Composable
 fun rememberBuildStage(state: LazyGridState): Int {
     val row = (LocalConfiguration.current.screenWidthDp / TILE_WIDTH_DP).coerceAtLeast(MIN_TILES_A_FRAME)
-    return rememberBuildStage(state, row, { state.canScrollForward }, { state.layoutInfo.totalItemsCount })
+    return rememberBuildStage(
+        aFrame = row,
+        isScrolled = remember(state) { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0 },
+        fillsScreen = { state.canScrollForward },
+        itemCount = { state.layoutInfo.totalItemsCount },
+    )
 }
 
 /** The same for the rows of a list. */
 @Composable
-fun rememberBuildStage(state: LazyListState): Int =
-    rememberBuildStage(state, ROWS_A_FRAME, { state.canScrollForward }, { state.layoutInfo.totalItemsCount })
+fun rememberBuildStage(state: LazyListState): Int = rememberBuildStage(
+    aFrame = ROWS_A_FRAME,
+    isScrolled = remember(state) { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0 },
+    fillsScreen = { state.canScrollForward },
+    itemCount = { state.layoutInfo.totalItemsCount },
+)
 
-/** Saved with the list, so one coming back shows everything at once and gets its scroll position back. */
+/** [isScrolled] when the list comes back to a place further down, which it needs everything above to reach. */
 @Composable
 private fun rememberBuildStage(
-    state: Any,
     aFrame: Int,
+    isScrolled: Boolean,
     fillsScreen: () -> Boolean,
     itemCount: () -> Int,
 ): Int {
-    var built by rememberSaveable { mutableIntStateOf(aFrame) }
+    var built by remember { mutableIntStateOf(if (isScrolled) EVERYTHING else aFrame) }
     if (built != EVERYTHING) {
-        LaunchedEffect(state, aFrame) {
+        LaunchedEffect(aFrame) {
             while (!fillsScreen()) {
                 // As many as there may be are there: a list that is short, or not read yet, waits for more.
                 snapshotFlow(itemCount).first { it >= built }

@@ -20,7 +20,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.focusGroup
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -123,7 +121,8 @@ import com.looker.droidify.compose.settings.components.rememberSettingsSearchSta
 import com.looker.droidify.compose.settings.components.settingRowClick
 import com.looker.droidify.compose.settings.components.settingRowPadding
 import com.looker.droidify.compose.settings.components.settingTitleStyle
-import com.looker.droidify.compose.settings.components.settingsCard
+import com.looker.droidify.compose.components.rememberBuildStage
+import com.looker.droidify.compose.settings.components.SettingsListScope
 import com.looker.droidify.compose.settings.components.settingsIndex
 import com.looker.droidify.compose.settings.components.settingsTarget
 import com.looker.droidify.compose.settings.components.shownSettingsSections
@@ -363,7 +362,7 @@ fun SettingsScreen(
     BackHandler(enabled = search.expanded) { search.close() }
 
     // Everything the settings list shows for [shownSection]: on a phone, the list of sections for null.
-    val settingsItems: LazyListScope.(SettingsSection?) -> Unit = { shownSection ->
+    val settingsItems: SettingsListScope.(SettingsSection?) -> Unit = { shownSection ->
         // Battery-optimisation exemption is a phone/handheld concern; Android TV has no such
         // setting, so never nag about it there.
         if (
@@ -928,7 +927,7 @@ fun SettingsScreen(
                 row { VersionFooter(onEasterEgg = onOpenEasterEgg) }
             }
         }
-        item { Spacer(Modifier.height(16.dp)) }
+        item(isLast = true) { Spacer(Modifier.height(16.dp)) }
     }
 
     val listModifier = Modifier
@@ -960,7 +959,7 @@ fun SettingsScreen(
                             state = settingsListState,
                             contentPadding = PaddingValues(start = 24.dp, end = TvOverscan, top = TvOverscan, bottom = TvOverscan),
                             modifier = Modifier.weight(1f).fillMaxHeight().then(listModifier),
-                        ) { settingsItems(tvSection) }
+                        ) { SettingsListScope(this, isTelevision = true).settingsItems(tvSection) }
                     }
                 }
             }
@@ -1020,21 +1019,23 @@ fun SettingsScreen(
             ) { contentPadding ->
                 FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
                 val list: @Composable () -> Unit = {
+                    val listState = if (section == null) indexListState else settingsListState
+                    // All of it at once for a row a search result leads to, which has to be found in it.
+                    val buildStage = rememberBuildStage(listState).takeIf { settingsTarget.section == null }
                     CompositionLocalProvider(LocalSettingsTarget provides settingsTarget) {
                         LazyColumn(
-                            state = if (section == null) indexListState else settingsListState,
+                            state = listState,
                             contentPadding = PaddingValues(
                                 start = 16.dp,
                                 end = 16.dp,
                                 top = 16.dp,
                                 bottom = 16.dp + contentPadding.calculateBottomPadding(),
                             ),
-                            verticalArrangement = Arrangement.spacedBy(20.dp),
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(contentPadding.aroundScroll())
                                 .then(listModifier),
-                        ) { settingsItems(section) }
+                        ) { SettingsListScope(this, isTelevision = false, buildStage ?: Int.MAX_VALUE).settingsItems(section) }
                     }
                 }
                 if (section != null) {

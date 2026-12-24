@@ -96,6 +96,8 @@ private suspend fun LazyListState.findRow(target: SettingsTarget): Boolean {
     var index = 0
     while (target.row?.isAttached != true) {
         if (index >= layoutInfo.totalItemsCount) return false
+        // Everything on screen has been looked at: on to what comes below it.
+        if (index > 0) index = maxOf(index, (layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) + 1)
         scrollToItem(index++)
         // One frame to compose the item, the next to have its place.
         withFrameNanos {}
