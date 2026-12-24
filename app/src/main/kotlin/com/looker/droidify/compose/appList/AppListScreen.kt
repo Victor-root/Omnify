@@ -135,6 +135,7 @@ import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.animationsEnabled
 import com.looker.droidify.compose.components.TabPager
 import com.looker.droidify.compose.components.rememberBuildStage
+import com.looker.droidify.compose.components.rememberReplacedByRow
 import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.compose.components.accentFill
 import com.looker.droidify.compose.components.rememberTvTyping
@@ -161,6 +162,7 @@ import com.looker.droidify.compose.components.CatalogOfflineState
 import com.looker.droidify.compose.components.DiagnosticLogDialog
 import com.looker.droidify.compose.components.BuildAllowance
 import com.looker.droidify.compose.components.KeptBuilt
+import com.looker.droidify.compose.components.StayAtTop
 import com.looker.droidify.compose.components.LocalScreenCovered
 import com.looker.droidify.compose.components.HeaderBadge
 import com.looker.droidify.compose.components.HeaderTitleOrSync
@@ -861,6 +863,21 @@ fun AppListScreen(
             val gridState = if (tab == AppTab.AVAILABLE && !overHome) exploreGridState else gridStateOf(tab)
             val inFront = page == pagerState.currentPage && (tab != AppTab.AVAILABLE || overHome == exploreListShown)
             val buildStage = rememberBuildStage(gridState)
+            // What [overHome] lists. The favourites page lists the carousel's own apps instead, further down,
+            // so the row and the page can never disagree.
+            val flatList = when {
+                !overHome -> emptyList()
+                sectionView -> openedSectionApps
+                else -> rememberReplacedByRow(tabApps, gridState, key = { it.appId })
+            }
+            gridState.StayAtTop(
+                when (tab) {
+                    AppTab.AVAILABLE -> flatList
+                    AppTab.INSTALLED -> installedTiles
+                    AppTab.UPDATES -> appTiles
+                    AppTab.EXTERNAL -> searchedExternalApps
+                },
+            )
             LazyVerticalGrid(
                 // A tile grid (icon + name), the same density as the Discover carousels, shared by every
                 // tab so the apps look identical everywhere. Bigger cells on TV (larger icons, fewer columns)
@@ -1247,9 +1264,6 @@ fun AppListScreen(
                 // A flat list of app tiles appears when searching (search results) or on a carousel "see
                 // all" page (the whole section). The Installed/Updates tabs use the same tiles.
                 if (tab == AppTab.AVAILABLE && overHome) {
-                    // The favourites page lists the carousel's own apps instead, further down, so the row and
-                    // the page can never disagree.
-                    val flatList = if (sectionView) openedSectionApps else tabApps
                     // A "see all" page runs its query after opening, so on a slow device it's briefly empty.
                     // These sections always have apps (the carousel only appears when non-empty), so an empty
                     // list here means "still loading" — show a spinner so the page never looks blank/broken.

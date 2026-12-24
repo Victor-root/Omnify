@@ -108,7 +108,7 @@ fun rememberTabPages(selected: Int, pageCount: Int, onSettle: (Int) -> Unit): Ta
  * The [pages] themselves, each of [content]. One is built as it is first shown or swiped to, or else ahead of
  * time: some time after the pages show, one after another, while [isIdle] and nobody is elsewhere. It is
  * then kept: building a page on the tap that picks it, or again each time it came back, stopped the screen
- * for a tenth to a fifth of a second.
+ * for a tenth to a fifth of a second. Out of sight, a page is not told what changes until it shows again.
  */
 @Composable
 fun TabPager(
@@ -128,20 +128,28 @@ fun TabPager(
             .fillMaxSize()
             .graphicsLayer { alpha = pages.alpha },
     ) { page ->
-        if (pages.isBuilt(page, isIdle)) content(page)
+        val showing = pages.isShowing(page)
+        val built = pages.isBuilt(page, showing, isIdle)
+        if (showing || built) {
+            HeldWhileHidden(isHidden = !showing) { content(page) }
+        }
     }
 }
 
+/** Whether [page] is on screen, or about to be under a finger's drag. */
 @Composable
-private fun TabPages.isBuilt(page: Int, isIdle: () -> Boolean): Boolean {
+private fun TabPages.isShowing(page: Int): Boolean = remember(page) {
+    derivedStateOf {
+        page == pager.currentPage ||
+            pager.isScrollInProgress && !pillGliding && abs(page - pager.currentPage) == 1
+    }
+}.value
+
+/** Whether [page] has shown already, or its time to be built ahead has come. */
+@Composable
+private fun TabPages.isBuilt(page: Int, showing: Boolean, isIdle: () -> Boolean): Boolean {
     val isCovered = LocalScreenCovered.current
     val currentIsIdle by rememberUpdatedState(isIdle)
-    val showing by remember(page) {
-        derivedStateOf {
-            page == pager.currentPage ||
-                pager.isScrollInProgress && !pillGliding && abs(page - pager.currentPage) == 1
-        }
-    }
     var built by remember(page) { mutableStateOf(false) }
     if (!built) {
         LaunchedEffect(showing) {
@@ -152,7 +160,7 @@ private fun TabPages.isBuilt(page: Int, isIdle: () -> Boolean): Boolean {
             built = true
         }
     }
-    return showing || built
+    return built
 }
 
 /** How long after the shown page the next one is built, and each further one after that. */

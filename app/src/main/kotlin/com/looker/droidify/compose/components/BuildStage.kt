@@ -4,8 +4,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -20,9 +22,8 @@ import kotlinx.coroutines.flow.first
  */
 @Composable
 fun rememberBuildStage(state: LazyGridState): Int {
-    val row = (LocalConfiguration.current.screenWidthDp / TILE_WIDTH_DP).coerceAtLeast(MIN_TILES_A_FRAME)
     return rememberBuildStage(
-        aFrame = row,
+        aFrame = tilesPerFrame(),
         isScrolled = remember(state) { state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0 },
         fillsScreen = { state.canScrollForward },
         itemCount = { state.layoutInfo.totalItemsCount },
@@ -60,6 +61,54 @@ private fun rememberBuildStage(
     }
     return built
 }
+
+/**
+ * [items] taking the place of the ones the grid of [state] showed before a row a frame, the others standing
+ * where they were until it is their turn. A search finding other apps at every letter otherwise built a
+ * screenful of tiles anew in one frame, up to a tenth of a second long on a mid-range phone.
+ */
+@Composable
+fun <T> rememberReplacedByRow(items: List<T>, state: LazyGridState, key: (T) -> Any): List<T> {
+    val row = tilesPerFrame()
+    var shown by remember { mutableStateOf(items) }
+    LaunchedEffect(items) {
+        val before = shown
+        if (before === items) return@LaunchedEffect
+        val onScreen = minOf(items.size, state.layoutInfo.visibleItemsInfo.size)
+        for (replaced in row until onScreen step row) {
+            shown = items.subList(0, replaced).followedBy(before.drop(replaced), key)
+            withFrameNanos { }
+        }
+        shown = items
+    }
+    return shown
+}
+
+/**
+ * Leaves a grid at its top there when [items] change. A grid holds on to its first tile wherever that one
+ * goes: a search cleared left the full list scrolled down to the first app it had found.
+ */
+@Composable
+fun LazyGridState.StayAtTop(items: List<*>) {
+    val last = remember { arrayOf(items) }
+    SideEffect {
+        if (items !== last[0]) {
+            last[0] = items
+            if (firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0) requestScrollToItem(0)
+        }
+    }
+}
+
+/** This list then [others], less the ones already in it. */
+private fun <T> List<T>.followedBy(others: List<T>, key: (T) -> Any): List<T> {
+    val own = mapTo(HashSet(), key)
+    return this + others.filter { key(it) !in own }
+}
+
+/** A row of tiles, as many as a frame of a mid-range phone can take. */
+@Composable
+private fun tilesPerFrame(): Int =
+    (LocalConfiguration.current.screenWidthDp / TILE_WIDTH_DP).coerceAtLeast(MIN_TILES_A_FRAME)
 
 /** Hands out what a list may build yet ([limit], see [rememberBuildStage]) to its parts, one after another. */
 class BuildAllowance(private var limit: Int) {

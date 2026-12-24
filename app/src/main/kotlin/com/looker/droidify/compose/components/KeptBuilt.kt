@@ -22,8 +22,8 @@ val LocalScreenCovered = staticCompositionLocalOf<() -> Boolean> { { false } }
 /**
  * Keeps [content] built while something else is over it, for what is too heavy to be built again on the way
  * back. While [isCovered], fully out of sight, it is not drawn and what moves in it stands still
- * ([LocalScreenCovered]). While not [isOnTop], covered or on its way there or back, it takes no touch and is
- * not read out.
+ * ([LocalScreenCovered]). While not [isOnTop], covered or on its way there or back, it takes no touch, is not
+ * read out and is not given what changes meanwhile (see [HeldWhileHidden]).
  */
 @Composable
 fun KeptBuilt(
@@ -43,6 +43,22 @@ fun KeptBuilt(
             .then(if (isOnTop) Modifier else Modifier.clearAndSetSemantics {})
             .swallowTouches(!isOnTop),
     ) {
-        CompositionLocalProvider(LocalScreenCovered provides covered, content = content)
+        CompositionLocalProvider(LocalScreenCovered provides covered) {
+            HeldWhileHidden(isHidden = !isOnTop, content = content)
+        }
     }
 }
+
+/**
+ * [content] as it last was in sight while [isHidden], its latest version waiting for it to be seen again: what
+ * a hidden part of the screen is made of would otherwise be composed again each time anything it is given
+ * changes, at every letter typed in the search for the tabs out of sight.
+ */
+@Composable
+fun HeldWhileHidden(isHidden: Boolean, content: @Composable () -> Unit) {
+    val held = remember { Held(content) }
+    if (!isHidden) held.content = content
+    held.content()
+}
+
+private class Held(var content: @Composable () -> Unit)
