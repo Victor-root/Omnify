@@ -1,10 +1,8 @@
 package com.looker.droidify.compose.externalApps
 
-import android.content.Context
 import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.SystemClock
-import android.view.MotionEvent
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -33,43 +31,6 @@ import com.looker.droidify.utility.text.ReadmeHtmlSanitizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-
-/**
- * A WebView sized exactly to its content (see [ReadmeWebView]'s doc): it never needs to scroll
- * itself, so a mouse wheel over it should scroll the surrounding page, not the WebView. Chromium
- * handles that fling internally regardless of touch nested-scroll settings, so on a device with a
- * mouse it grabbed the wheel and scrolled its own (non-existent) overflow, visually detaching from
- * the rest of the page. Intercepting the raw scroll axis and forwarding it to [onWheelScroll]
- * keeps the whole screen scrolling as one, matching touch behaviour.
- */
-private class NonScrollingWebView(context: Context) : WebView(context) {
-    var onWheelScroll: ((Float) -> Unit)? = null
-
-    /** Told when the page has scrolled inside the WebView, which is only so while it is shorter than its content. */
-    var onInternalScroll: (() -> Unit)? = null
-
-    /** Which page is being measured, so that the checks of one page stop once another comes in. */
-    var pageGeneration = 0
-
-    override fun onScrollChanged(left: Int, top: Int, oldLeft: Int, oldTop: Int) {
-        super.onScrollChanged(left, top, oldLeft, oldTop)
-        if (top != 0) onInternalScroll?.invoke()
-    }
-
-    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
-        if (event.action == MotionEvent.ACTION_SCROLL) {
-            val vscroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL)
-            if (vscroll != 0f) {
-                onWheelScroll?.invoke(-vscroll * WheelScrollFactorPx)
-                return true
-            }
-        }
-        return super.onGenericMotionEvent(event)
-    }
-}
-
-/** Roughly one text line per wheel notch — mirrors the platform's own View.scrollBy sizing. */
-private const val WheelScrollFactorPx = 60f
 
 /** How often a page's height is read while it is laid out, until it reads the same this many times in a row
  *  or this many reads have passed. */
@@ -187,9 +148,9 @@ fun ReadmeWebView(
         // mitigation react-native-webview shipped at scale for the same crash (their PR #2874).
         factory = { context ->
             val createdAt = if (BuildConfig.DIAGNOSTICS) SystemClock.elapsedRealtime() else 0L
-            val web = NonScrollingWebView(context).also {
+            val web = ReadmeWebViewKeeper.take(context).also {
                 if (BuildConfig.DIAGNOSTICS) {
-                    DiagnosticLog.log("WebView created in ${SystemClock.elapsedRealtime() - createdAt} ms")
+                    DiagnosticLog.log("WebView ready in ${SystemClock.elapsedRealtime() - createdAt} ms")
                 }
             }.apply {
                 settings.apply {
@@ -251,6 +212,8 @@ fun ReadmeWebView(
                 }
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView, url: String?) {
+                        // The empty page a kept WebView waited with.
+                        if (shownDocument == null) return
                         if (BuildConfig.DIAGNOSTICS) {
                             DiagnosticLog.log(
                                 "WebView page finished ${SystemClock.elapsedRealtime() - createdAt} ms after creation",
@@ -324,28 +287,25 @@ fun ReadmeWebView(
             // The child can be gone: onRenderProcessGone below detaches and destroys it when its
             // renderer process dies, and this update block can still run once more before the caller's
             // onRendererGone state swap removes this composable from composition entirely.
-            val web = frame.getChildAt(0) as? WebView ?: return@AndroidView
+            val web = frame.getChildAt(0) as? NonScrollingWebView ?: return@AndroidView
             // Keep the live setting in sync even if the user flips it in Settings and returns to an
             // already-composed screen (factory only runs once, at first creation).
             web.settings.javaScriptEnabled = allowJavaScript
             // Reload only when the rendered document actually changes (not on every recomposition).
             val page = document
-            if (page != null && web.tag != page) {
-                web.tag = page
+            if (page != null && web.shownDocument != page) {
+                web.shownDocument = page
                 web.loadDataWithBaseURL(baseUrl, page, "text/html", "UTF-8", null)
             }
         },
-        // Detach from the view hierarchy before destroying, not just destroy() alone: a WebView still
-        // attached when destroy() runs can have RenderThread try to draw its (now torn-down) native
-        // hardware layer on the very next frame, a null-deref SIGSEGV crash confirmed on a real Android TV
-        // device navigating away from this screen. stopLoading() first: an in-flight page load can also
-        // touch native state mid-teardown otherwise. (Null child: already torn down by
-        // onRenderProcessGone — nothing left to release.)
+        // Out of the view hierarchy before anything else: a WebView torn down while still attached can have
+        // RenderThread draw its native hardware layer on the very next frame, a null-deref SIGSEGV crash
+        // confirmed on a real Android TV device navigating away from this screen. (Null child: already torn
+        // down by onRenderProcessGone, nothing left to give back.)
         onRelease = { frame ->
-            (frame.getChildAt(0) as? WebView)?.let { web ->
-                web.stopLoading()
+            (frame.getChildAt(0) as? NonScrollingWebView)?.let { web ->
                 frame.removeView(web)
-                web.destroy()
+                ReadmeWebViewKeeper.giveBack(web)
             }
         },
     )
