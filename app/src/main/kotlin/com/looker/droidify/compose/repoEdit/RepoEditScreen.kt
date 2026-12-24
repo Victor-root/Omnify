@@ -48,7 +48,6 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
 import com.looker.droidify.compose.components.SpinnerOrDots
-import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.tvDpadDownTo
@@ -157,12 +156,7 @@ fun RepoEditScreen(
         },
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize()) {
-            // Its own, edge-to-edge-aware padding (see forFloatingBackground's doc comment) — not the
-            // real content's paddingValues below, so the wash reaches a transparent navigation bar
-            // instead of stopping short of it.
-            if (!isTelevision) FloatingAppCardsBackground(
-                Modifier.padding(paddingValues.forFloatingBackground()),
-            )
+            if (!isTelevision) FloatingAppCardsBackground(paddingValues)
             // The keyboard is kept clear of by the window itself panning (adjustPan, see the manifest).
             Box(
                 modifier = Modifier

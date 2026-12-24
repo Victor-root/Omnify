@@ -38,7 +38,6 @@ import com.looker.droidify.R
 import com.looker.droidify.compose.appList.AppMinimalIcon
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
-import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.TvInitialFocus
 import com.looker.droidify.compose.components.tvDpadDownTo
@@ -90,7 +89,7 @@ fun HiddenAppsScreen(
             },
         ) { contentPadding ->
             if (!isTelevision) {
-                FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
+                FloatingAppCardsBackground(contentPadding)
             }
             if (hiddenApps.isEmpty()) {
                 Box(

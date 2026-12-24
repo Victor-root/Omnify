@@ -48,7 +48,6 @@ import com.looker.droidify.compose.appList.curatedCarouselTitle
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
 import com.looker.droidify.compose.components.TvInitialFocus
-import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.components.tvFocusFill
@@ -112,7 +111,7 @@ fun ExploreCarouselsScreen(
             },
         ) { contentPadding ->
             if (!isTelevision) {
-                FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
+                FloatingAppCardsBackground(contentPadding)
             }
             val names = remember(categories) { categories.associate { it.defaultName to it.name } }
             LazyColumn(

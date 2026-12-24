@@ -36,7 +36,6 @@ import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.TvInitialFocus
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.aroundScroll
-import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.tvDpadDownTo
 import com.looker.droidify.compose.theme.AccentBarHeight
@@ -83,7 +82,7 @@ fun CategoryAppsScreen(
             },
         ) { contentPadding ->
             if (!isTelevision) {
-                FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
+                FloatingAppCardsBackground(contentPadding)
             }
             val loaded = apps
             val gridState = rememberLazyGridState()

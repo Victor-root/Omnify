@@ -525,7 +525,7 @@ fun DroidifyTheme(
                 // content behind them) — this
                 // only actually works, though, when every screen's own content genuinely reaches that
                 // area instead of stopping short of it: see
-                // [com.looker.droidify.compose.components.forFloatingBackground]'s doc comment for a real
+                // [com.looker.droidify.compose.components.FloatingAppCardsBackground]'s BackdropFrame for a real
                 // bug that looked exactly like an OEM/vendor navigation-bar limitation (confirmed opaque
                 // and theme-independent on a real device) but was actually every screen's own Scaffold
                 // painting its default, theme-neutral containerColor under the bar while their real

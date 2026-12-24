@@ -42,7 +42,6 @@ import com.looker.droidify.compose.components.PremiumCard
 import com.looker.droidify.compose.components.ScrollToTopFab
 import com.looker.droidify.compose.components.SectionHeading
 import com.looker.droidify.compose.components.aroundScroll
-import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.tvActionFocusScale
 import com.looker.droidify.compose.theme.AccentBarHeight
@@ -83,7 +82,7 @@ fun DeviceAppScreen(
         },
         floatingActionButton = { ScrollToTopFab(scrollState, header) },
     ) { contentPadding ->
-        FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
+        FloatingAppCardsBackground(contentPadding)
         if (details == null) return@Scaffold
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

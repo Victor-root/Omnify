@@ -50,7 +50,6 @@ import com.looker.droidify.compose.components.TabPager
 import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.compose.components.htmlPlainText
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
-import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.tvDpadDownTo
@@ -157,7 +156,7 @@ fun ExternalAccountDetailScreen(
             }
         },
     ) { paddingValues ->
-        FloatingAppCardsBackground(Modifier.padding(paddingValues.forFloatingBackground()))
+        FloatingAppCardsBackground(paddingValues)
         val currentAccount = account
         when {
             currentAccount == null -> {

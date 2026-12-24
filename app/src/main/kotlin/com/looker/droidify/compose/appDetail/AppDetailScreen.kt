@@ -138,7 +138,6 @@ import com.looker.droidify.compose.components.ScrollAnchor
 import com.looker.droidify.compose.components.SectionHeading
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
-import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.HeroCard
 import com.looker.droidify.compose.components.HeroStatsRow
 import com.looker.droidify.compose.components.HideAppAction
@@ -588,7 +587,7 @@ fun AppDetailScreen(
         },
         floatingActionButton = { ScrollToTopFab(scrollState, header) },
     ) { padding ->
-        FloatingAppCardsBackground(Modifier.padding(padding.forFloatingBackground()))
+        FloatingAppCardsBackground(padding)
         when (state) {
             AppDetailState.Loading -> {
                 Box(

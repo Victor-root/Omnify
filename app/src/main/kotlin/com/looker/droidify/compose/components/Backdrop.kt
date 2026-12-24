@@ -86,6 +86,8 @@ internal class Backdrop(
     private val tones: BackdropTones,
     private val size: Size,
     private val density: Float,
+    /** How far above the backdrop's own top it is drawn on, behind the header (see BackdropFrame). */
+    private val above: Float = 0f,
 ) {
     private val w = size.width
     private val h = size.height
@@ -180,7 +182,9 @@ internal class Backdrop(
     }
 
     fun DrawScope.drawBackdrop(phase: Float) {
-        drawRect(tones.base)
+        val top = Offset(0f, -above)
+        val whole = Size(w, h + above)
+        drawRect(tones.base, top, whole)
         when (style) {
             BackgroundStyle.HALO -> halo(phase)
             BackgroundStyle.CONTOUR -> contour(phase)
@@ -196,7 +200,7 @@ internal class Backdrop(
         }
         // A fine grain keeps the large smooth gradients from looking like plastic. Left off on the black
         // theme, whose whole point is pixels that stay off.
-        if (!tones.black) drawRect(GrainBrush, alpha = tones.pick(0.05f, 0.035f))
+        if (!tones.black) drawRect(GrainBrush, top, whole, alpha = tones.pick(0.05f, 0.035f))
     }
 
     /** For the glows that drift with the phase, which are built again on every frame. */
@@ -238,7 +242,7 @@ internal class Backdrop(
             w * 0.1f - drift * sin(phase), h * 0.95f - drift * cos(phase), w * 1.05f,
             tones.tone(-30f, tones.pick(0.36f, 0.82f), tones.pick(0.5f, 0.6f)),
         )
-        if (tones.dark) drawRect(haloVignette)
+        if (tones.dark) drawRect(haloVignette, Offset(0f, -above), Size(w, h + above))
     }
 
     private fun DrawScope.silk(phase: Float) {
@@ -322,7 +326,7 @@ internal class Backdrop(
         val focus = Offset(w * 0.2f, h * 0.15f)
         val reach = hypot(w, h) * 0.9f
         val buckets = List(DotLevels + 1) { mutableListOf<Offset>() }
-        var y = spacing / 2
+        var y = spacing / 2 - ceil(above / spacing) * spacing
         while (y < h) {
             var x = spacing / 2
             while (x < w) {

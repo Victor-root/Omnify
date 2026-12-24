@@ -114,7 +114,6 @@ import com.looker.droidify.compose.components.ScrollAnchor
 import com.looker.droidify.compose.components.keepsScrollPlace
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.aroundScroll
-import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.HeroCard
 import com.looker.droidify.compose.components.HeroStatsRow
 import com.looker.droidify.compose.components.HideAppAction
@@ -538,7 +537,7 @@ fun ExternalAppDetailScreen(
         },
         floatingActionButton = { ScrollToTopFab(scrollState, header) },
     ) { contentPadding ->
-        FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
+        FloatingAppCardsBackground(contentPadding)
         if (app == null) {
             // The source was removed (or not loaded yet); nothing to show.
             Spacer(Modifier.padding(contentPadding))

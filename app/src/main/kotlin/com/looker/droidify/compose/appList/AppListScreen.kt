@@ -166,7 +166,6 @@ import com.looker.droidify.compose.components.HeaderTitleOrSync
 import com.looker.droidify.compose.components.NoSourcesState
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
-import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.ScrollToTopFab
 import com.looker.droidify.compose.components.TvOverscan
 import com.looker.droidify.compose.components.tvDpadDownTo
@@ -804,7 +803,7 @@ fun AppListScreen(
                 }
             },
         ) { contentPadding ->
-            FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
+            FloatingAppCardsBackground(contentPadding)
             // Each page starts under the header, its tab's own banner first (see tabBanner), so its sides
             // and bottom are all it has left to keep clear of.
             val direction = LocalLayoutDirection.current

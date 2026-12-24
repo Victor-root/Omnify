@@ -115,7 +115,6 @@ import com.looker.droidify.compose.components.HeaderTitleOrSync
 import com.looker.droidify.compose.components.LazySectionCardScope
 import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.accentDialogBackground
-import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.lazySectionCard
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.TabPager
@@ -363,7 +362,7 @@ fun RepoListScreen(
             }
         },
     ) { contentPadding ->
-        FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
+        FloatingAppCardsBackground(contentPadding)
         val direction = LocalLayoutDirection.current
         TabPager(
             pages = tabPages,

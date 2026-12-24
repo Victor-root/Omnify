@@ -7,23 +7,28 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -41,18 +46,17 @@ import kotlin.math.PI
  * ([LocalBackgroundStyle]): tinted from their accent and following the light, dark and black themes,
  * with a slow drift so it never looks frozen. Purely cosmetic: ignores touch, never intercepts input.
  *
- * Meant to be the FIRST child inside a screen's own content [Box] (right after applying
- * `contentPadding`, before the real list/content), so whatever the screen composes afterwards in
- * that same Box draws on top and is never obscured by this. Use [PaddingValues.forFloatingBackground]
- * rather than a screen's raw `contentPadding` for this specific composable's own modifier — see that
- * function's doc comment for why.
+ * Meant to be the FIRST child inside a screen's own content [Box], before the real list/content, so
+ * whatever the screen composes afterwards in that same Box draws on top and is never obscured by this. It
+ * takes the whole of that Box, and [contentPadding] is the Scaffold's own, to know what lies over it (see
+ * [BackdropFrame]).
  *
  * Off on TV unless [enableOnTelevision] is set, which [com.looker.droidify.compose.tv.TvAccentBackground]
  * does: most TV screens paint their own solid surface and would only be covered by it.
  */
 @Composable
 fun FloatingAppCardsBackground(
-    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(),
     // Off on TV by default; TvAccentBackground opts in so TV screens get the chosen backdrop.
     enableOnTelevision: Boolean = false,
     // Multiplies the strength of the decoration. TV sits ~1.7× the phone value so it reads clearly on
@@ -69,12 +73,13 @@ fun FloatingAppCardsBackground(
     // for every colour.
     val accent = MaterialTheme.colorScheme.primary
     val style = LocalBackgroundStyle.current
+    val frame = rememberBackdropFrame(contentPadding)
     if (style == BackgroundStyle.NONE) {
-        Spacer(modifier.fillMaxSize().background(if (dark) Color.Black else Color.White))
+        Spacer(frame.modifier.background(if (dark) Color.Black else Color.White))
         return
     }
     if (style == BackgroundStyle.AURORA) {
-        AuroraBackground(modifier, accent, dark, intensity)
+        AuroraBackground(frame, accent, dark, intensity)
         return
     }
     val tones = remember(accent, dark, background, intensity) {
@@ -83,8 +88,7 @@ fun FloatingAppCardsBackground(
     val clock = rememberDriftClock()
     // The clock is read inside the draw lambda only, so each tick re-runs that draw and nothing else.
     Spacer(
-        modifier
-            .fillMaxSize()
+        frame.modifier
             // The glows are larger than the screen on purpose, and drawing is not clipped by default:
             // without this they spill over whatever sits beside the backdrop (the TV's side rail).
             // Drawn into a texture of its own and kept there: between two drift steps, and through every
@@ -92,10 +96,11 @@ fun FloatingAppCardsBackground(
             // drawing every gradient, wave and grain again. The base is opaque, so the result is the same.
             .graphicsLayer(clip = true, compositingStrategy = CompositingStrategy.Offscreen)
             .drawWithCache {
-                val backdrop = Backdrop(style, tones, size, density)
+                val above = frame.headerPx
+                val backdrop = Backdrop(style, tones, Size(size.width, size.height - above), density, above)
                 onDrawBehind {
                     val phase = 2 * PI.toFloat() * (clock.value % BackdropCycleMillis) / BackdropCycleMillis
-                    with(backdrop) { drawBackdrop(phase) }
+                    translate(top = above) { with(backdrop) { drawBackdrop(phase) } }
                 }
             },
     )
@@ -144,7 +149,7 @@ private const val DriftStepMillis = 50L
  * on Aurora Store's own icon rather than any literal shape.
  */
 @Composable
-private fun AuroraBackground(modifier: Modifier, accent: Color, dark: Boolean, intensity: Float) {
+private fun AuroraBackground(frame: BackdropFrame, accent: Color, dark: Boolean, intensity: Float) {
     val alpha = (if (dark) DarkAlpha else LightAlpha) * intensity
     val palette = remember(accent) { auroraPaletteFrom(accent) }
     // Read directly inside the Canvas draw lambda below (not hoisted via `by`), so only that draw phase
@@ -160,15 +165,16 @@ private fun AuroraBackground(modifier: Modifier, accent: Color, dark: Boolean, i
     // its own offscreen ARGB layer first gives it one; that whole layer is then composited normally
     // on top of the real background.
     Canvas(
-        modifier
-            .fillMaxSize()
+        frame.modifier
             // One layer for both: clipToBounds is itself a clipping graphicsLayer on the same bounds.
             .graphicsLayer(clip = true, compositingStrategy = CompositingStrategy.Offscreen),
     ) {
+        val above = frame.headerPx
+        val height = size.height - above
         AURORA_BLOB_SPECS.forEachIndexed { index, spec ->
             val center = Offset(
                 x = size.width * (0.5f + spec.xBias / 2f) + spec.driftDp.dp.toPx() * spec.driftX(clock.value),
-                y = size.height * (0.5f + spec.yBias / 2f) + spec.driftDp.dp.toPx() * spec.driftY(clock.value),
+                y = above + height * (0.5f + spec.yBias / 2f) + spec.driftDp.dp.toPx() * spec.driftY(clock.value),
             )
             val radius = spec.sizeDp.dp.toPx()
             val color = palette[index]
@@ -187,36 +193,37 @@ private fun AuroraBackground(modifier: Modifier, accent: Color, dark: Boolean, i
 }
 
 /**
- * [this] with its bottom inset (the navigation-bar-safe area a `Scaffold`'s default
- * `contentWindowInsets` reserves) dropped when edge-to-edge is on — for [FloatingAppCardsBackground]'s
- * own modifier specifically, never for a screen's real (interactive) content padding.
+ * Where a screen's backdrop lies: over the whole of the screen, up behind the header, its design laid out in
+ * what the header leaves of it while it shows ([headerPx] being what lies above that). So it stands still
+ * while the header slides away: it took the room given up at every frame of the slide, and every gradient and
+ * wave was worked out again for each of those sizes, on every page and at the start of every scroll.
+ */
+private class BackdropFrame(val modifier: Modifier, val headerPx: Float)
+
+/**
+ * The [BackdropFrame] under a Scaffold's [contentPadding]. The header is taken at the tallest it has been,
+ * less its rounded corners, which would otherwise show the plain container there.
  *
- * Confirmed real on a physical device: a `Scaffold` always paints its own (theme-neutral, never
- * accent-coloured — see `DroidifyTheme.withNeutralSurfaces`) `containerColor` across its FULL bounds,
- * genuinely reaching under a transparent edge-to-edge navigation bar; only the CONTENT handed
- * `contentPadding` is inset away from that bar, not the Scaffold's own background paint. With every
- * caller previously padding this composable by the same full `contentPadding` as their real content,
- * the aurora wash stopped artificially short of the bottom edge, leaving that flat, static, neutral
- * `containerColor` as the only thing visible under the nav bar — a hard seam that never moved or
- * followed the live accent, exactly matching the reported bug. Dropping just the bottom inset here
- * lets the wash itself reach the transparent bar and blend with it, while a screen's actual
- * interactive content keeps its full, correct `contentPadding` (still clear of the gesture area).
- *
- * The bottom inset is kept when edge-to-edge is OFF: `DroidifyTheme` then paints its own opaque accent
- * bar over that exact region regardless (see its edge-to-edge Box), so there is nothing to blend with
- * there. The side insets are always dropped: in landscape, the navigation bar and a camera cutout sit
- * on the sides, and the wash stopping short of them left a plain strip down each edge.
+ * The bottom inset is left out when edge-to-edge is on. Confirmed real on a physical device: a `Scaffold`
+ * always paints its own (theme-neutral, never accent-coloured, see `DroidifyTheme.withNeutralSurfaces`)
+ * `containerColor` across its FULL bounds, genuinely reaching under a transparent edge-to-edge navigation
+ * bar; only the CONTENT handed `contentPadding` is inset away from that bar. A backdrop kept clear of it too
+ * stopped artificially short of the bottom edge, leaving that flat, static, neutral `containerColor` as the
+ * only thing visible under the nav bar, a hard seam that never moved or followed the live accent. The inset
+ * is kept when edge-to-edge is OFF: `DroidifyTheme` then paints its own opaque accent bar over that exact
+ * region regardless (see its edge-to-edge Box), so there is nothing to blend with there. The side insets are
+ * always left out: in landscape, the navigation bar and a camera cutout sit on the sides, and the backdrop
+ * stopping short of them left a plain strip down each edge.
  */
 @Composable
-fun PaddingValues.forFloatingBackground(): PaddingValues = PaddingValues(
-    // Up behind the header's rounded corners, which would otherwise show the plain container there.
-    top = if (LocalIsTelevision.current) {
-        calculateTopPadding()
-    } else {
-        (calculateTopPadding() - AccentHeaderCornerRadius).coerceAtLeast(0.dp)
-    },
-    bottom = if (LocalEdgeToEdge.current) 0.dp else calculateBottomPadding(),
-)
+private fun rememberBackdropFrame(contentPadding: PaddingValues): BackdropFrame {
+    val top = contentPadding.calculateTopPadding() - AccentHeaderCornerRadius
+    val header = remember { mutableStateOf(0.dp) }
+    if (top > header.value) header.value = top
+    val bottom = if (LocalEdgeToEdge.current) 0.dp else contentPadding.calculateBottomPadding()
+    val headerPx = with(LocalDensity.current) { header.value.toPx() }
+    return remember(bottom, headerPx) { BackdropFrame(Modifier.fillMaxSize().padding(bottom = bottom), headerPx) }
+}
 
 private data class AuroraBlobSpec(
     val xBias: Float,
