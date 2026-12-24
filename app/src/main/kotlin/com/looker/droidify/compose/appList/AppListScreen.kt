@@ -86,6 +86,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -261,10 +262,12 @@ fun AppListScreen(
     // null means we're on the Discover home. Categories, by contrast, expand inline in the accordion.
     val sectionView = openedSection != null
     // That flat list lies over the Discover home, which stays built under it, where it was scrolled to.
-    val exploreListShown = isSearching || sectionView
+    val exploreList = openedSection ?: SEARCH_RESULTS.takeIf { isSearching }
+    val exploreListShown = exploreList != null
     // One grid per tab, each keeping its own scroll position across swipes.
     val exploreGridState = rememberLazyGridState()
-    val exploreListState = rememberLazyGridState()
+    // Each flat list opens at its top, whatever the last one was scrolled to.
+    val exploreListState = key(exploreList) { rememberLazyGridState() }
     val installedGridState = rememberLazyGridState()
     val updatesGridState = rememberLazyGridState()
     val externalGridState = rememberLazyGridState()
@@ -297,21 +300,9 @@ fun AppListScreen(
     BackHandler(enabled = tvOnly && !searchExpanded && !sectionView) {
         viewModel.toggleTvOnly()
     }
-    // The flat list opens at its top, whatever it showed before. Compare against the last one we handled
-    // (saveable) rather than firing on every composition: a recreated activity comes back with the same one,
-    // and must not snap the restored scroll position back to the top then.
-    val exploreList = openedSection ?: SEARCH_RESULTS.takeIf { isSearching }
-    var lastHandledList by rememberSaveable { mutableStateOf(exploreList) }
-    LaunchedEffect(exploreList) {
-        if (exploreList != lastHandledList) {
-            lastHandledList = exploreList
-            if (exploreList != null) exploreListState.scrollToItem(0)
-            header.reveal()
-        }
-    }
-    // Switching tab or opening search must reveal the collapsed header again — otherwise a short
+    // Switching tab or list, or opening search, must reveal the collapsed header again — otherwise a short
     // tab (e.g. a near-empty Installed list) could leave it stuck hidden with no room to scroll up.
-    header.RevealOnChange(selectedTab, searchExpanded)
+    header.RevealOnChange(selectedTab, searchExpanded, exploreList)
     // Shown again by the time the home comes back from under another screen.
     val isCovered = LocalScreenCovered.current
     LaunchedEffect(header, isCovered) { snapshotFlow(isCovered).collect { covered -> if (covered) header.show() } }
