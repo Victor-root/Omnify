@@ -49,7 +49,7 @@ fun ExternalAppTile(
     // Both passed straight through to [AppTile], which draws the ring: a batch update covers external
     // sources as well as catalogue apps, so their tiles show it the same way.
     isUpdating: Boolean = false,
-    updateFraction: Float? = null,
+    updateFraction: () -> Float? = { null },
 ) {
     val iconSize = if (LocalIsTelevision.current) TvTileIconSize else TileIconSize
     AppTile(

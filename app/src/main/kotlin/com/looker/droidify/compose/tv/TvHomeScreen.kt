@@ -200,10 +200,12 @@ fun TvHomeScreen(
     val externalUpdates by viewModel.externalUpdates.collectAsStateWithLifecycle()
     val isUpdatingAll by viewModel.isUpdatingAll.collectAsStateWithLifecycle()
     val updatingPackages by viewModel.updatingPackages.collectAsStateWithLifecycle()
-    val batchUpdate by viewModel.batchUpdate.collectAsStateWithLifecycle()
+    // Never read here, only where it shows: see UpdatingApps.
+    val batchState = viewModel.batchUpdate.collectAsStateWithLifecycle()
+    val batchUpdate = remember(batchState) { { batchState.value } }
     val installingPackages by viewModel.installingPackages.collectAsStateWithLifecycle()
     val externalInstallStates by externalViewModel.installStates.collectAsStateWithLifecycle()
-    val updating = remember(updatingPackages, batchUpdate, installingPackages, externalInstallStates) {
+    val updating = remember(updatingPackages, installingPackages, externalInstallStates) {
         UpdatingApps(updatingPackages, batchUpdate, installingPackages, externalInstallStates)
     }
     val displayedApps by viewModel.displayedApps.collectAsStateWithLifecycle()
@@ -1222,7 +1224,7 @@ private fun TvUpdates(
     onExternalAppClick: (String) -> Unit,
     isUpdatingAll: Boolean,
     // Live state of the running batch, for the button's progress (see UpdateAllButton).
-    batch: BatchUpdateProgress.State?,
+    batch: () -> BatchUpdateProgress.State?,
     updating: UpdatingApps,
     onUpdateAll: () -> Unit,
     onCancelUpdateAll: () -> Unit,
@@ -1530,7 +1532,7 @@ internal fun TvAppCard(
     // UpdateRingIcon).
     isInstalled: Boolean = false,
     isUpdating: Boolean = false,
-    updateFraction: Float? = null,
+    updateFraction: () -> Float? = { null },
     icon: @Composable () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }

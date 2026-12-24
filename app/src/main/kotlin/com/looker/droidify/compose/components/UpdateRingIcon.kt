@@ -86,7 +86,7 @@ private fun ImageBitmap.isRoundLogo(): Boolean {
 @Composable
 fun UpdateRingIcon(
     isUpdating: Boolean,
-    updateFraction: Float?,
+    updateFraction: () -> Float?,
     modifier: Modifier = Modifier,
     idleBadge: @Composable BoxScope.() -> Unit = {},
     icon: @Composable () -> Unit,
@@ -118,21 +118,27 @@ fun UpdateRingIcon(
             icon()
         }
         if (isUpdating) {
-            val cornerSize = if (roundIcon) CornerSize(50) else MaterialTheme.shapes.large.topStart
-            // Read only where it is drawn or placed, so a new reading never recomposes the tile.
-            val shown = animateFloatAsState(updateFraction ?: 0f, ProgressSpring, label = "updateFraction")
-            Box(modifier = Modifier.matchParentSize()) {
-                OutlineWavyProgressIndicator(
-                    cornerSize = cornerSize,
-                    progress = updateFraction?.let { { shown.value } },
-                )
-                if (updateFraction != null) {
-                    RingPercentPill(cornerSize = cornerSize, fraction = { shown.value })
-                }
-            }
+            UpdateRing(
+                cornerSize = if (roundIcon) CornerSize(50) else MaterialTheme.shapes.large.topStart,
+                updateFraction = updateFraction,
+                modifier = Modifier.matchParentSize(),
+            )
         } else {
             idleBadge()
         }
+    }
+}
+
+/** The ring and its pill, apart from the icon so that a new reading of [updateFraction] composes them alone. */
+@Composable
+private fun UpdateRing(cornerSize: CornerSize, updateFraction: () -> Float?, modifier: Modifier = Modifier) {
+    val fraction = updateFraction()
+    // Read only where it is drawn or placed.
+    val shown = animateFloatAsState(fraction ?: 0f, ProgressSpring, label = "updateFraction")
+    val shownFraction = remember(shown) { { shown.value } }
+    Box(modifier = modifier) {
+        OutlineWavyProgressIndicator(cornerSize = cornerSize, progress = shownFraction.takeIf { fraction != null })
+        if (fraction != null) RingPercentPill(cornerSize = cornerSize, fraction = shownFraction)
     }
 }
 

@@ -245,7 +245,9 @@ fun AppListScreen(
     val updatesCount by viewModel.updatesCount.collectAsStateWithLifecycle()
     val isUpdatingAll by viewModel.isUpdatingAll.collectAsStateWithLifecycle()
     val updatingPackages by viewModel.updatingPackages.collectAsStateWithLifecycle()
-    val batchUpdate by viewModel.batchUpdate.collectAsStateWithLifecycle()
+    // Never read here, only where it shows: see UpdatingApps.
+    val batchState = viewModel.batchUpdate.collectAsStateWithLifecycle()
+    val batchUpdate = remember(batchState) { { batchState.value } }
     val installingPackages by viewModel.installingPackages.collectAsStateWithLifecycle()
     val installedVersionNames by viewModel.installedVersionNames.collectAsStateWithLifecycle()
     val externallyInstalled by viewModel.externallyInstalledPackages.collectAsStateWithLifecycle()
@@ -353,7 +355,7 @@ fun AppListScreen(
     val externalViewModel: ExternalAppsViewModel = hiltViewModel()
     val externalApps by externalViewModel.apps.collectAsStateWithLifecycle()
     val externalInstallStates by externalViewModel.installStates.collectAsStateWithLifecycle()
-    val updating = remember(updatingPackages, batchUpdate, installingPackages, externalInstallStates) {
+    val updating = remember(updatingPackages, installingPackages, externalInstallStates) {
         UpdatingApps(updatingPackages, batchUpdate, installingPackages, externalInstallStates)
     }
     val hiddenExternalApps by externalViewModel.hidden.collectAsStateWithLifecycle()
@@ -1221,7 +1223,6 @@ fun AppListScreen(
                     // state it had then: read inside, it took up the batch's end while still showing the
                     // count from before it, a "Update all (1)" for a moment on a list already up to date.
                     val updating = isUpdatingAll
-                    val batch = batchUpdate
                     item(span = { GridItemSpan(maxLineSpan) }, key = "update-all") {
                         // Fades out with the last update rather than vanishing ahead of its tile, and comes in
                         // with the first one once the state standing in for an empty list has faded out.
@@ -1235,7 +1236,7 @@ fun AppListScreen(
                             UpdateAllButton(
                                 count = tabApps.size + searchedExternalUpdates.size,
                                 isUpdating = updating,
-                                batch = batch,
+                                batch = batchUpdate,
                                 onClick = { viewModel.updateAll(searchedExternalUpdates.map { it.key }) },
                                 onCancel = viewModel::cancelUpdateAll,
                             )
@@ -1717,7 +1718,7 @@ internal fun UpdateAllButton(
     // spinning identically from the first app to the last. Null when no batch is running, and also
     // when one is running in a process that outlived the screen (see AppListViewModel.batchUpdate),
     // which is why isUpdating stays the separate source of truth for "a batch is happening".
-    batch: BatchUpdateProgress.State?,
+    batch: () -> BatchUpdateProgress.State?,
     onClick: () -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
@@ -1738,13 +1739,14 @@ internal fun UpdateAllButton(
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .background(accentFill(), shape),
     ) {
+        val progress = if (isUpdating) batch() else null
         if (isUpdating) {
             // Determinate as soon as the batch reports where it is, so the ring fills across the whole
             // run; indeterminate otherwise, which is what it always was.
             val trackColor = onAccent.copy(alpha = PROGRESS_TRACK_ALPHA)
-            if (batch != null) {
+            if (progress != null) {
                 CircularWavyProgressIndicator(
-                    progress = { batch.overallFraction },
+                    progress = { progress.overallFraction },
                     color = onAccent,
                     trackColor = trackColor,
                     // Its own layer, so its every frame doesn't draw the button again (see LoadingBar).
@@ -1767,9 +1769,9 @@ internal fun UpdateAllButton(
                 // download at once, and "1/3 · 89 %" read as going nowhere. Built from labels already
                 // translated for these states plus plain numbers, so no new string has to be written for
                 // every locale.
-                isUpdating && batch != null ->
+                progress != null ->
                     "${stringResource(R.string.updating_all)}  " +
-                        "${batch.finished}/${batch.count}  ·  ${batch.overallPercent} %  ·  " +
+                        "${progress.finished}/${progress.count}  ·  ${progress.overallPercent} %  ·  " +
                         stringResource(R.string.cancel)
 
                 isUpdating ->

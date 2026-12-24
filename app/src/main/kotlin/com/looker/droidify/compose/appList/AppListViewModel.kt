@@ -77,6 +77,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -750,8 +751,16 @@ class AppListViewModel @Inject constructor(
      * Distinct from [updatingPackages], which comes from WorkManager and so survives the app's process
      * being restarted: this one is in memory (see [BatchUpdateProgress]) and is simply null in that
      * case, which leaves the tile on its plain spinner rather than showing nothing.
+     *
+     * Each download reports several times a second and several run at once, so what is shown takes the
+     * latest every [BATCH_SHOWN_EVERY_MS] rather than all of it.
      */
     val batchUpdate: StateFlow<BatchUpdateProgress.State?> = batchProgress.state
+        .transform { state ->
+            emit(state)
+            delay(BATCH_SHOWN_EVERY_MS)
+        }
+        .asHomeState(batchProgress.state.value)
 
     /**
      * Catalogue packages handed to the installer and not installed yet, from a batch or from their own
@@ -1382,6 +1391,9 @@ private const val SHIZUKU_PACKAGE = "moe.shizuku.privileged.api"
 
 /** Cap on apps shown when a category is expanded inline (a quick "see more", not the whole list). */
 private const val SECTION_EXPAND_LIMIT = 40
+
+/** How often the progress of a batch update moves on screen. */
+private const val BATCH_SHOWN_EVERY_MS = 150L
 
 /** Cap on a carousel's full "see all" page — plenty to browse, while keeping the list small enough
  *  that opening/closing the page stays smooth (the whole catalogue would be thousands of rows). */

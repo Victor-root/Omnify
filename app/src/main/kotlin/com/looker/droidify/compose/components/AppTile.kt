@@ -59,7 +59,7 @@ fun AppTile(
     // carries the percentage instead of spinning with nothing to say, which is the difference between
     // "something is happening" and "it is 60 % through". Null keeps the previous indeterminate ring:
     // the size isn't always known, and the install phase has no bytes to count.
-    updateFraction: Float? = null,
+    updateFraction: () -> Float? = { null },
     icon: @Composable () -> Unit,
 ) {
     // Android TV: the focused tile scales up inside a green focus box (see below). The scale is applied
