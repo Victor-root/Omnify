@@ -302,7 +302,7 @@ fun AppListScreen(
     BackHandler(enabled = tvOnly && !searchExpanded && !sectionView) {
         viewModel.toggleTvOnly()
     }
-    // Switching tab or list, or opening search, must reveal the collapsed header again — otherwise a short
+    // Switching tab or list, or opening search, must reveal the collapsed header again: otherwise a short
     // tab (e.g. a near-empty Installed list) could leave it stuck hidden with no room to scroll up.
     header.RevealOnChange(selectedTab, searchExpanded, exploreList)
     // Shown again by the time the home comes back from under another screen.

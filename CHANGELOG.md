@@ -6,6 +6,7 @@
 - **The first launch shows how far it has come**, as a percentage in its spinner, on phone and TV.
 
 ### 🔄 Changed
+- **Noticeably smoother on phones**: going back is instant, and tabs, lists, app pages, settings and updates open without a hitch.
 - **A steadier sync percentage**: each repository counts for its size, and the figure keeps moving while the apps are read and saved, not only while downloading.
 - **Progress stays readable with the system's animations turned off**: bars and rings fill up, and short waits show three dots, instead of a frozen line or circle.
 
