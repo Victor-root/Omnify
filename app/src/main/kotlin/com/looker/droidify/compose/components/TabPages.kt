@@ -2,22 +2,30 @@ package com.looker.droidify.compose.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import com.looker.droidify.compose.theme.EmphasizedAccelerate
 import com.looker.droidify.compose.theme.EmphasizedDecelerate
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * The pages of a row of tabs, side by side ([pager]): a swipe moves them with the finger, where the
@@ -95,6 +103,60 @@ fun rememberTabPages(selected: Int, pageCount: Int, onSettle: (Int) -> Unit): Ta
     }
     return pages
 }
+
+/**
+ * The [pages] themselves, each of [content]. One is built as it is first shown or swiped to, or else ahead of
+ * time: some time after the pages show, one after another, while [isIdle] and nobody is elsewhere. It is
+ * then kept: building a page on the tap that picks it, or again each time it came back, stopped the screen
+ * for a tenth to a fifth of a second.
+ */
+@Composable
+fun TabPager(
+    pages: TabPages,
+    swipeable: Boolean,
+    key: (page: Int) -> Any,
+    modifier: Modifier = Modifier,
+    isIdle: () -> Boolean = { true },
+    content: @Composable (page: Int) -> Unit,
+) {
+    HorizontalPager(
+        state = pages.pager,
+        userScrollEnabled = swipeable,
+        beyondViewportPageCount = pages.pager.pageCount,
+        key = key,
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = pages.alpha },
+    ) { page ->
+        if (pages.isBuilt(page, isIdle)) content(page)
+    }
+}
+
+@Composable
+private fun TabPages.isBuilt(page: Int, isIdle: () -> Boolean): Boolean {
+    val isCovered = LocalScreenCovered.current
+    val currentIsIdle by rememberUpdatedState(isIdle)
+    val showing by remember(page) {
+        derivedStateOf {
+            page == pager.currentPage ||
+                pager.isScrollInProgress && !pillGliding && abs(page - pager.currentPage) == 1
+        }
+    }
+    var built by remember(page) { mutableStateOf(false) }
+    if (!built) {
+        LaunchedEffect(showing) {
+            if (!showing) {
+                delay(BUILD_AHEAD_MS * abs(page - pager.currentPage))
+                snapshotFlow { currentIsIdle() && !isCovered() && !pager.isScrollInProgress }.first { it }
+            }
+            built = true
+        }
+    }
+    return showing || built
+}
+
+/** How long after the shown page the next one is built, and each further one after that. */
+private const val BUILD_AHEAD_MS = 1200L
 
 /** A tab picked rather than swiped to: how long the pages take to fade out, then in, and how long the
  *  tab pill takes to glide over. */

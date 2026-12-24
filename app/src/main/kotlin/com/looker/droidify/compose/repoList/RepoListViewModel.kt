@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
@@ -74,6 +75,8 @@ class RepoListViewModel @Inject constructor(
             // must never regress back to that the moment the repo is synced.
             defaultRepoName(repo.address)?.let { withIcon.copy(name = it) } ?: withIcon
         }
+    }.onEach { repos ->
+        repos.forEach { RepoDescriptions.of(it.description) }
     }.flowOn(Dispatchers.Default).asStateFlow(emptyList())
 
     /** True while a sync runs, e.g. right after enabling a repo here. Drives the header's sync bar. */

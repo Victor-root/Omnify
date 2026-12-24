@@ -50,9 +50,9 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "ExternalAppIcon"
 
-/** The device's own launcher icon for an app, once asked for: [bitmap] is null when the app isn't on
- *  the device or its icon couldn't be read. */
-private class LauncherIconRead(val bitmap: ImageBitmap?)
+/** An icon once asked for, the device's own launcher icon for an app or a file's: [bitmap] is null when there
+ *  is none (the app isn't on the device) or it couldn't be read. */
+private class IconRead(val bitmap: ImageBitmap?)
 
 /**
  * Icon for an external app, in priority order:
@@ -110,7 +110,7 @@ fun ExternalAppIcon(
     //
     // Not another build's icon either: a modified app published under the original's package name shows
     // its own picture, not the original's that is installed ([ExternalApp.isForeignCopy]).
-    val launcherIcon by produceState<LauncherIconRead?>(null, packageName, isInstalled, app.latestApkSigners) {
+    val launcherIcon by produceState<IconRead?>(null, packageName, isInstalled, app.latestApkSigners) {
         val ownPackage = packageName?.takeUnless { pkg ->
             // Without the source's signers there is nothing to compare, and nothing to ask the device.
             app.latestApkSigners.isNotEmpty() && withContext(Dispatchers.IO) {
@@ -124,7 +124,7 @@ fun ExternalAppIcon(
                 }
             }.getOrNull()
         }
-        value = LauncherIconRead(bitmap)
+        value = IconRead(bitmap)
     }
     // Only this tile's own answer is read here, so the list's tiles don't all recompose each time one
     // source among them is done.
@@ -132,14 +132,22 @@ fun ExternalAppIcon(
     val iconPending by remember(app.key) { derivedStateOf { app.key in pendingKeys.value } }
     var repoIconFailed by remember(app.repoIconUrl) { mutableStateOf(false) }
     var avatarFailed by remember(app.iconUrl) { mutableStateOf(false) }
-    // The real icon extracted from the app's APK (cached as a PNG), decoded once. Keyed on the file's
-    // timestamp so it refreshes if re-extracted. Loaded as a bitmap (not via Coil) since this is a
-    // local file. lastModified() is 0 for a missing file, so one call tells both whether it exists and
-    // when it was written.
+    // The real icon extracted from the app's APK (cached as a PNG), decoded once, off the main thread like
+    // the launcher icon it is read alongside. Keyed on the file's timestamp so it refreshes if
+    // re-extracted. Loaded as a bitmap (not via Coil) since this is a local file. lastModified() is 0 for a
+    // missing file, so one call tells both whether it exists and when it was written.
     val extractedFile = remember(app.key) { ExternalIconCache.iconFile(context, app.key) }
     val extractedAt = extractedFile.lastModified().takeIf { it != 0L }
-    val extractedIcon = remember(app.key, extractedAt) {
-        extractedAt?.let { ExternalIconCache.decodedIcon(context, extractedFile, it)?.asImageBitmap() }
+    val extracted by produceState(
+        initialValue = extractedAt?.let { ExternalIconCache.keptIcon(context, extractedFile, it) }
+            ?.let { IconRead(it.asImageBitmap()) },
+        extractedFile,
+        extractedAt,
+    ) {
+        val bitmap = extractedAt?.let {
+            withContext(Dispatchers.IO) { ExternalIconCache.decodedIcon(context, extractedFile, it) }
+        }
+        if (value == null || value?.bitmap?.asAndroidBitmap() !== bitmap) value = IconRead(bitmap?.asImageBitmap())
     }
     // Icons shown in full (Fit, not Crop, so non-square ones aren't sliced). On TV every icon sits on the
     // same rounded card so the grid is uniform (a full-bleed icon covers it, a padded or round one sits
@@ -168,6 +176,7 @@ fun ExternalAppIcon(
         // Nothing stands in for the device's own icon while it is still being read: the repo icon and the
         // avatar would only show for that moment and then jump to the real one.
         val readingLauncher = packageName != null && launcherIcon == null
+        val extractedIcon = extracted?.bitmap
         // The repo icon is very often the small flat PNG a project keeps only for pre-Android-8 devices
         // (its real icon being an adaptive one Android composes from a vector at whatever size it's
         // drawn, with no fixed source resolution to run out of): confirmed on Victor-root/OpenMessages,
@@ -202,7 +211,7 @@ fun ExternalAppIcon(
                 )
             }
 
-            readingLauncher -> Unit
+            readingLauncher || (extractedAt != null && extracted == null) -> Unit
 
             app.repoIconUrl != null && !repoIconFailed -> AsyncImageWithSkeleton(
                 model = repoIconModel,

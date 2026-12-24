@@ -96,13 +96,14 @@ class LazySectionCardScope {
  * A card like [SectionCard]'s, without its band, whose rows are items of the list it is in, only built as
  * they come on screen: a card of many rows built in one go held a page's opening for a third of a second
  * on a modest phone. Drawn piece by piece, a row each, the frame's colours carried from each piece to the
- * next as they run down the card.
+ * next as they run down the card. The first [buildStage] rows only, while the list fills the screen (see
+ * [rememberBuildStage]).
  */
-fun LazyListScope.lazySectionCard(build: LazySectionCardScope.() -> Unit) {
+fun LazyListScope.lazySectionCard(buildStage: Int = Int.MAX_VALUE, build: LazySectionCardScope.() -> Unit) {
     val rows = LazySectionCardScope().apply(build).rows
     // The first and last rows open and end the card: a piece of its own for either was shorter than the
     // card's rounded corners, which then came out notched.
-    rows.forEachIndexed { index, (rowKey, content) ->
+    rows.take(buildStage).forEachIndexed { index, (rowKey, content) ->
         item(key = rowKey, contentType = "section-row") {
             SectionCardPiece(index = index, pieces = rows.size, modifier = Modifier.animateItem()) {
                 if (index == 0) Spacer(Modifier.height(8.dp))

@@ -43,7 +43,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -133,6 +132,8 @@ import com.looker.droidify.compose.components.FirstSyncProgress
 import com.looker.droidify.compose.components.NoWave
 import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.animationsEnabled
+import com.looker.droidify.compose.components.TabPager
+import com.looker.droidify.compose.components.rememberBuildStage
 import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.compose.components.accentFill
 import com.looker.droidify.compose.components.rememberTvTyping
@@ -157,6 +158,7 @@ import com.looker.droidify.data.model.AppMinimal
 import com.looker.droidify.compose.components.AccentTabRow
 import com.looker.droidify.compose.components.CatalogOfflineState
 import com.looker.droidify.compose.components.DiagnosticLogDialog
+import com.looker.droidify.compose.components.BuildAllowance
 import com.looker.droidify.compose.components.KeptBuilt
 import com.looker.droidify.compose.components.LocalScreenCovered
 import com.looker.droidify.compose.components.HeaderBadge
@@ -185,7 +187,6 @@ import com.looker.droidify.utility.common.openBackgroundActivitySettings
 import com.looker.droidify.work.BatchUpdateProgress
 import kotlin.math.abs
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -837,33 +838,12 @@ fun AppListScreen(
             // at its end, so the two never fight.
             val canSwipeTabs = homeScreenSwiping && !isTelevision &&
                 !isSearching && !sectionView && !searchExpanded
-            HorizontalPager(
-                state = pagerState,
-                userScrollEnabled = canSwipeTabs,
-                // Every page is kept once built (see below).
-                beyondViewportPageCount = AppTab.entries.size,
+            TabPager(
+                pages = tabPages,
+                swipeable = canSwipeTabs,
                 key = { AppTab.entries[it] },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = tabPages.alpha },
+                isIdle = { !gridStateOf(selectedTab).isScrollInProgress },
             ) { page ->
-            // Built once it comes within a page of the shown one, then kept: building a page again each
-            // time it came back cost a whole tab's work in one frame, the Explore one with all its
-            // carousels above all.
-            val inReach by remember(page) {
-                derivedStateOf { kotlin.math.abs(pagerState.currentPage - page) <= 1 }
-            }
-            var built by remember(page) { mutableStateOf(false) }
-            LaunchedEffect(inReach) {
-                // The others ahead of the first tap on their tab, one after another, once the first page has
-                // settled and while nothing moves.
-                if (!inReach) {
-                    delay(OTHER_PAGES_DELAY_MS * page)
-                    snapshotFlow { exploreGridState.isScrollInProgress || isCovered() }.first { !it }
-                }
-                built = true
-            }
-            if (!inReach && !built) return@HorizontalPager
             val tab = AppTab.entries[page]
             val tabApps = when (tab) {
                 AppTab.AVAILABLE -> availableApps
@@ -888,7 +868,7 @@ fun AppListScreen(
             val tabGrid: @Composable (overHome: Boolean) -> Unit = { overHome ->
             val gridState = if (tab == AppTab.AVAILABLE && !overHome) exploreGridState else gridStateOf(tab)
             val inFront = page == pagerState.currentPage && (tab != AppTab.AVAILABLE || overHome == exploreListShown)
-            val tileStage = rememberTileStage(gridState)
+            val buildStage = rememberBuildStage(gridState)
             LazyVerticalGrid(
                 // A tile grid (icon + name), the same density as the Discover carousels, shared by every
                 // tab so the apps look identical everywhere. Bigger cells on TV (larger icons, fewer columns)
@@ -908,7 +888,7 @@ fun AppListScreen(
                     .then(if (inFront) Modifier.focusRequester(contentFocusRequester) else Modifier)
                     .focusGroup(),
             ) {
-                val allowance = TileAllowance(tileStage)
+                val allowance = BuildAllowance(buildStage)
                 // Installed package names, used to badge every tile that's already installed.
                 val installedPackages = installedVersionNames.keys
                 if (tab == AppTab.EXTERNAL) {
@@ -2451,9 +2431,6 @@ private fun BackgroundChecksBanner(onOpenSettings: () -> Unit, onDismiss: () -> 
 
 /** How long the Updates tab's "Update all" button takes to fade out with the last update, or in with the first. */
 internal const val UPDATE_ALL_FADE_MS = 250
-
-/** How long after the home shows each page further than the next one is built, one such delay apart. */
-private const val OTHER_PAGES_DELAY_MS = 1500L
 
 /** The Explore tab's flat list, when it is a search's results rather than a section's page. */
 private const val SEARCH_RESULTS = "search"

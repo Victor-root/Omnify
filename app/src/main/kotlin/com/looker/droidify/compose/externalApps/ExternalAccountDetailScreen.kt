@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -30,7 +30,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
@@ -40,12 +39,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.looker.droidify.R
+import com.looker.droidify.compose.components.rememberBuildStage
 import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.repoDetail.InfoAndAppsTabs
 import com.looker.droidify.compose.repoDetail.SourceInfoTab
 import com.looker.droidify.compose.components.BackButton
 import com.looker.droidify.compose.components.DescriptionTranslation
 import com.looker.droidify.compose.components.TranslateAction
+import com.looker.droidify.compose.components.TabPager
 import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.compose.components.htmlPlainText
 import com.looker.droidify.compose.components.FloatingAppCardsBackground
@@ -180,13 +181,10 @@ fun ExternalAccountDetailScreen(
                 ) {
                     // Inside each tab's scrolling content, so it runs on under the navigation bar.
                     val bottomInset = paddingValues.calculateBottomPadding()
-                    HorizontalPager(
-                        state = tabPages.pager,
-                        userScrollEnabled = pageSwiping && !isTelevision,
+                    TabPager(
+                        pages = tabPages,
+                        swipeable = pageSwiping && !isTelevision,
                         key = { AccountDetailTab.entries[it] },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { alpha = tabPages.alpha },
                     ) { page ->
                         when (AccountDetailTab.entries[page]) {
                             AccountDetailTab.INFO -> AccountInfoTab(
@@ -297,7 +295,10 @@ private fun AccountAppsTab(
         }
 
         else -> {
+            val gridState = rememberLazyGridState()
+            val buildStage = rememberBuildStage(gridState)
             LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Adaptive(minSize = if (isTelevision) 150.dp else 100.dp),
                 // On TV, inset from the screen edges (overscan safe area) so a focused tile's scaled-up
                 // highlight near an edge isn't clipped — same inset the main app list uses.
@@ -308,7 +309,7 @@ private fun AccountAppsTab(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
-                items(apps, key = { it.key }) { app ->
+                items(apps.take(buildStage), key = { it.key }) { app ->
                     ExternalAppTile(
                         app = app,
                         isInstalled = app.key in installedKeys,

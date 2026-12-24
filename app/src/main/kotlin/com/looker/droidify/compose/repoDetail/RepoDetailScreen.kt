@@ -22,7 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,7 +56,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -75,11 +74,13 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.looker.droidify.R
 import com.looker.droidify.compose.appList.CatalogAppTile
+import com.looker.droidify.compose.components.rememberBuildStage
 import com.looker.droidify.compose.components.AccentAlertDialog
 import com.looker.droidify.compose.components.AccentTabs
 import com.looker.droidify.compose.components.DescriptionTranslation
 import com.looker.droidify.compose.components.SpinnerOrDots
 import com.looker.droidify.compose.components.TranslateAction
+import com.looker.droidify.compose.components.TabPager
 import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.datastore.model.HomeTabsStyle
 import com.looker.droidify.compose.components.BackButton
@@ -302,13 +303,10 @@ fun RepoDetailScreen(
                                 "showing=[${infoRepo.icon?.path}]"
                         }
                     }
-                    HorizontalPager(
-                        state = tabPages.pager,
-                        userScrollEnabled = pageSwiping && !isTelevision,
+                    TabPager(
+                        pages = tabPages,
+                        swipeable = pageSwiping && !isTelevision,
                         key = { RepoDetailTab.entries[it] },
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { alpha = tabPages.alpha },
                     ) { page ->
                         when (RepoDetailTab.entries[page]) {
                             RepoDetailTab.INFO -> RepoInfoTab(
@@ -610,7 +608,10 @@ private fun RepoAppsContent(
         }
 
         else -> {
+            val gridState = rememberLazyGridState()
+            val buildStage = rememberBuildStage(gridState)
             LazyVerticalGrid(
+                state = gridState,
                 columns = GridCells.Adaptive(minSize = if (isTelevision) 150.dp else 100.dp),
                 // On TV, inset from the screen edges (overscan safe area) so a focused tile's scaled-up
                 // highlight near an edge isn't clipped — same inset the main app list uses.
@@ -632,7 +633,7 @@ private fun RepoAppsContent(
                         )
                     }
                 }
-                items(apps, key = { it.appId }) { app ->
+                items(apps.take(buildStage), key = { it.appId }) { app ->
                     CatalogAppTile(
                         app = app,
                         isInstalled = app.packageName.name in installedPackages,

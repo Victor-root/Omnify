@@ -71,6 +71,7 @@ import com.looker.droidify.compose.externalApps.ExternalAppsViewModel
 import com.looker.droidify.compose.externalApps.PendingSharedSource
 import com.looker.droidify.compose.externalApps.rememberObtainiumImportPicker
 import com.looker.droidify.compose.quickshare.QuickShareSendDialog
+import com.looker.droidify.compose.repoList.RepoDescriptions
 import com.looker.droidify.compose.repoList.AddExternalAccountDialog
 import com.looker.droidify.compose.repoList.AddExternalSourceDialog
 import com.looker.droidify.compose.repoList.AddSourceChooserDialog
@@ -90,7 +91,6 @@ import com.looker.droidify.external.ExternalApp
 import com.looker.droidify.external.SourceDraft
 import com.looker.droidify.model.TestRepository
 import com.looker.droidify.utility.common.extension.hasFilePicker
-import com.looker.droidify.utility.text.toAnnotatedString
 import kotlinx.coroutines.delay
 
 /**
@@ -704,7 +704,7 @@ private fun TvRepoRow(
         subtitle = {
             if (repo.description.isNotEmpty()) {
                 Text(
-                    text = remember(repo.description) { repo.description.toAnnotatedString { } },
+                    text = remember(repo.description) { RepoDescriptions.of(repo.description) },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,

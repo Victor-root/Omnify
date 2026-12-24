@@ -1085,6 +1085,7 @@ private fun ExternalAppDetailBody(
     // The README (or its spinner) reaches down past the bottom of the screen: everything after it comes
     // over the next frames, the version list last.
     val belowTheFold = rememberBelowTheFoldStage(stages = 2)
+    val hasAppeared = rememberScreenAppeared()
 
     // Everything above the version list in one part of the page, kept in place as a whole while the list
     // is on screen: installing a version from it removes the notice below, which moves the README up,
@@ -1108,14 +1109,13 @@ private fun ExternalAppDetailBody(
         // against the raw content host. While it loads, show a spinner instead of empty space.
         // Not while the page is still fading in: building the WebView took a frame of its own there, and the
         // first of a run started the whole web engine. The spinner below stands in for it meanwhile.
-        val readmeMayShow = rememberScreenAppeared()
-        if (readmeHtml != null && readmeOfRepository && readmeMayShow) {
+        if (readmeHtml != null && readmeOfRepository && hasAppeared) {
             RepositoryReadmeNote(
                 repoPath = app.path,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         }
-        if (readmeHtml != null && !readmeRendererGone && readmeMayShow) {
+        if (readmeHtml != null && !readmeRendererGone && hasAppeared) {
             // Collapsed to a multiple of the space left below it down to the bottom of the screen (see
             // README_COLLAPSED_VIEWPORTS), so the preview scales with the device the way the F-Droid
             // catalogue's description does. A WebView has no line count to cap, so a pixel height is
@@ -1278,7 +1278,8 @@ private fun ExternalAppDetailBody(
         }
     }
 
-    if (belowTheFold < 2) return
+    // The heaviest section, at the very end of the page: not while the page is still fading in.
+    if (belowTheFold < 2 || !hasAppeared) return
 
     if (showSidebarSections) versions()
 }

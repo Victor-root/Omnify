@@ -12,7 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
@@ -119,6 +118,8 @@ import com.looker.droidify.compose.components.accentDialogBackground
 import com.looker.droidify.compose.components.forFloatingBackground
 import com.looker.droidify.compose.components.lazySectionCard
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
+import com.looker.droidify.compose.components.TabPager
+import com.looker.droidify.compose.components.rememberBuildStage
 import com.looker.droidify.compose.components.rememberTabPages
 import com.looker.droidify.compose.components.rememberTvTyping
 import com.looker.droidify.compose.components.tvDpadDownTo
@@ -145,7 +146,6 @@ import com.looker.droidify.external.ReleaseFamily
 import com.looker.droidify.external.apkFileName
 import com.looker.droidify.model.Repository
 import com.looker.droidify.model.TestRepository
-import com.looker.droidify.utility.text.toAnnotatedString
 import com.looker.droidify.compose.settings.components.ActionSettingItem
 import com.looker.droidify.compose.theme.AccentBarHeight
 import com.looker.droidify.compose.theme.LocalIsTelevision
@@ -365,15 +365,14 @@ fun RepoListScreen(
     ) { contentPadding ->
         FloatingAppCardsBackground(Modifier.padding(contentPadding.forFloatingBackground()))
         val direction = LocalLayoutDirection.current
-        HorizontalPager(
-            state = tabPages.pager,
-            userScrollEnabled = pageSwiping && !isTelevision,
+        TabPager(
+            pages = tabPages,
+            swipeable = pageSwiping && !isTelevision,
             key = { RepoTab.entries[it] },
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = tabPages.alpha },
+            isIdle = { !listStates[selectedTab.ordinal].isScrollInProgress },
         ) { page ->
             val tab = RepoTab.entries[page]
+            val buildStage = rememberBuildStage(listStates[page])
             LazyColumn(
                 state = listStates[page],
                 contentPadding = PaddingValues(
@@ -394,6 +393,7 @@ fun RepoListScreen(
                         tab = RepoTab.EXTERNAL,
                         total = regularAccounts.size + regularExternalApps.size,
                         enabled = regularAccounts.count { it.enabled } + regularExternalApps.count { it.enabled },
+                        buildStage = buildStage,
                     ) {
                         if (regularAccounts.isEmpty() && regularExternalApps.isEmpty()) {
                             row("external-empty") {
@@ -437,6 +437,7 @@ fun RepoListScreen(
                         tab = RepoTab.FDROID,
                         total = sortedRepos.size,
                         enabled = sortedRepos.count { it.enabled },
+                        buildStage = buildStage,
                     ) {
                         sortedRepos.forEach { repo ->
                             row("repo-${repo.id}") {
@@ -460,6 +461,7 @@ fun RepoListScreen(
                         tab = RepoTab.OMNIFY,
                         total = curatedExternalApps.size + curatedAccounts.size,
                         enabled = curatedExternalApps.count { it.enabled } + curatedAccounts.count { it.enabled },
+                        buildStage = buildStage,
                     ) {
                         curatedExternalApps.forEach { app ->
                             row("ext-${app.key}") {
@@ -841,10 +843,12 @@ internal fun LazyListScope.repoTab(
     tab: RepoTab,
     total: Int,
     enabled: Int,
+    // How many rows may be built yet (see rememberBuildStage).
+    buildStage: Int = Int.MAX_VALUE,
     build: LazySectionCardScope.() -> Unit,
 ) {
     item(key = "caption", contentType = "caption") { RepoTabCaption(tab, total, enabled) }
-    lazySectionCard(build)
+    lazySectionCard(buildStage, build)
 }
 
 /** How many sources or repositories a tab holds and how many are on, above its list. On a television,
@@ -925,7 +929,7 @@ private fun RepoItem(
                     )
                     if (repo.description.isNotEmpty()) {
                         Text(
-                            text = remember(repo.description) { repo.description.toAnnotatedString { } },
+                            text = remember(repo.description) { RepoDescriptions.of(repo.description) },
                             overflow = TextOverflow.Ellipsis,
                             maxLines = 4,
                             style = MaterialTheme.typography.bodySmall,

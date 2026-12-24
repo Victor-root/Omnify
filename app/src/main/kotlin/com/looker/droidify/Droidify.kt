@@ -3,6 +3,8 @@ package com.looker.droidify
 import android.app.Application
 import android.content.Intent
 import android.content.IntentFilter
+import android.icu.text.PluralRules
+import android.os.Build
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -116,6 +118,10 @@ class Droidify : Application(), SingletonImageLoader.Factory, Configuration.Prov
         updatePreference()
         scheduleDownloadStats()
         appScope.launch { installer() }
+        // Loaded by the first plural a page shows otherwise, for ten milliseconds of the frame it is in.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            appScope.launch { PluralRules.forLocale(resources.configuration.locales[0]) }
+        }
         // Older builds let a sync outlive its repository being disabled and write its apps back.
         appScope.launch { repoCatalogue.clearDisabled() }
         appScope.launch(Dispatchers.IO) {
