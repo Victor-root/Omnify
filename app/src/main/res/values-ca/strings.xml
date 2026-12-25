@@ -506,7 +506,9 @@
     <string name="external_no_apk">La darrera versió de %1$s no té cap APK</string>
     <string name="external_download_failed">Ha fallat la baixada de %1$s</string>
     <string name="external_invalid_apk">El fitxer baixat no és un APK vàlid</string>
-    <string name="external_android_too_old_FORMAT">Android massa antic: aquesta aplicació necessita Android %1$s o posterior, aquest dispositiu té Android %2$s</string>
+    <string name="android_too_old_FORMAT">Android massa antic: aquesta aplicació necessita Android %1$s o posterior, aquest dispositiu té Android %2$s</string>
+    <string name="app_not_for_processor">Aquesta aplicació no està disponible per al processador d\'aquest dispositiu</string>
+    <string name="download_mismatch">El fitxer baixat no és el que anuncia el repositori, no s\'ha instal·lat</string>
     <string name="external_cant_launch">%1$s no té cap activitat que es pugui obrir</string>
     <string name="external_repo_latest">Darrera versió: %1$s</string>
     <string name="external_latest_apk">Darrer APK: %1$s</string>

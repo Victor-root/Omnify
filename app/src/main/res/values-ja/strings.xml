@@ -754,7 +754,9 @@
     <string name="external_no_apk">%1$s の最新リリースにAPKが含まれていません</string>
     <string name="external_download_failed">%1$s のダウンロードに失敗しました</string>
     <string name="external_invalid_apk">ダウンロードしたファイルは有効なAPKではありません</string>
-    <string name="external_android_too_old_FORMAT">Androidが古すぎます: このアプリにはAndroid %1$s以降が必要ですが、このデバイスはAndroid %2$sです</string>
+    <string name="android_too_old_FORMAT">Androidが古すぎます: このアプリにはAndroid %1$s以降が必要ですが、このデバイスはAndroid %2$sです</string>
+    <string name="app_not_for_processor">このアプリはこのデバイスのプロセッサに対応していません</string>
+    <string name="download_mismatch">ダウンロードしたファイルがリポジトリの情報と一致しないため、インストールされませんでした</string>
     <string name="external_cant_launch">%1$s には起動可能なアクティビティがありません</string>
     <string name="external_repo_latest">最新リリース: %1$s</string>
     <string name="external_latest_apk">最新APK: %1$s</string>

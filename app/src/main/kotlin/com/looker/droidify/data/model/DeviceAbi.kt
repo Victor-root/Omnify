@@ -22,9 +22,20 @@ private val devicePrimaryAbi: String? = Build.SUPPORTED_64_BIT_ABIS?.firstOrNull
 fun Package.isInstallableOnDevice(sdk: Int = Build.VERSION.SDK_INT): Boolean {
     val min = manifest.usesSDKs.min
     if (min > 0 && sdk < min) return false
+    return runsOnDeviceProcessor()
+}
+
+private fun Package.runsOnDeviceProcessor(): Boolean {
     val abis = platforms.value
     return abis.isEmpty() || abis.any { it in deviceAbis }
 }
+
+/**
+ * Of releases none of which [isInstallableOnDevice], the lowest Android version (API level) one would run
+ * from: null when it is the processor they aren't built for, whatever the Android version.
+ */
+fun List<Package>.androidRequired(): Int? =
+    filter { it.runsOnDeviceProcessor() }.minOfOrNull { it.manifest.usesSDKs.min }
 
 /**
  * Picks the best release to install on *this* device, or `null` when none is compatible.

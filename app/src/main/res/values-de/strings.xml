@@ -770,7 +770,9 @@
     <string name="external_no_apk">Die neueste Version von %1$s enthält keine APK</string>
     <string name="external_download_failed">Download für %1$s fehlgeschlagen</string>
     <string name="external_invalid_apk">Die heruntergeladene Datei ist keine gültige APK</string>
-    <string name="external_android_too_old_FORMAT">Android zu alt: Diese App benötigt Android %1$s oder neuer, auf diesem Gerät läuft Android %2$s</string>
+    <string name="android_too_old_FORMAT">Android zu alt: Diese App benötigt Android %1$s oder neuer, auf diesem Gerät läuft Android %2$s</string>
+    <string name="app_not_for_processor">Diese App ist für den Prozessor dieses Geräts nicht verfügbar</string>
+    <string name="download_mismatch">Die heruntergeladene Datei entspricht nicht der vom Repository angegebenen und wurde nicht installiert</string>
     <string name="external_cant_launch">%1$s hat keine startbare Activity</string>
     <string name="external_repo_latest">Neueste Version: %1$s</string>
     <string name="external_latest_apk">Neueste APK: %1$s</string>

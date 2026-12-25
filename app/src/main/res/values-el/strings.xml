@@ -755,7 +755,9 @@
     <string name="external_no_apk">Η τελευταία έκδοση του %1$s δεν έχει APK</string>
     <string name="external_download_failed">Η λήψη απέτυχε για %1$s</string>
     <string name="external_invalid_apk">Το αρχείο που λήφθηκε δεν είναι έγκυρο APK</string>
-    <string name="external_android_too_old_FORMAT">Πολύ παλιό Android: αυτή η εφαρμογή απαιτεί Android %1$s ή νεότερο, αυτή η συσκευή έχει Android %2$s</string>
+    <string name="android_too_old_FORMAT">Πολύ παλιό Android: αυτή η εφαρμογή απαιτεί Android %1$s ή νεότερο, αυτή η συσκευή έχει Android %2$s</string>
+    <string name="app_not_for_processor">Αυτή η εφαρμογή δεν είναι διαθέσιμη για τον επεξεργαστή αυτής της συσκευής</string>
+    <string name="download_mismatch">Το αρχείο που λήφθηκε δεν είναι αυτό που δηλώνει το αποθετήριο, γι\' αυτό δεν εγκαταστάθηκε</string>
     <string name="external_cant_launch">Το %1$s δεν έχει δραστηριότητα που μπορεί να εκκινηθεί</string>
     <string name="external_repo_latest">Τελευταία έκδοση: %1$s</string>
     <string name="external_latest_apk">Τελευταίο APK: %1$s</string>

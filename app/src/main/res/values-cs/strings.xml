@@ -774,7 +774,9 @@
     <string name="external_no_apk">Nejnovější vydání %1$s neobsahuje APK</string>
     <string name="external_download_failed">Stažení %1$s selhalo</string>
     <string name="external_invalid_apk">Stažený soubor není platné APK</string>
-    <string name="external_android_too_old_FORMAT">Příliš starý Android: tato aplikace vyžaduje Android %1$s nebo novější, toto zařízení má Android %2$s</string>
+    <string name="android_too_old_FORMAT">Příliš starý Android: tato aplikace vyžaduje Android %1$s nebo novější, toto zařízení má Android %2$s</string>
+    <string name="app_not_for_processor">Tato aplikace není dostupná pro procesor tohoto zařízení</string>
+    <string name="download_mismatch">Stažený soubor neodpovídá tomu, který uvádí repozitář, proto nebyl nainstalován</string>
     <string name="external_cant_launch">%1$s nemá spustitelnou aktivitu</string>
     <string name="external_repo_latest">Nejnovější vydání: %1$s</string>
     <string name="external_latest_apk">Nejnovější APK: %1$s</string>

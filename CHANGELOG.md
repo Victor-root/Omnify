@@ -11,7 +11,7 @@
 - **Progress stays readable with the system's animations turned off**: bars and rings fill up, and short waits show three dots, instead of a frozen line or circle.
 
 ### 🐛 Fixed
-- **An app that needs a newer Android now says so**, instead of "Downloaded file isn't a valid APK".
+- **An app that needs a newer Android now says so**, and install errors no longer show in English in the other languages.
 
 ## 🚀 v1.0.10-beta.11 (2026-12-21)
 

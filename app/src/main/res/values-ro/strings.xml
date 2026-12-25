@@ -772,7 +772,9 @@
     <string name="external_no_apk">Cea mai recentă lansare %1$s nu are APK</string>
     <string name="external_download_failed">Descărcarea a eșuat pentru %1$s</string>
     <string name="external_invalid_apk">Fișierul descărcat nu este un APK valid</string>
-    <string name="external_android_too_old_FORMAT">Android prea vechi: această aplicație necesită Android %1$s sau mai nou, acest dispozitiv are Android %2$s</string>
+    <string name="android_too_old_FORMAT">Android prea vechi: această aplicație necesită Android %1$s sau mai nou, acest dispozitiv are Android %2$s</string>
+    <string name="app_not_for_processor">Această aplicație nu este disponibilă pentru procesorul acestui dispozitiv</string>
+    <string name="download_mismatch">Fișierul descărcat nu corespunde celui anunțat de depozit, așa că nu a fost instalat</string>
     <string name="external_cant_launch">%1$s nu are o activitate care poate fi lansată</string>
     <string name="external_repo_latest">Cea mai recentă lansare: %1$s</string>
     <string name="external_latest_apk">Cel mai recent APK: %1$s</string>

@@ -742,7 +742,9 @@
     <string name="external_no_apk">Kohteen %1$s uusimmassa julkaisussa ei ole APK-tiedostoa</string>
     <string name="external_download_failed">Lataus epäonnistui: %1$s</string>
     <string name="external_invalid_apk">Ladattu tiedosto ei ole kelvollinen APK</string>
-    <string name="external_android_too_old_FORMAT">Liian vanha Android: tämä sovellus vaatii vähintään Android-version %1$s, tässä laitteessa on Android %2$s</string>
+    <string name="android_too_old_FORMAT">Liian vanha Android: tämä sovellus vaatii vähintään Android-version %1$s, tässä laitteessa on Android %2$s</string>
+    <string name="app_not_for_processor">Tämä sovellus ei ole saatavilla tämän laitteen suorittimelle</string>
+    <string name="download_mismatch">Ladattu tiedosto ei vastaa tietolähteen ilmoittamaa, joten sitä ei asennettu</string>
     <string name="external_cant_launch">Sovelluksella %1$s ei ole käynnistettävää näkymää</string>
     <string name="external_repo_latest">Uusin julkaisu: %1$s</string>
     <string name="external_latest_apk">Uusin APK: %1$s</string>

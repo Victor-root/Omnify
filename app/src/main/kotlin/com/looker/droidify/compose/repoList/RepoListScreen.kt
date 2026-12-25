@@ -114,7 +114,7 @@ import com.looker.droidify.compose.components.HeaderBadge
 import com.looker.droidify.compose.components.HeaderTitleOrSync
 import com.looker.droidify.compose.components.LazySectionCardScope
 import com.looker.droidify.compose.components.SpinnerOrDots
-import com.looker.droidify.compose.components.accentDialogBackground
+import com.looker.droidify.compose.components.AccentDialogSurface
 import com.looker.droidify.compose.components.lazySectionCard
 import com.looker.droidify.compose.components.rememberCollapsibleHeader
 import com.looker.droidify.compose.components.TabPager
@@ -1275,11 +1275,7 @@ internal fun AddSourceChooserDialog(
         modifier = if (isTelevision) Modifier.fillMaxWidth(0.82f) else Modifier,
     ) {
         DialogBackdropBlur()
-        Surface(
-            modifier = accentDialogBackground(),
-            shape = AlertDialogDefaults.shape,
-            color = Color.Transparent,
-        ) {
+        AccentDialogSurface {
             Column(modifier = Modifier.padding(top = 24.dp, bottom = 8.dp)) {
                 Text(
                     text = stringResource(R.string.add_source_title),

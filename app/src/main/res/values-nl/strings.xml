@@ -770,7 +770,9 @@
     <string name="external_no_apk">De nieuwste release van %1$s heeft geen APK</string>
     <string name="external_download_failed">Download van %1$s mislukt</string>
     <string name="external_invalid_apk">Gedownload bestand is geen geldige APK</string>
-    <string name="external_android_too_old_FORMAT">Android te oud: deze app vereist Android %1$s of nieuwer, op dit apparaat draait Android %2$s</string>
+    <string name="android_too_old_FORMAT">Android te oud: deze app vereist Android %1$s of nieuwer, op dit apparaat draait Android %2$s</string>
+    <string name="app_not_for_processor">Deze app is niet beschikbaar voor de processor van dit apparaat</string>
+    <string name="download_mismatch">Het gedownloade bestand komt niet overeen met wat de repository vermeldt en is niet geïnstalleerd</string>
     <string name="external_cant_launch">%1$s heeft geen opstartbare activiteit</string>
     <string name="external_repo_latest">Nieuwste release: %1$s</string>
     <string name="external_latest_apk">Nieuwste APK: %1$s</string>

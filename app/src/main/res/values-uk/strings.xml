@@ -782,7 +782,9 @@
     <string name="external_no_apk">Останній випуск %1$s не містить APK</string>
     <string name="external_download_failed">Не вдалося завантажити %1$s</string>
     <string name="external_invalid_apk">Завантажений файл не є дійсним APK</string>
-    <string name="external_android_too_old_FORMAT">Застарий Android: для цього застосунку потрібен Android %1$s або новіший, на цьому пристрої Android %2$s</string>
+    <string name="android_too_old_FORMAT">Застарий Android: для цього застосунку потрібен Android %1$s або новіший, на цьому пристрої Android %2$s</string>
+    <string name="app_not_for_processor">Цей застосунок недоступний для процесора цього пристрою</string>
+    <string name="download_mismatch">Завантажений файл не збігається із зазначеним у репозиторії, тому його не встановлено</string>
     <string name="external_cant_launch">%1$s не має активності для запуску</string>
     <string name="external_repo_latest">Останній випуск: %1$s</string>
     <string name="external_latest_apk">Останній APK: %1$s</string>

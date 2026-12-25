@@ -1,7 +1,9 @@
 package com.looker.droidify.utility.common
 
+import android.content.Context
 import android.os.Build
 import androidx.annotation.ChecksSdkIntAtLeast
+import com.looker.droidify.R
 
 @ChecksSdkIntAtLeast(parameter = 0, lambda = 1)
 inline fun sdkAbove(sdk: Int, onSuccessful: () -> Unit) {
@@ -80,3 +82,7 @@ val sdkName by lazy {
  *  a level from a repository's index, an APK or the device can be one it doesn't know (a future one, or
  *  a malformed one). */
 fun sdkLabel(version: Int): String = sdkName[version] ?: version.toString()
+
+/** Tells that an app can't be installed because it only runs from [requiredSdk] up. */
+fun Context.androidTooOldMessage(requiredSdk: Int): String =
+    getString(R.string.android_too_old_FORMAT, sdkLabel(requiredSdk), sdkLabel(SdkCheck.sdk))

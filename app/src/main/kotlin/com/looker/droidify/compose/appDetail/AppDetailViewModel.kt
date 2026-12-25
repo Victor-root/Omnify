@@ -27,6 +27,7 @@ import com.looker.droidify.data.offeredUnder
 import com.looker.droidify.data.preferringInstalledKey
 import com.looker.droidify.data.presentingRepository
 import com.looker.droidify.data.takesUpdates
+import com.looker.droidify.data.model.androidRequired
 import com.looker.droidify.data.model.App
 import com.looker.droidify.data.model.Html
 import com.looker.droidify.data.signerMismatch
@@ -68,6 +69,7 @@ import com.looker.droidify.utility.apk.RemoteApkIconReader
 import com.looker.droidify.utility.apk.RemoteApkLocaleReader
 import com.looker.droidify.utility.apk.RemoteApkManifestReader
 import com.looker.droidify.utility.apk.readApkManifest
+import com.looker.droidify.utility.common.androidTooOldMessage
 import com.looker.droidify.utility.common.cache.Cache
 import com.looker.droidify.utility.common.extension.asStateFlow
 import com.looker.droidify.utility.common.extension.calculateHash
@@ -1085,7 +1087,12 @@ class AppDetailViewModel @Inject constructor(
         val target = pool.selectForDevice(current.app.metadata.suggestedVersionCode)
             ?: current.packages.selectForDevice(current.app.metadata.suggestedVersionCode)
         if (target == null) {
-            toast("No version of this app is compatible with your device")
+            val required = current.packages.map { it.first }.androidRequired()
+            toast(
+                message = required?.let(context::androidTooOldMessage)
+                    ?: context.getString(R.string.app_not_for_processor),
+                long = true,
+            )
             return
         }
         startDownload(target.first, target.second, label = current.app.metadata.name)
@@ -1102,10 +1109,15 @@ class AppDetailViewModel @Inject constructor(
     private fun startDownload(pkg: Package, repo: Repo, label: String) {
         if (apkDownloads.isRunning(packageName)) return
         _downloadTargetVersionCode.value = pkg.manifest.versionCode
-        apkDownloads.start(packageName, label) { onProgress -> downloadAndInstall(pkg, repo, onProgress) }
+        apkDownloads.start(packageName, label) { onProgress -> downloadAndInstall(pkg, repo, label, onProgress) }
     }
 
-    private suspend fun downloadAndInstall(pkg: Package, repo: Repo, onProgress: ProgressListener) {
+    private suspend fun downloadAndInstall(
+        pkg: Package,
+        repo: Repo,
+        label: String,
+        onProgress: ProgressListener,
+    ) {
         // Fail fast before downloading: if the Shizuku installer is selected but not usable, tell the
         // user why instead of downloading an APK that could never be installed.
         ShizukuState.installBlockReason(context, settingsRepository.getInitial().installerType)?.let {
@@ -1142,7 +1154,10 @@ class AppDetailViewModel @Inject constructor(
                 )
                 if (response !is NetworkResponse.Success) {
                     partialFile.delete()
-                    return@withContext DownloadResult.Failed("Download failed: ${response.describe()}")
+                    return@withContext DownloadResult.Failed(
+                        message = context.getString(R.string.external_download_failed, label),
+                        cause = response.describe(),
+                    )
                 }
                 // Integrity gate: the index is fetched + signature-verified during sync, so its
                 // hash is trusted. Only install if the downloaded APK matches it — this alone
@@ -1156,7 +1171,10 @@ class AppDetailViewModel @Inject constructor(
                 // update guard below still prevents installing over an app signed with a different key.
                 if (!partialFile.sha256Hex().equals(pkg.apk.hash, ignoreCase = true)) {
                     partialFile.delete()
-                    return@withContext DownloadResult.Failed("APK verification failed (hash mismatch)")
+                    return@withContext DownloadResult.Failed(
+                        message = context.getString(R.string.download_mismatch),
+                        cause = "hash mismatch",
+                    )
                 }
                 partialFile.copyTo(Cache.getReleaseFile(context, cacheFileName), overwrite = true)
                 partialFile.delete()
@@ -1185,7 +1203,7 @@ class AppDetailViewModel @Inject constructor(
                     }
                 }
                 is DownloadResult.Failed -> {
-                    Log.w(TAG, "${result.message} (url=$url)")
+                    Log.w(TAG, "Download failed: ${result.cause} (url=$url)")
                     toast(result.message)
                 }
             }
@@ -1193,7 +1211,7 @@ class AppDetailViewModel @Inject constructor(
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Install failed for $packageName", e)
-            toast("Install failed: ${e.message}")
+            toast(context.getString(R.string.external_download_failed, label))
         }
     }
 
@@ -1247,8 +1265,8 @@ class AppDetailViewModel @Inject constructor(
         return signerMismatch(installedSigner, expectedSigners)
     }
 
-    private fun toast(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    private fun toast(message: String, long: Boolean = false) {
+        Toast.makeText(context, message, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -1320,10 +1338,11 @@ internal const val CATALOGUE_PACKAGE_ARG = "packageName"
 /** Outcome of [AppDetailViewModel.downloadAndInstall]'s download + verification step. */
 private sealed interface DownloadResult {
     object Ready : DownloadResult
-    data class Failed(val message: String) : DownloadResult
+    /** [message] is shown, [cause] only logged. */
+    data class Failed(val message: String, val cause: String) : DownloadResult
 }
 
-/** Short, human-readable summary of a network response for toasts and logs. */
+/** Short summary of a network response for the logs. */
 private fun NetworkResponse.describe(): String = when (this) {
     is NetworkResponse.Success -> "HTTP $statusCode"
     is NetworkResponse.Error.Http -> "HTTP $statusCode"

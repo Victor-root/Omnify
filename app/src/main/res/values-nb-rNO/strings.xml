@@ -731,7 +731,9 @@
     <string name="external_no_apk">Den nyeste utgivelsen av %1$s har ingen APK</string>
     <string name="external_download_failed">Nedlastingen mislyktes for %1$s</string>
     <string name="external_invalid_apk">Den nedlastede filen er ikke en gyldig APK</string>
-    <string name="external_android_too_old_FORMAT">Android er for gammel: denne appen krever Android %1$s eller nyere, denne enheten kjører Android %2$s</string>
+    <string name="android_too_old_FORMAT">Android er for gammel: denne appen krever Android %1$s eller nyere, denne enheten kjører Android %2$s</string>
+    <string name="app_not_for_processor">Denne appen er ikke tilgjengelig for prosessoren i denne enheten</string>
+    <string name="download_mismatch">Den nedlastede filen er ikke den pakkebrønnen oppgir, så den ble ikke installert</string>
     <string name="external_cant_launch">%1$s har ingen aktivitet som kan startes</string>
     <string name="external_repo_latest">Nyeste utgivelse: %1$s</string>
     <string name="external_latest_apk">Nyeste APK: %1$s</string>

@@ -812,7 +812,9 @@
     <string name="external_no_apk">The latest %1$s release has no APK</string>
     <string name="external_download_failed">Download failed for %1$s</string>
     <string name="external_invalid_apk">Downloaded file isn\'t a valid APK</string>
-    <string name="external_android_too_old_FORMAT">Android too old: this app needs Android %1$s or later, this device runs Android %2$s</string>
+    <string name="android_too_old_FORMAT">Android too old: this app needs Android %1$s or later, this device runs Android %2$s</string>
+    <string name="app_not_for_processor">This app isn\'t available for this device\'s processor</string>
+    <string name="download_mismatch">The downloaded file isn\'t the one the repository announces, so it wasn\'t installed</string>
     <string name="external_cant_launch">%1$s has no launchable activity</string>
     <string name="external_repo_latest">Latest release: %1$s</string>
     <string name="external_latest_apk">Latest APK: %1$s</string>

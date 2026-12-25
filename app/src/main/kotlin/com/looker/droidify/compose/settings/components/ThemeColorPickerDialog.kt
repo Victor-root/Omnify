@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,7 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.looker.droidify.R
-import com.looker.droidify.compose.components.accentDialogBackground
+import com.looker.droidify.compose.components.AccentDialogSurface
 import com.looker.droidify.compose.components.tvFocusOutline
 import com.looker.droidify.compose.components.tvFocusScale
 import com.looker.droidify.compose.theme.accentColorPalette
@@ -58,11 +57,7 @@ fun ThemeColorPickerDialog(
     onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            modifier = accentDialogBackground(MaterialTheme.shapes.extraLarge),
-            shape = MaterialTheme.shapes.extraLarge,
-            color = Color.Transparent,
-        ) {
+        AccentDialogSurface(shape = MaterialTheme.shapes.extraLarge) {
             Column(
                 modifier = Modifier
                     .padding(24.dp)

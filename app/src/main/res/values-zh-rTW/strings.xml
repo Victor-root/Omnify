@@ -743,7 +743,9 @@
     <string name="external_no_apk">%1$s 的最新版本沒有 APK</string>
     <string name="external_download_failed">%1$s 下載失敗</string>
     <string name="external_invalid_apk">下載的檔案不是有效的 APK</string>
-    <string name="external_android_too_old_FORMAT">Android 版本過舊：此應用程式需要 Android %1$s 或更新版本，此裝置執行的是 Android %2$s</string>
+    <string name="android_too_old_FORMAT">Android 版本過舊：此應用程式需要 Android %1$s 或更新版本，此裝置執行的是 Android %2$s</string>
+    <string name="app_not_for_processor">此應用程式不支援此裝置的處理器</string>
+    <string name="download_mismatch">下載的檔案與套件庫公布的檔案不一致，因此未安裝</string>
     <string name="external_cant_launch">%1$s 沒有可啟動的活動</string>
     <string name="external_repo_latest">最新版本：%1$s</string>
     <string name="external_latest_apk">最新 APK：%1$s</string>

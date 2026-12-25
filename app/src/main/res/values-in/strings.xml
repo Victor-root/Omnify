@@ -754,7 +754,9 @@
     <string name="external_no_apk">Rilis %1$s terbaru tidak memiliki APK</string>
     <string name="external_download_failed">Unduhan %1$s gagal</string>
     <string name="external_invalid_apk">Berkas yang diunduh bukan APK yang valid</string>
-    <string name="external_android_too_old_FORMAT">Android terlalu lama: aplikasi ini memerlukan Android %1$s atau yang lebih baru, perangkat ini menjalankan Android %2$s</string>
+    <string name="android_too_old_FORMAT">Android terlalu lama: aplikasi ini memerlukan Android %1$s atau yang lebih baru, perangkat ini menjalankan Android %2$s</string>
+    <string name="app_not_for_processor">Aplikasi ini tidak tersedia untuk prosesor perangkat ini</string>
+    <string name="download_mismatch">Berkas yang diunduh tidak sesuai dengan yang tercantum di repositori, sehingga tidak dipasang</string>
     <string name="external_cant_launch">%1$s tidak memiliki aktivitas yang dapat diluncurkan</string>
     <string name="external_repo_latest">Rilis terbaru: %1$s</string>
     <string name="external_latest_apk">APK terbaru: %1$s</string>
