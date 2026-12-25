@@ -43,6 +43,7 @@ import com.looker.droidify.utility.common.extension.getDrawableCompat
 import com.looker.droidify.utility.common.extension.getInstalledPackagesCompat
 import com.looker.droidify.utility.common.localeCodeForTag
 import com.looker.droidify.utility.diagnostics.DiagnosticLog
+import com.looker.droidify.utility.diagnostics.LanguageReport
 import com.looker.droidify.utility.diagnostics.StorageReport
 import com.looker.droidify.utility.extension.toInstalledItem
 import com.looker.droidify.work.AutoUpdateWorker
@@ -108,6 +109,7 @@ class Droidify : Application(), SingletonImageLoader.Factory, Configuration.Prov
         // nothing of the app: no settings, sync, installs or log of its own beside the app's.
         if (SdkCheck.isPie && isBergamotWorkerProcess(Application.getProcessName())) return
         DiagnosticLog.init(this)
+        LanguageReport.log(this, "app started")
 
         // A fresh install seeds its default repos from MainComposeActivity and syncs the ones picked on
         // the welcome page, so there's no legacy "database created -> full sync" step here any more.

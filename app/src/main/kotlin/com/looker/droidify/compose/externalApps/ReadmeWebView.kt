@@ -27,6 +27,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.looker.droidify.BuildConfig
 import com.looker.droidify.compose.theme.LocalIsTelevision
 import com.looker.droidify.utility.diagnostics.DiagnosticLog
+import com.looker.droidify.utility.diagnostics.LanguageReport
 import com.looker.droidify.utility.text.ReadmeHtmlSanitizer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -147,11 +148,13 @@ fun ReadmeWebView(
         // branch isn't taken even if some other effect ever promotes this subtree to a layer — the exact
         // mitigation react-native-webview shipped at scale for the same crash (their PR #2874).
         factory = { context ->
+            LanguageReport.log(context, "before the WebView")
             val createdAt = if (BuildConfig.DIAGNOSTICS) SystemClock.elapsedRealtime() else 0L
             val web = ReadmeWebViewKeeper.take(context).also {
                 if (BuildConfig.DIAGNOSTICS) {
                     DiagnosticLog.log("WebView ready in ${SystemClock.elapsedRealtime() - createdAt} ms")
                 }
+                LanguageReport.log(context, "after the WebView")
             }.apply {
                 settings.apply {
                     // Explicit `this.`: a bare `javaScriptEnabled` here still binds to the outer

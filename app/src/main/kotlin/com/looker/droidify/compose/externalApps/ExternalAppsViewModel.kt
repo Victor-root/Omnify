@@ -90,6 +90,7 @@ import com.looker.droidify.utility.common.extension.getPackageInfoCompat
 import com.looker.droidify.utility.common.extension.installedWithDifferentSignature
 import com.looker.droidify.utility.common.extension.isVersionDowngrade
 import com.looker.droidify.utility.common.sdkLabel
+import com.looker.droidify.utility.diagnostics.LanguageReport
 import com.looker.droidify.work.BatchUpdateProgress
 import com.looker.droidify.work.UpdateAllWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -1983,6 +1984,7 @@ class ExternalAppsViewModel @Inject constructor(
 
     /** Reports [message] the same way the catalogue's own detail screen does. */
     private fun toast(message: String, long: Boolean = false) {
+        LanguageReport.log(context, "message shown")
         Toast.makeText(context, message, if (long) Toast.LENGTH_LONG else Toast.LENGTH_SHORT).show()
     }
 }
