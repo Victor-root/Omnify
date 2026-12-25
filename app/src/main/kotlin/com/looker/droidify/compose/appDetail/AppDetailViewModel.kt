@@ -67,6 +67,7 @@ import com.looker.droidify.utility.apk.RangeCapableMirrors
 import com.looker.droidify.utility.apk.RemoteApkIconReader
 import com.looker.droidify.utility.apk.RemoteApkLocaleReader
 import com.looker.droidify.utility.apk.RemoteApkManifestReader
+import com.looker.droidify.utility.apk.readApkManifest
 import com.looker.droidify.utility.common.cache.Cache
 import com.looker.droidify.utility.common.extension.asStateFlow
 import com.looker.droidify.utility.common.extension.calculateHash
@@ -98,7 +99,6 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.zip.ZipFile
 import javax.inject.Inject
 
 @HiltViewModel
@@ -880,13 +880,7 @@ class AppDetailViewModel @Inject constructor(
     private fun cachedManifestBytes(pkg: Package): ByteArray? {
         val cacheFileName = pkg.apk.hash.replace('/', '-') + ".apk"
         val file = Cache.getReleaseFile(context, cacheFileName)
-        if (!file.exists()) return null
-        return runCatching {
-            ZipFile(file).use { zip ->
-                val entry = zip.getEntry("AndroidManifest.xml") ?: return@use null
-                zip.getInputStream(entry).use { it.readBytes() }
-            }
-        }.getOrNull()
+        return if (file.exists()) readApkManifest(file) else null
     }
 
     /**

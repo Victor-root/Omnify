@@ -10,6 +10,9 @@
 - **A steadier sync percentage**: each repository counts for its size, and the figure keeps moving while the apps are read and saved, not only while downloading.
 - **Progress stays readable with the system's animations turned off**: bars and rings fill up, and short waits show three dots, instead of a frozen line or circle.
 
+### 🐛 Fixed
+- **An app that needs a newer Android now says so**, instead of "Downloaded file isn't a valid APK".
+
 ## 🚀 v1.0.10-beta.11 (2026-12-21)
 
 QR codes everywhere, settings split into pages with a search, and a smoother Android TV.

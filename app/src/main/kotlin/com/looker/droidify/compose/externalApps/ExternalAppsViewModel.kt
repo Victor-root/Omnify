@@ -79,13 +79,17 @@ import com.looker.droidify.translation.TranslationManager
 import com.looker.droidify.utility.apk.ApkBinaryManifest
 import com.looker.droidify.utility.apk.InstalledApkLocaleReader
 import com.looker.droidify.utility.apk.RemoteApkLocaleReader
+import com.looker.droidify.utility.apk.androidTooOldFor
+import com.looker.droidify.utility.apk.readApkManifest
 import com.looker.droidify.utility.common.AppCapabilities
+import com.looker.droidify.utility.common.SdkCheck
 import com.looker.droidify.utility.common.cache.Cache
 import com.looker.droidify.utility.common.extension.archiveApplicationInfo
 import com.looker.droidify.utility.common.extension.asStateFlow
 import com.looker.droidify.utility.common.extension.getPackageInfoCompat
 import com.looker.droidify.utility.common.extension.installedWithDifferentSignature
 import com.looker.droidify.utility.common.extension.isVersionDowngrade
+import com.looker.droidify.utility.common.sdkLabel
 import com.looker.droidify.work.BatchUpdateProgress
 import com.looker.droidify.work.UpdateAllWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -1803,6 +1807,11 @@ class ExternalAppsViewModel @Inject constructor(
                 toast(context.getString(R.string.external_no_apk, app.repo))
                 return
             }
+            // Known before downloading once the version's row has been shown, else read from the file below.
+            _sdkInfoByApkUrl.value[asset.downloadUrl]?.androidTooOldFor()?.let { required ->
+                toastAndroidTooOld(required)
+                return
+            }
             val cacheFileName = releaseCacheFileName(app, release.tag)
             val releaseFile = Cache.getReleaseFile(context, cacheFileName)
             val response = withContext(Dispatchers.IO) {
@@ -1837,7 +1846,14 @@ class ExternalAppsViewModel @Inject constructor(
                     ?.packageName
             }
             if (packageName == null) {
-                toast(context.getString(R.string.external_invalid_apk))
+                val required = withContext(Dispatchers.IO) {
+                    readApkManifest(releaseFile)?.let(ApkBinaryManifest::usesSdk)?.androidTooOldFor()
+                }
+                if (required != null) {
+                    toastAndroidTooOld(required)
+                } else {
+                    toast(context.getString(R.string.external_invalid_apk))
+                }
                 return
             }
             val (realLabel, conflict) = withContext(Dispatchers.IO) {
@@ -1955,6 +1971,15 @@ class ExternalAppsViewModel @Inject constructor(
             setBusy(key, false)
         }
     }
+
+    private fun toastAndroidTooOld(requiredSdk: Int) = toast(
+        message = context.getString(
+            R.string.external_android_too_old_FORMAT,
+            sdkLabel(requiredSdk),
+            sdkLabel(SdkCheck.sdk),
+        ),
+        long = true,
+    )
 
     /** Reports [message] the same way the catalogue's own detail screen does. */
     private fun toast(message: String, long: Boolean = false) {

@@ -12,6 +12,8 @@ import com.looker.droidify.installer.model.InstallState
 import com.looker.droidify.network.ApkFileDownloader
 import com.looker.droidify.network.NetworkResponse
 import com.looker.droidify.network.ProgressListener
+import com.looker.droidify.utility.apk.ApkBinaryManifest
+import com.looker.droidify.utility.apk.androidTooOldFor
 import com.looker.droidify.utility.common.cache.Cache
 import com.looker.droidify.utility.common.extension.installedWithDifferentSignature
 import com.looker.droidify.utility.common.extension.isVersionDowngrade
@@ -60,6 +62,9 @@ enum class ExternalInstallOutcome {
      */
     NEEDS_USER,
 
+    /** The release needs a newer Android than the device runs. */
+    ANDROID_TOO_OLD,
+
     /** By the time the release was downloaded, it was no longer wanted: the app had been updated
      *  meanwhile, by hand from its own page say (see [ExternalInstaller.installLatest]'s stillWanted). */
     UP_TO_DATE,
@@ -79,6 +84,7 @@ class ExternalInstaller @Inject constructor(
     private val refresher: ExternalRefresher,
     private val apkFileDownloader: ApkFileDownloader,
     private val installManager: InstallManager,
+    private val remoteApk: RemoteApkCache,
     @param:ApplicationContext private val context: Context,
     @param:ApplicationScope private val scope: CoroutineScope,
 ) {
@@ -112,6 +118,11 @@ class ExternalInstaller @Inject constructor(
         stillWanted: suspend () -> Boolean = { true },
     ): ExternalInstallOutcome {
         val url = app.latestApkUrl ?: return ExternalInstallOutcome.NO_RELEASE
+        // Asked before downloading: such a release stays the latest, so every pass would fetch it whole
+        // again for nothing.
+        if (remoteApk.manifest(url)?.let(ApkBinaryManifest::usesSdk)?.androidTooOldFor() != null) {
+            return ExternalInstallOutcome.ANDROID_TOO_OLD
+        }
         val cacheFileName = releaseCacheFileName(app, app.latestTag)
         val releaseFile = Cache.getReleaseFile(context, cacheFileName)
         // Download to a partial file and promote it on success. Started fresh, then resumed across

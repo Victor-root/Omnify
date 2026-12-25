@@ -719,6 +719,7 @@
     <string name="external_no_apk">%1$s의 최신 릴리스에 APK가 없습니다</string>
     <string name="external_download_failed">%1$s 다운로드 실패</string>
     <string name="external_invalid_apk">다운로드한 파일이 올바른 APK가 아닙니다</string>
+    <string name="external_android_too_old_FORMAT">Android 버전이 너무 낮습니다: 이 앱에는 Android %1$s 이상이 필요하지만 이 기기는 Android %2$s입니다</string>
     <string name="external_cant_launch">%1$s에 실행할 수 있는 활동이 없습니다</string>
     <string name="external_repo_latest">최신 릴리스: %1$s</string>
     <string name="external_latest_apk">최신 APK: %1$s</string>

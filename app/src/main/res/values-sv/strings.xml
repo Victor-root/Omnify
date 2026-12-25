@@ -748,6 +748,7 @@
     <string name="external_no_apk">Den senaste releasen av %1$s har ingen APK</string>
     <string name="external_download_failed">Nedladdningen misslyckades för %1$s</string>
     <string name="external_invalid_apk">Den nedladdade filen är inte en giltig APK</string>
+    <string name="external_android_too_old_FORMAT">För gammal Android: den här appen kräver Android %1$s eller senare, den här enheten kör Android %2$s</string>
     <string name="external_cant_launch">%1$s har ingen startbar aktivitet</string>
     <string name="external_repo_latest">Senaste release: %1$s</string>
     <string name="external_latest_apk">Senaste APK: %1$s</string>

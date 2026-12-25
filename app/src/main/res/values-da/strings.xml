@@ -753,6 +753,7 @@
     <string name="external_no_apk">Den seneste udgivelse af %1$s har ingen APK</string>
     <string name="external_download_failed">Download mislykkedes for %1$s</string>
     <string name="external_invalid_apk">Den hentede fil er ikke en gyldig APK</string>
+    <string name="external_android_too_old_FORMAT">Android er for gammel: denne app kræver Android %1$s eller nyere, denne enhed kører Android %2$s</string>
     <string name="external_cant_launch">%1$s har ingen aktivitet, der kan startes</string>
     <string name="external_repo_latest">Seneste udgivelse: %1$s</string>
     <string name="external_latest_apk">Seneste APK: %1$s</string>

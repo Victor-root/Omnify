@@ -770,6 +770,7 @@
     <string name="external_no_apk">%1$s\'in en son sürümünde APK yok</string>
     <string name="external_download_failed">%1$s için indirme başarısız oldu</string>
     <string name="external_invalid_apk">İndirilen dosya geçerli bir APK değil</string>
+    <string name="external_android_too_old_FORMAT">Android çok eski: bu uygulama için Android %1$s veya üzeri gerekiyor, bu cihazda Android %2$s var</string>
     <string name="external_cant_launch">%1$s\'in başlatılabilir bir etkinliği yok</string>
     <string name="external_repo_latest">En son sürüm: %1$s</string>
     <string name="external_latest_apk">En son APK: %1$s</string>

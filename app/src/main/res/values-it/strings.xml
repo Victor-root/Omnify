@@ -786,6 +786,7 @@
     <string name="external_no_apk">L\'ultima release di %1$s non ha APK</string>
     <string name="external_download_failed">Download fallito per %1$s</string>
     <string name="external_invalid_apk">Il file scaricato non è un APK valido</string>
+    <string name="external_android_too_old_FORMAT">Android troppo vecchio: questa app richiede Android %1$s o successivo, questo dispositivo ha Android %2$s</string>
     <string name="external_cant_launch">%1$s non ha un\'attività avviabile</string>
     <string name="external_repo_latest">Ultima release: %1$s</string>
     <string name="external_latest_apk">Ultimo APK: %1$s</string>

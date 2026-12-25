@@ -758,6 +758,7 @@
     <string name="external_no_apk">A(z) %1$s legújabb kiadásában nincs APK</string>
     <string name="external_download_failed">Sikertelen letöltés: %1$s</string>
     <string name="external_invalid_apk">A letöltött fájl nem érvényes APK</string>
+    <string name="external_android_too_old_FORMAT">Túl régi Android: ehhez az alkalmazáshoz Android %1$s vagy újabb szükséges, ezen az eszközön Android %2$s fut</string>
     <string name="external_cant_launch">%1$s nem rendelkezik indítható tevékenységgel</string>
     <string name="external_repo_latest">Legújabb kiadás: %1$s</string>
     <string name="external_latest_apk">Legújabb APK: %1$s</string>

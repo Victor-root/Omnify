@@ -740,6 +740,7 @@
     <string name="external_no_apk">Bản phát hành mới nhất của %1$s không có APK</string>
     <string name="external_download_failed">Tải về thất bại cho %1$s</string>
     <string name="external_invalid_apk">Tệp đã tải không phải APK hợp lệ</string>
+    <string name="external_android_too_old_FORMAT">Android quá cũ: ứng dụng này cần Android %1$s trở lên, thiết bị này chạy Android %2$s</string>
     <string name="external_cant_launch">%1$s không có activity nào có thể mở</string>
     <string name="external_repo_latest">Bản phát hành mới nhất: %1$s</string>
     <string name="external_latest_apk">APK mới nhất: %1$s</string>

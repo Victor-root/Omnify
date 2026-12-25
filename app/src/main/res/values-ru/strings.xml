@@ -802,6 +802,7 @@
     <string name="external_no_apk">Последний релиз %1$s не содержит APK</string>
     <string name="external_download_failed">Не удалось скачать %1$s</string>
     <string name="external_invalid_apk">Скачанный файл не является действительным APK</string>
+    <string name="external_android_too_old_FORMAT">Слишком старый Android: для этого приложения нужен Android %1$s или новее, на этом устройстве Android %2$s</string>
     <string name="external_cant_launch">Приложение %1$s невозможно запустить</string>
     <string name="external_repo_latest">Последний релиз: %1$s</string>
     <string name="external_latest_apk">Последний APK: %1$s</string>
