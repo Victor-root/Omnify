@@ -101,7 +101,6 @@ import com.looker.droidify.datastore.model.Theme
 import com.looker.droidify.model.Repository
 import com.looker.droidify.model.TestRepository
 import com.looker.droidify.utility.diagnostics.DiagnosticLog
-import com.looker.droidify.utility.diagnostics.LanguageReport
 import com.looker.droidify.utility.common.DeeplinkType
 import com.looker.droidify.utility.common.SdkCheck
 import com.looker.droidify.utility.common.sdkAbove
@@ -566,7 +565,6 @@ class MainComposeActivity : ComponentActivity() {
      */
     override fun onStart() {
         super.onStart()
-        LanguageReport.log(this, "screen shown")
         lifecycleScope.launch {
             if (FirstRun.isWelcomePending(this@MainComposeActivity)) return@launch
             val settings = settingsRepository.getInitial()
