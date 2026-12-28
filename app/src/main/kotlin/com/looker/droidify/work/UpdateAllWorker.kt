@@ -28,10 +28,10 @@ import com.looker.droidify.data.preferringInstalledKey
 import com.looker.droidify.data.signerMismatch
 import com.looker.droidify.external.ExternalApp
 import com.looker.droidify.external.ExternalAppRepository
+import com.looker.droidify.external.ExternalDownload
 import com.looker.droidify.external.ExternalInstallOutcome
 import com.looker.droidify.external.ExternalInstaller
 import com.looker.droidify.installer.InstallManager
-import com.looker.droidify.installer.UNATTENDED_INSTALL_TIMEOUT_MS
 import com.looker.droidify.installer.model.InstallItem
 import com.looker.droidify.installer.model.InstallState
 import com.looker.droidify.installer.model.isInProgress
@@ -56,7 +56,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
@@ -69,10 +68,11 @@ import java.util.concurrent.TimeUnit
  * of it. They take different routes only because they resolve their APKs differently, not because
  * they mean different things to the user.
  *
- * Up to [MAX_PARALLEL] packages are worked on at once, taken in the order asked for: a slow server
- * holds up only its own download, the next package starting as soon as any one is through, and
- * whichever download finishes first is installed first. Omnify itself waits for every other install to be
- * done, as its own ends the batch.
+ * Up to [MAX_DOWNLOADS] packages download at once, taken in the order asked for: a slow server holds up
+ * only its own download, the next one starting as soon as any is through, whether or not it is installed
+ * yet. Whichever download finishes first is installed first, one at a time, with up to [MAX_UNDERWAY]
+ * packages between the start of their download and the end of their install. Omnify itself waits for every
+ * other install to be done, as its own ends the batch.
  *
  * What to update is decided by the caller (the Updates tab already computes exactly what it lists);
  * this worker just carries it out. For a catalogue package it resolves the best release this device
@@ -120,8 +120,8 @@ class UpdateAllWorker @AssistedInject constructor(
         // tiles this marks are keyed that way, and a catalogue tile must not light up for a source that
         // happens to install the same package.
         val ownPackage = applicationContext.packageName
-        val steps = packages.map { name -> Step(name, name == ownPackage) { updateCatalogueApp(name) } } +
-            external.map { app -> Step(app.key, app.packageName == ownPackage) { updateExternalApp(app) } }
+        val steps = packages.map { name -> Step(name, name == ownPackage) { downloadCatalogueApp(name) } } +
+            external.map { app -> Step(app.key, app.packageName == ownPackage) { downloadExternalApp(app) } }
         // Omnify itself last, once every other app is installed: updating it ends this process, and the
         // batch with it, so the apps after it in the list were left as they were.
         val (own, others) = steps.partition { it.isOmnify }
@@ -147,21 +147,29 @@ class UpdateAllWorker @AssistedInject constructor(
     /** Whether the batch may still install: not once it was cancelled, even before the work stops. */
     private fun stillGoing(): Boolean = !batchProgress.isStopped(batch)
 
-    /** One package of the batch: [key] names it on screen, [isOmnify] when it is this app itself. */
-    private class Step(val key: String, val isOmnify: Boolean, val update: suspend () -> Unit)
+    /**
+     * One package of the batch: [key] names it on screen, [isOmnify] when it is this app itself.
+     * [download] gives back its install, left to carry out once the download has made room for the next
+     * one, or null when there is nothing to install.
+     */
+    private class Step(val key: String, val isOmnify: Boolean, val download: suspend () -> Install?)
 
-    /** Carries out [steps], up to [MAX_PARALLEL] at once in the order given, a failure stopping only its own. */
+    /** Carries out [steps] in the order given, a failure stopping only its own. */
     private suspend fun carryOut(steps: List<Step>) {
-        val slots = Semaphore(MAX_PARALLEL)
+        val underway = Semaphore(MAX_UNDERWAY)
+        val downloads = Semaphore(MAX_DOWNLOADS)
         coroutineScope {
             steps.forEach { step ->
                 launch {
-                    slots.withPermit {
-                        batchProgress.startPackage(step.key)
-                        logStep("started", step.key)
-                        publishStep()
+                    underway.withPermit {
                         try {
-                            step.update()
+                            val install = downloads.withPermit {
+                                batchProgress.startPackage(step.key)
+                                logStep("started", step.key)
+                                publishStep()
+                                step.download()
+                            }
+                            install?.invoke()
                         } catch (e: Exception) {
                             e.exceptCancellation()
                             Log.w(TAG, "Update failed for ${step.key}", e)
@@ -190,22 +198,22 @@ class UpdateAllWorker @AssistedInject constructor(
 
     /** A catalogue app, asked again at its turn rather than trusted from when Update all was tapped: an
      *  app updated by hand meanwhile, from its own page, was downloaded and installed a second time. */
-    private suspend fun updateCatalogueApp(packageName: String) {
+    private suspend fun downloadCatalogueApp(packageName: String): Install? {
         if (packageName !in pendingUpdates.cataloguePackages()) {
             logSkippedAsUpToDate()
-            return
+            return null
         }
-        updateOne(packageName)
+        return downloadOne(packageName)
     }
 
-    /** The same as [updateCatalogueApp], with the source's record as it is now rather than as it was. */
-    private suspend fun updateExternalApp(app: ExternalApp) {
+    /** The same as [downloadCatalogueApp], with the source's record as it is now rather than as it was. */
+    private suspend fun downloadExternalApp(app: ExternalApp): Install? {
         val current = pendingUpdates.externalApps().firstOrNull { it.key == app.key }
         if (current == null) {
             logSkippedAsUpToDate()
-            return
+            return null
         }
-        updateOneExternal(current)
+        return downloadOneExternal(current)
     }
 
     private fun logStep(what: String, key: String) {
@@ -224,23 +232,36 @@ class UpdateAllWorker @AssistedInject constructor(
      * that turns out to be a different package, nothing installed to update); it is skipped rather
      * than aborting the rest, and stays listed for the user to carry out from its own page.
      */
-    private suspend fun updateOneExternal(app: ExternalApp) {
-        val outcome = externalInstaller.installLatest(
+    private suspend fun downloadOneExternal(app: ExternalApp): Install? {
+        val download = externalInstaller.downloadLatest(
             app = app,
             onDownload = { read, total -> batchProgress.reportDownload(app.key, read.value, total?.value) },
-            // Asked again once downloaded: the batch may have been cancelled, or the app updated by hand,
-            // during the download.
-            stillWanted = { stillGoing() && pendingUpdates.externalApps().any { it.key == app.key } },
         )
         batchProgress.finishDownload(app.key)
-        // Over by now unless it waited too long on a confirmation (see ExternalInstaller.installLatest).
-        val installed = app.packageName?.let { installManager.state.value[PackageName(it)] } == InstallState.Installed
+        return when (download) {
+            is ExternalDownload.Ready -> ({ installOneExternal(download) })
+            is ExternalDownload.Skipped -> {
+                Log.i(TAG, "Skipped ${app.key}: ${download.outcome}")
+                null
+            }
+        }
+    }
+
+    private suspend fun installOneExternal(download: ExternalDownload.Ready) {
+        val app = download.app
+        // Asked again once downloaded: the batch may have been cancelled, or the app updated by hand,
+        // during the download.
+        val outcome = externalInstaller.install(download) {
+            stillGoing() && pendingUpdates.externalApps().any { it.key == app.key }
+        }
+        // Over by now unless it waited too long on a confirmation (see ExternalInstaller.install).
+        val installed = installManager.state.value[PackageName(download.packageName)] == InstallState.Installed
         if (outcome == ExternalInstallOutcome.STARTED && installed) batchProgress.installedTag(app.key, app.latestTag)
         if (outcome == ExternalInstallOutcome.UP_TO_DATE) logSkippedAsUpToDate()
         if (outcome != ExternalInstallOutcome.STARTED) Log.i(TAG, "Skipped ${app.key}: $outcome")
     }
 
-    private suspend fun updateOne(packageName: String) {
+    private suspend fun downloadOne(packageName: String): Install? {
         // Every release of this package across enabled repos, paired with its repo, or in the one repo
         // the user follows for it.
         val followed = followedSources.current()[packageName] as? FollowedSource.Repository
@@ -258,14 +279,18 @@ class UpdateAllWorker @AssistedInject constructor(
             .selectForDevice(suggested)
         if (target == null) {
             Log.w(TAG, "No compatible release for $packageName")
-            return
+            return null
         }
         val (pkg, repo) = target
         // Now that the release is known, an app's version list can mark the row being downloaded.
         batchProgress.setTargetVersion(packageName, pkg.manifest.versionCode)
 
         // Download and verify first — never touch the installed app until the new APK is in hand.
-        val cacheFileName = downloadAndVerify(packageName, pkg, repo) ?: return
+        val cacheFileName = downloadAndVerify(packageName, pkg, repo) ?: return null
+        return { installOne(packageName, pkg, cacheFileName) }
+    }
+
+    private suspend fun installOne(packageName: String, pkg: Package, cacheFileName: String) {
         // Asked again once downloaded, and of the device itself rather than the installed-apps table,
         // which only catches up a moment after an install: the app may have been updated by hand, from
         // its own page, during the download.
@@ -293,9 +318,9 @@ class UpdateAllWorker @AssistedInject constructor(
         } else {
             // Done once Android has installed it, not as soon as it is handed over: the batch, and the
             // "Update all" button showing it, would otherwise end while its last installs still run.
-            // Bounded as an external source's install is (see ExternalInstaller.installLatest), for one
+            // Bounded as an external source's install is (see ExternalInstaller.install), for one
             // waiting on a confirmation nobody answers.
-            val ended = withTimeoutOrNull(UNATTENDED_INSTALL_TIMEOUT_MS) {
+            val ended = installManager.awaitUnattended {
                 installManager.installAndAwait(InstallItem(PackageName(packageName), cacheFileName))
             }
             if (ended == InstallState.Installed) batchProgress.installed(packageName, pkg.manifest.versionCode)
@@ -373,7 +398,12 @@ class UpdateAllWorker @AssistedInject constructor(
 
         /** Packages downloaded at once: enough that one slow server no longer holds up the rest, few
          *  enough not to split a slow connection so many ways that nothing finishes. */
-        private const val MAX_PARALLEL = 3
+        private const val MAX_DOWNLOADS = 3
+
+        /** Packages downloading, waiting to be installed or being installed at once: enough that a download
+         *  is always ready for the installer, few enough that a long batch's APKs don't fill the storage
+         *  while an install waits to be confirmed. */
+        private const val MAX_UNDERWAY = 10
 
         /**
          * Enqueues a one-shot update of [packageNames] (catalogue) and [externalKeys] (tracked
@@ -439,3 +469,6 @@ class UpdateAllWorker @AssistedInject constructor(
                 }
     }
 }
+
+/** Installs a package already downloaded. */
+private typealias Install = suspend () -> Unit

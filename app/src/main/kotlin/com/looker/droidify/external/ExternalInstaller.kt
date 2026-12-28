@@ -6,7 +6,6 @@ import com.looker.droidify.BuildConfig
 import com.looker.droidify.data.model.PackageName
 import com.looker.droidify.di.ApplicationScope
 import com.looker.droidify.installer.InstallManager
-import com.looker.droidify.installer.UNATTENDED_INSTALL_TIMEOUT_MS
 import com.looker.droidify.installer.model.InstallItem
 import com.looker.droidify.installer.model.InstallState
 import com.looker.droidify.network.ApkFileDownloader
@@ -26,7 +25,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -66,8 +64,14 @@ enum class ExternalInstallOutcome {
     ANDROID_TOO_OLD,
 
     /** By the time the release was downloaded, it was no longer wanted: the app had been updated
-     *  meanwhile, by hand from its own page say (see [ExternalInstaller.installLatest]'s stillWanted). */
+     *  meanwhile, by hand from its own page say (see [ExternalInstaller.install]'s stillWanted). */
     UP_TO_DATE,
+}
+
+/** What [ExternalInstaller.downloadLatest] left: an APK to install, or why there is none. */
+sealed interface ExternalDownload {
+    class Ready(val app: ExternalApp, val packageName: String, val cacheFileName: String) : ExternalDownload
+    class Skipped(val outcome: ExternalInstallOutcome) : ExternalDownload
 }
 
 /**
@@ -99,8 +103,17 @@ class ExternalInstaller @Inject constructor(
      */
     val pendingInstalls: StateFlow<Map<String, String>> = _pendingInstalls.asStateFlow()
 
+    /** [downloadLatest], then [install] straight away. */
+    suspend fun installLatest(app: ExternalApp): ExternalInstallOutcome =
+        when (val download = downloadLatest(app)) {
+            is ExternalDownload.Ready -> install(download)
+            is ExternalDownload.Skipped -> download.outcome
+        }
+
     /**
-     * Downloads and installs [app]'s latest recorded release, with no UI and no prompting.
+     * Downloads [app]'s latest recorded release, with no UI and no prompting, and checks that it can
+     * update the copy on the device. Apart from [install] so a batch can go on to its next download while
+     * this one waits for its turn to install.
      *
      * Deliberately uses the `latest*` fields the refresher already resolved instead of asking the
      * provider again: the pass that decided this app has an update has just run, and re-fetching would
@@ -108,20 +121,13 @@ class ExternalInstaller @Inject constructor(
      *
      * [onDownload] is how a caller with something on screen follows the bytes, since this downloads
      * outside any screen of its own. Left out by a caller with nothing to show.
-     *
-     * [stillWanted] is asked once the APK is in hand, right before installing it: a download takes a
-     * while, and an app updated by hand during it was otherwise installed a second time.
      */
-    suspend fun installLatest(
-        app: ExternalApp,
-        onDownload: ProgressListener? = null,
-        stillWanted: suspend () -> Boolean = { true },
-    ): ExternalInstallOutcome {
-        val url = app.latestApkUrl ?: return ExternalInstallOutcome.NO_RELEASE
+    suspend fun downloadLatest(app: ExternalApp, onDownload: ProgressListener? = null): ExternalDownload {
+        val url = app.latestApkUrl ?: return ExternalDownload.Skipped(ExternalInstallOutcome.NO_RELEASE)
         // Asked before downloading: such a release stays the latest, so every pass would fetch it whole
         // again for nothing.
         if (remoteApk.manifest(url)?.let(ApkBinaryManifest::usesSdk)?.androidTooOldFor() != null) {
-            return ExternalInstallOutcome.ANDROID_TOO_OLD
+            return ExternalDownload.Skipped(ExternalInstallOutcome.ANDROID_TOO_OLD)
         }
         val cacheFileName = releaseCacheFileName(app, app.latestTag)
         val releaseFile = Cache.getReleaseFile(context, cacheFileName)
@@ -133,7 +139,7 @@ class ExternalInstaller @Inject constructor(
         if (response !is NetworkResponse.Success) {
             partial.delete()
             Log.w(TAG, "Download failed for ${app.key}")
-            return ExternalInstallOutcome.FAILED
+            return ExternalDownload.Skipped(ExternalInstallOutcome.FAILED)
         }
         partial.copyTo(releaseFile, overwrite = true)
         partial.delete()
@@ -145,33 +151,47 @@ class ExternalInstaller @Inject constructor(
             ?.packageName
         if (packageName == null) {
             Log.w(TAG, "Unreadable APK for ${app.key}")
-            return ExternalInstallOutcome.FAILED
+            return ExternalDownload.Skipped(ExternalInstallOutcome.FAILED)
         }
         val tracked = app.packageName
         if (tracked != null && tracked != packageName) {
             Log.i(TAG, "Skipping ${app.key}: release is $packageName, tracked copy is $tracked")
-            return ExternalInstallOutcome.DIFFERENT_PACKAGE
+            return ExternalDownload.Skipped(ExternalInstallOutcome.DIFFERENT_PACKAGE)
         }
         if (!refresher.isInstalled(packageName)) {
-            return ExternalInstallOutcome.NOT_INSTALLED
+            return ExternalDownload.Skipped(ExternalInstallOutcome.NOT_INSTALLED)
         }
         if (context.packageManager.installedWithDifferentSignature(packageName, releaseFile) ||
             context.packageManager.isVersionDowngrade(packageName, releaseFile)
         ) {
-            return ExternalInstallOutcome.NEEDS_USER
+            return ExternalDownload.Skipped(ExternalInstallOutcome.NEEDS_USER)
         }
+        return ExternalDownload.Ready(app, packageName, cacheFileName)
+    }
+
+    /**
+     * Installs what [downloadLatest] left, waits for it to end and records it on its source.
+     *
+     * [stillWanted] is asked right before: a download takes a while, and an app updated by hand during it
+     * was otherwise installed a second time.
+     */
+    suspend fun install(
+        download: ExternalDownload.Ready,
+        stillWanted: suspend () -> Boolean = { true },
+    ): ExternalInstallOutcome {
         if (!stillWanted()) return ExternalInstallOutcome.UP_TO_DATE
-        installManager.install(InstallItem(PackageName(packageName), cacheFileName))
+        val app = download.app
+        installManager.install(InstallItem(PackageName(download.packageName), download.cacheFileName))
         // Bounded, unlike the screen's own wait: that one is tied to the screen's lifetime and simply
         // dies with it, while here nothing would ever cancel it. An install method that asks the user to
         // confirm leaves this pending for as long as the notification goes unanswered, which on a worker
         // with a fixed execution budget would spend the whole batch's time on one app. Giving up only
         // costs the record write below; the next update check reads the device's real version anyway and
         // reconciles it (see ExternalApp.hasUpdateGiven).
-        val recorded = withTimeoutOrNull(UNATTENDED_INSTALL_TIMEOUT_MS) {
+        val recorded = installManager.awaitUnattended {
             awaitAndRecordInstall(
                 key = app.key,
-                packageName = packageName,
+                packageName = download.packageName,
                 tag = app.latestTag,
                 token = app.latestApkToken,
             )

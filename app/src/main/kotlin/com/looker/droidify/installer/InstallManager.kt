@@ -36,10 +36,15 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -123,6 +128,18 @@ class InstallManager(
         install(installItem)
         ended.await()
     }
+
+    /**
+     * Runs [wait], which waits for installs handed over with nobody there to follow them, and gives up
+     * (null) once the queue has stood on one same install for [UNATTENDED_INSTALL_TIMEOUT_MS]. Counted
+     * from the queue's last move and not from the handover: installs run one at a time, and the last of a
+     * long queue may wait its turn far longer than that with nothing wrong.
+     */
+    suspend fun <T : Any> awaitUnattended(wait: suspend () -> T): T? = unlessStalled(
+        moves = state.map { states -> states.entries.firstOrNull { it.value == InstallState.Installing }?.key },
+        timeoutMs = UNATTENDED_INSTALL_TIMEOUT_MS,
+        block = wait,
+    )
 
     suspend infix fun uninstall(packageName: PackageName) {
         uninstallItems.send(packageName)
@@ -370,7 +387,27 @@ class InstallManager(
     }
 }
 
-/** How long an install no screen is waiting on (a batch update's) waits for the system to confirm it
- *  before moving on to the next app. Ample for one that installs on its own; short enough that a batch
- *  isn't spent waiting on a confirmation dialog nobody is there to answer. */
-const val UNATTENDED_INSTALL_TIMEOUT_MS = 90_000L
+/** How long the installs no screen is waiting on (a batch update's) may stand on one same app before they
+ *  are no longer waited for. Ample for one that installs on its own; short enough that a batch isn't spent
+ *  waiting on a confirmation dialog nobody is there to answer. */
+private const val UNATTENDED_INSTALL_TIMEOUT_MS = 90_000L
+
+/** What [block] returns, or null once [moves] has gone [timeoutMs] without a new value. */
+internal suspend fun <T : Any> unlessStalled(moves: Flow<*>, timeoutMs: Long, block: suspend () -> T): T? =
+    coroutineScope {
+        val result = async(start = CoroutineStart.UNDISPATCHED) { block() }
+        val watch = launch {
+            moves.distinctUntilChanged().collectLatest {
+                delay(timeoutMs)
+                result.cancel()
+            }
+        }
+        try {
+            result.await()
+        } catch (_: CancellationException) {
+            ensureActive()
+            null
+        } finally {
+            watch.cancel()
+        }
+    }
