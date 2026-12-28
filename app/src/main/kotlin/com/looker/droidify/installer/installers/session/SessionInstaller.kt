@@ -87,7 +87,9 @@ class SessionInstaller(private val context: Context) : Installer {
                 }
             }
 
-            val pendingIntent = PendingIntent.getBroadcast(context, id, intent, flags)
+            val statusIntent = Intent(intent)
+                .putExtra(SessionInstallerReceiver.EXTRA_INSTALLING, installItem.packageName.name)
+            val pendingIntent = PendingIntent.getBroadcast(context, id, statusIntent, flags)
 
             if (cont.isActive) activeSession.commit(pendingIntent.intentSender)
         }

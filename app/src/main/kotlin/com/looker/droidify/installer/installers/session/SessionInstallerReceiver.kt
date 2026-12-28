@@ -56,7 +56,7 @@ class SessionInstallerReceiver : BroadcastReceiver() {
                 IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
 
             promptIntent?.let {
-                installPrompt.offer(intent.confirmingPackageName(context), it)
+                installPrompt.offer(intent.getStringExtra(EXTRA_INSTALLING), it)
             }
         } else {
             notifyStatus(intent, context)
@@ -149,25 +149,11 @@ class SessionInstallerReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_UNINSTALL = "action_uninstall"
 
+        /** The package an install is for, set by us: Android 10 asks for a confirmation without naming it. */
+        const val EXTRA_INSTALLING = "installing"
+
         private const val TAG = "SessionInstaller"
     }
-}
-
-/**
- * Which package this status broadcast is about.
- *
- * The status carries the name itself in all but one case: a confirmation reported before the session
- * has been read far enough to know what it holds. The session is still named in the broadcast though,
- * and asking PackageInstaller about it covers that case, so a confirmation can be held under a name
- * rather than only offered once.
- */
-private fun Intent.confirmingPackageName(context: Context): String? {
-    getStringExtra(PackageInstaller.EXTRA_PACKAGE_NAME)?.let { return it }
-    val sessionId = getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
-    if (sessionId == -1) return null
-    return runCatching {
-        context.packageManager.packageInstaller.getSessionInfo(sessionId)?.appPackageName
-    }.getOrNull()
 }
 
 /**

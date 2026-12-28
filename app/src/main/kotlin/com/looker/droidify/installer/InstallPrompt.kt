@@ -7,7 +7,10 @@ import android.app.PendingIntent
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInstaller
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.AndroidRuntimeException
 import android.util.Log
 import com.looker.droidify.BuildConfig
@@ -40,8 +43,9 @@ import javax.inject.Singleton
  *
  * So the confirmation is started directly only while Omnify is on screen. Otherwise it is held here
  * and offered as a notification, whose tap is an activity start the system performs on our behalf,
- * and re-offered as soon as the user is back in Omnify. Either way the same confirmation is still
- * waiting for them rather than lost.
+ * and re-offered as soon as the user is back in Omnify. One already shown is held too, until its install
+ * ends: leaving it for the home screen answers nothing, and it is shown again on the way back. Either way
+ * the same confirmation is still waiting for them rather than lost.
  */
 @Singleton
 class InstallPrompt @Inject constructor(
@@ -49,10 +53,13 @@ class InstallPrompt @Inject constructor(
 ) {
 
     /**
-     * Confirmations handed over by PackageInstaller that nobody has answered yet, keyed by package
-     * name. Written from the install receiver, read when Omnify comes back to the foreground.
+     * Confirmations handed over by PackageInstaller whose install isn't over, keyed by package name.
+     * Written from the install receiver, read when Omnify comes back to the foreground.
      */
-    private val pendingPrompts = ConcurrentHashMap<String, Intent>()
+    private val prompts = ConcurrentHashMap<String, Prompt>()
+
+    /** @param progress how far its session was when Android asked, null when that can't be read. */
+    private class Prompt(val intent: Intent, val progress: Float?)
 
     /**
      * Started (not yet stopped) activities. Anything above zero means Omnify is on screen, which is
@@ -61,6 +68,10 @@ class InstallPrompt @Inject constructor(
     private val startedActivities = AtomicInteger(0)
 
     private val isForeground: Boolean get() = startedActivities.get() > 0
+
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val showPending = Runnable(::showNextPending)
 
     /** Wires up the foreground tracking. Called once, from the application's onCreate. */
     fun attach(application: Application) {
@@ -73,13 +84,18 @@ class InstallPrompt @Inject constructor(
                     startedActivities.incrementAndGet()
                 }
 
-                // On resume rather than on start: this is the point Omnify is unambiguously the app
-                // in front of the user, so the confirmation it starts is one the system will show.
+                // On resume rather than on start: this is the point Omnify is unambiguously the app in
+                // front of the user, so the confirmation it starts is one the system will show. A moment
+                // after it, because Android may drop a start made during the resume itself, and because
+                // coming back from a confirmation just answered, its session has yet to move on.
                 override fun onActivityResumed(activity: Activity) {
-                    showNextPending()
+                    handler.removeCallbacks(showPending)
+                    handler.postDelayed(showPending, SHOW_PENDING_DELAY)
                 }
 
-                override fun onActivityPaused(activity: Activity) {}
+                override fun onActivityPaused(activity: Activity) {
+                    handler.removeCallbacks(showPending)
+                }
 
                 override fun onActivityStopped(activity: Activity) {
                     startedActivities.decrementAndGet()
@@ -95,23 +111,22 @@ class InstallPrompt @Inject constructor(
     /**
      * Offers [promptIntent], the confirmation screen PackageInstaller handed back for [packageName].
      *
-     * [packageName] is null only when PackageInstaller reports a session it can't name, which leaves
-     * nothing to hold the confirmation under and nothing to name in a notification; the confirmation
-     * is then only worth the direct attempt.
+     * [packageName] is null for an uninstall, asked for from Omnify's own screen: its confirmation is
+     * only worth the direct attempt.
      */
     fun offer(packageName: String?, promptIntent: Intent) {
-        // Required: this is started from outside an activity, so there is no task to start it in.
-        promptIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // NEW_TASK is required: this is started from outside an activity, so there is no task to start it
+        // in. Android keeps a single task for every confirmation, though, and one left behind unanswered
+        // is still there after its install was cancelled: without CLEAR_TASK, asking for the next one only
+        // brought that one back, and the answer to it went nowhere.
+        promptIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         if (packageName == null) {
             start(promptIntent)
             return
         }
-        if (isForeground && start(promptIntent)) {
-            clear(packageName)
-            return
-        }
-        pendingPrompts[packageName] = promptIntent
-        notifyPending(packageName, promptIntent)
+        val prompt = Prompt(promptIntent, progress = promptIntent.sessionProgress())
+        prompts[packageName] = prompt
+        if (!isForeground || !show(packageName, prompt)) notifyPending(packageName, promptIntent)
     }
 
     /**
@@ -120,15 +135,31 @@ class InstallPrompt @Inject constructor(
      * offering it would only lead to a screen the system has already dismissed.
      */
     fun clear(packageName: String) {
-        pendingPrompts.remove(packageName)
+        prompts.remove(packageName)
         context.notificationManager?.removeInstallConfirmationNotification(packageName)
     }
 
     private fun showNextPending() {
         // One at a time: a confirmation takes the whole screen, so starting a second would replace
         // the first before it could be answered. The rest keep their notifications and their turn.
-        val next = pendingPrompts.entries.firstOrNull() ?: return
-        if (start(next.value)) clear(next.key)
+        val (packageName, prompt) = prompts.entries.firstOrNull { it.value.isUnanswered() } ?: return
+        show(packageName, prompt)
+    }
+
+    private fun show(packageName: String, prompt: Prompt): Boolean {
+        if (!start(prompt.intent)) return false
+        context.notificationManager?.removeInstallConfirmationNotification(packageName)
+        return true
+    }
+
+    /** Whether Android still waits for the answer to this confirmation: its session stands where it was
+     *  when Android asked, and only moves on once the install is accepted, or goes once it is refused. */
+    private fun Prompt.isUnanswered(): Boolean = progress != null && intent.sessionProgress() == progress
+
+    /** How far the session a confirmation is about has come, null when there is no such session any more. */
+    private fun Intent.sessionProgress(): Float? {
+        val sessionId = getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1)
+        return context.packageManager.packageInstaller.getSessionInfo(sessionId)?.progress
     }
 
     private fun start(promptIntent: Intent): Boolean = try {
@@ -181,5 +212,6 @@ class InstallPrompt @Inject constructor(
 
     private companion object {
         const val TAG = "InstallPrompt"
+        const val SHOW_PENDING_DELAY = 500L
     }
 }

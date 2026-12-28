@@ -13,6 +13,7 @@
 
 ### 🐛 Fixed
 - **An app that needs a newer Android now says so**, and install errors no longer show in English in the other languages.
+- **Android's install confirmation no longer gets lost** when leaving Omnify before answering, or when cancelling an update and starting again.
 
 ## 🚀 v1.0.10-beta.11 (2026-12-21)
 
