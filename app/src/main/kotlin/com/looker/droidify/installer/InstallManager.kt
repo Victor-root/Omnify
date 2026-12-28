@@ -162,6 +162,12 @@ class InstallManager(
         releaseInFlight(packageName, "removed")
     }
 
+    /** Forgets how an earlier install of [packageName] ended, now that another is asked for: until that one
+     *  reaches the queue, if it ever does, the earlier result would be taken for its own. */
+    fun forgetResult(packageName: PackageName) {
+        updateState { if (this[packageName]?.isInProgress == false) remove(packageName) }
+    }
+
     /**
      * Cancels an install for [packageName]. If the install is already running it cancels the
      * underlying job/session; if it is only pending it is marked as failed so it is skipped when it

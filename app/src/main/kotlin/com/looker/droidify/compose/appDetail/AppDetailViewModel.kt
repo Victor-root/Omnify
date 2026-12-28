@@ -500,9 +500,8 @@ class AppDetailViewModel @Inject constructor(
 
     /**
      * versionCode of whichever release [downloadStatus]/[installState] currently applies to — set the
-     * moment a download starts and left alone afterwards (there's always at most one download/install
-     * in flight, guarded below, so a stale value is harmless: it's only ever read together with
-     * [downloadStatus]/[installState] actually being active). Lets the version list show progress on
+     * moment a download starts and dropped once that release is installed (see
+     * [forgetTargetOnceInstalled]). Lets the version list show progress on
      * the specific row the user tapped instead of only in the hero card, which stays out of view once
      * the user has scrolled down to the list.
      *
@@ -686,6 +685,21 @@ class AppDetailViewModel @Inject constructor(
         viewModelScope.launch(Dispatchers.Default) { trackSourceLocaleCrossCheck() }
         viewModelScope.launch(Dispatchers.Default) { trackPushComponentVerification() }
         viewModelScope.launch(Dispatchers.Default) { trackRemoteIcon() }
+        viewModelScope.launch { forgetTargetOnceInstalled() }
+    }
+
+    /**
+     * Drops the version just installed as the target once the device has it. [installState] stays on
+     * Installed from then on, so a target kept any longer would read as an install still to come as soon
+     * as that version is gone: uninstalled, or replaced by another one, from outside this page.
+     */
+    private suspend fun forgetTargetOnceInstalled() {
+        installState.collectLatest { installState ->
+            if (installState != InstallState.Installed) return@collectLatest
+            val target = _downloadTargetVersionCode.value ?: return@collectLatest
+            installedInfo.first { it?.versionCode == target }
+            _downloadTargetVersionCode.compareAndSet(target, null)
+        }
     }
 
     /**
@@ -1042,13 +1056,6 @@ class AppDetailViewModel @Inject constructor(
         viewModelScope.launch {
             installManager.uninstall(PackageName(packageName))
         }
-        // Drop the pending download/install target. installManager keeps reporting the last install as
-        // Installed even after the app is gone (a system uninstall isn't reported back through its
-        // state), and PrimaryActions' post-install flash-guard — "OS says Installed but the confirmed
-        // version no longer matches the version we just pushed" — would otherwise latch on the moment the
-        // app disappears and show "installing…" forever. With no target pending, installConfirmed is true
-        // again, so that guard stays inert. No effect on a normal install/update (which sets it afresh).
-        _downloadTargetVersionCode.value = null
     }
 
     /** Cancels an in-progress download or install. */
@@ -1108,6 +1115,7 @@ class AppDetailViewModel @Inject constructor(
     /** Hands [downloadAndInstall] to [ApkDownloads], so leaving this page doesn't stop it. */
     private fun startDownload(pkg: Package, repo: Repo, label: String) {
         if (apkDownloads.isRunning(packageName)) return
+        installManager.forgetResult(PackageName(packageName))
         _downloadTargetVersionCode.value = pkg.manifest.versionCode
         apkDownloads.start(packageName, label) { onProgress -> downloadAndInstall(pkg, repo, label, onProgress) }
     }
