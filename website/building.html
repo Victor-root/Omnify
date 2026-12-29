@@ -59,7 +59,7 @@
       <img src="assets/omnify-logo.svg" alt="" width="34" height="34">
       <span>Omnify</span>
     </a>
-    <nav class="nav-links" id="nav-links" aria-label="Main">
+    <nav class="nav-links" id="nav-links" data-i18n-attr="aria-label:nav.mainAria" aria-label="Main">
       <a href="index.html#sources" class="nav-external"><svg class="ico" viewBox="0 0 24 24"><use href="#i-external"/></svg><span data-i18n="nav.sources">External sources</span></a>
       <a href="index.html#features"><svg class="ico" viewBox="0 0 24 24"><use href="#i-grid"/></svg><span data-i18n="nav.features">Features</span></a>
       <a href="index.html#opensource"><svg class="ico" viewBox="0 0 24 24"><use href="#i-code"/></svg><span data-i18n="nav.opensource">Open source</span></a>
@@ -179,11 +179,8 @@
   <div class="wrap">
     <div class="section-head reveal">
       <span class="eyebrow"><svg class="ico" viewBox="0 0 24 24"><use href="#i-terminal"/></svg> <span data-i18n="build.run.eyebrow">The build</span></span>
-      <h2 data-i18n="build.run.title">Three commands.</h2>
-      <p class="section-sub" data-i18n-html="build.run.sub">
-        Run them from a terminal, in this order. On Windows, write
-        <code>gradlew.bat</code> wherever you see <code>./gradlew</code>.
-      </p>
+      <h2 data-i18n="build.run.title">Three steps.</h2>
+      <p class="section-sub" data-i18n-html="build.run.sub">Run the commands from a terminal, in this order. On Windows, write <code>gradlew.bat</code> wherever you see <code>./gradlew</code>.</p>
     </div>
 
     <ol class="steps">
@@ -191,10 +188,11 @@
         <span class="step-n" aria-hidden="true">1</span>
         <div class="step-body">
           <h3 data-i18n="build.run.s1Title">Copy the repository</h3>
-          <p data-i18n="build.run.s1Body">This creates an Omnify folder wherever you are.</p>
+          <p data-i18n="build.run.s1Body">The last line picks a published version. Replace the number with the one you want from the releases page, or skip that line to build the latest code.</p>
           <div class="cmd">
             <pre><code>git clone https://github.com/Victor-root/Omnify.git
-cd Omnify</code></pre>
+cd Omnify
+git checkout 1.0.10-beta.11</code></pre>
             <button class="icon-btn" type="button" data-copy data-i18n-attr="aria-label:dl.copyAria" aria-label="Copy">
               <svg class="ico ico-copy" viewBox="0 0 24 24"><use href="#i-copy"/></svg>
               <svg class="ico ico-done" viewBox="0 0 24 24"><use href="#i-check"/></svg>
@@ -206,9 +204,9 @@ cd Omnify</code></pre>
         <span class="step-n" aria-hidden="true">2</span>
         <div class="step-body">
           <h3 data-i18n="build.run.s2Title">Build the APK</h3>
-          <p data-i18n="build.run.s2Body">The first run downloads Gradle, the Android libraries and everything else the project depends on, so give it time. The ones after that are far quicker.</p>
+          <p data-i18n-html="build.run.s2Body">Set up your own key first (see <a href="#signing">Signing</a>): Android refuses an unsigned APK. The first run downloads Gradle, the Android libraries and everything else the project depends on, so give it time. The ones after that are far quicker.</p>
           <div class="cmd">
-            <pre><code>./gradlew assembleRelease</code></pre>
+            <pre><code>./gradlew assembleBeta</code></pre>
             <button class="icon-btn" type="button" data-copy data-i18n-attr="aria-label:dl.copyAria" aria-label="Copy">
               <svg class="ico ico-copy" viewBox="0 0 24 24"><use href="#i-copy"/></svg>
               <svg class="ico ico-done" viewBox="0 0 24 24"><use href="#i-check"/></svg>
@@ -220,16 +218,16 @@ cd Omnify</code></pre>
         <span class="step-n" aria-hidden="true">3</span>
         <div class="step-body">
           <h3 data-i18n="build.run.s3Title">Collect the file</h3>
-          <p data-i18n-html="build.run.s3Body">It is named after the version it was built from, for instance <code>Omnify-v1.0.1.apk</code>. Copy it to your phone and open it, or push it over from the computer.</p>
+          <p data-i18n-html="build.run.s3Body">It is named after the version it was built from, for instance <code>Omnify-v1.0.10-beta.11.apk</code>. Copy it to your phone and open it, or push it over from the computer.</p>
           <div class="cmd">
-            <pre><code>app/build/outputs/apk/release/</code></pre>
+            <pre><code>app/build/outputs/apk/beta/</code></pre>
             <button class="icon-btn" type="button" data-copy data-i18n-attr="aria-label:dl.copyAria" aria-label="Copy">
               <svg class="ico ico-copy" viewBox="0 0 24 24"><use href="#i-copy"/></svg>
               <svg class="ico ico-done" viewBox="0 0 24 24"><use href="#i-check"/></svg>
             </button>
           </div>
           <div class="cmd">
-            <pre><code>./gradlew installRelease</code></pre>
+            <pre><code>./gradlew installBeta</code></pre>
             <button class="icon-btn" type="button" data-copy data-i18n-attr="aria-label:dl.copyAria" aria-label="Copy">
               <svg class="ico ico-copy" viewBox="0 0 24 24"><use href="#i-copy"/></svg>
               <svg class="ico ico-done" viewBox="0 0 24 24"><use href="#i-check"/></svg>
@@ -244,12 +242,7 @@ cd Omnify</code></pre>
       <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-cpu"/></svg></span>
       <div>
         <h3 data-i18n="build.run.studioTitle">Rather not use a terminal?</h3>
-        <p data-i18n-html="build.run.studioBody">
-          Open the Omnify folder in Android Studio, wait for the first sync to
-          finish, then <strong>Build</strong>, <strong>Build Bundle(s) / APK(s)</strong>,
-          <strong>Build APK(s)</strong>. It runs the very same build, and the file
-          lands in the very same folder.
-        </p>
+        <p data-i18n-html="build.run.studioBody">Open the Omnify folder in Android Studio and wait for the first sync to finish. Pick <strong>beta</strong> under <strong>Build</strong>, <strong>Select Build Variant</strong>, then use <strong>Build</strong>, <strong>Build Bundle(s) / APK(s)</strong>, <strong>Build APK(s)</strong>. The file lands in the very same folder.</p>
       </div>
     </div>
   </div>
@@ -260,38 +253,28 @@ cd Omnify</code></pre>
     <div class="section-head reveal">
       <span class="eyebrow"><svg class="ico" viewBox="0 0 24 24"><use href="#i-puzzle"/></svg> <span data-i18n="build.var.eyebrow">Variants</span></span>
       <h2 data-i18n="build.var.title">Which one to build.</h2>
-      <p class="section-sub" data-i18n-html="build.var.sub">
-        Four builds come out of the same code. Swap the word in
-        <code>assembleRelease</code> for the one you want.
-      </p>
+      <p class="section-sub" data-i18n-html="build.var.sub">Three builds come out of the same code. Swap the word in <code>assembleBeta</code> for the one you want.</p>
     </div>
     <ul class="variants reveal">
-      <li>
-        <code>assembleRelease</code>
-        <div>
-          <strong data-i18n="build.var.releaseTitle">Release</strong>
-          <span data-i18n="build.var.releaseBody">Optimised and stripped down. This is exactly what the releases page publishes.</span>
-        </div>
-      </li>
       <li>
         <code>assembleBeta</code>
         <div>
           <strong data-i18n="build.var.betaTitle">Beta</strong>
-          <span data-i18n="build.var.betaBody">The same build as release, except it installs next to a copy you already have instead of replacing it. The safe one to try.</span>
+          <span data-i18n="build.var.betaBody">Optimised and stripped down. This is what the releases page publishes today.</span>
+        </div>
+      </li>
+      <li>
+        <code>assembleRelease</code>
+        <div>
+          <strong data-i18n="build.var.releaseTitle">Release</strong>
+          <span data-i18n="build.var.releaseBody">The stable variant, which installs next to a beta. None is published yet.</span>
         </div>
       </li>
       <li>
         <code>assembleDebug</code>
         <div>
           <strong data-i18n="build.var.debugTitle">Debug</strong>
-          <span data-i18n="build.var.debugBody">Compiles much faster and skips every optimisation. Handy while changing something, not meant for daily use.</span>
-        </div>
-      </li>
-      <li>
-        <code>assembleCanary</code>
-        <div>
-          <strong data-i18n="build.var.canaryTitle">Canary</strong>
-          <span data-i18n="build.var.canaryBody">A throwaway build for confirming a fix on one bug report, labelled as a test build everywhere its name appears.</span>
+          <span data-i18n="build.var.debugBody">For testing a change: extra logs, and no key of your own needed.</span>
         </div>
       </li>
     </ul>
@@ -309,24 +292,14 @@ cd Omnify</code></pre>
       <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-alert"/></svg></span>
       <div>
         <h3 data-i18n="build.sign.warnTitle">It cannot replace an install from the releases page</h3>
-        <p data-i18n="build.sign.warnBody">
-          Android tells apps apart by the key they were signed with, not by their
-          name. A build you made carries your key, not the project's, so Android
-          refuses to install it over the published one. Uninstall that copy first,
-          or build the beta variant, which lives alongside it.
-        </p>
+        <p data-i18n="build.sign.warnBody">Android tells apps apart by the key they were signed with, not by their name. A build you made carries your key, not the project's, so Android refuses to install it over the published one. Export your data first, under Settings, Backup and restore, then uninstall that copy. From then on, build your updates yourself too.</p>
       </div>
     </div>
 
     <div class="verify reveal">
       <div class="verify-head">
         <h3 data-i18n="build.sign.keyTitle">Signing it with your own key</h3>
-        <p data-i18n-html="build.sign.keyBody">
-          With no key configured the release build simply comes out unsigned,
-          which is what an F-Droid style build server expects. To sign it
-          yourself, put a <code>keystore.properties</code> file at the root of the
-          project, next to <code>settings.gradle.kts</code>:
-        </p>
+        <p data-i18n-html="build.sign.keyBody">With no key configured the build simply comes out unsigned, which is what an F-Droid style build server expects, but a phone won't install it. To sign it yourself, put a <code>keystore.properties</code> file at the root of the project, next to <code>settings.gradle.kts</code>:</p>
       </div>
       <div class="cmd">
         <pre><code>storeFile=my-key.jks
@@ -354,6 +327,13 @@ keyPassword=your key password</code></pre>
       <h2 data-i18n="build.fix.title">The usual suspects.</h2>
     </div>
     <ul class="oss-points faq reveal">
+      <li>
+        <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-terminal"/></svg></span>
+        <div>
+          <strong data-i18n="build.fix.javaTitle">"JAVA_HOME is not set"</strong>
+          <span data-i18n-html="build.fix.javaBody">Point it to the <code>jbr</code> folder inside Android Studio's own folder: that is the Java it came with.</span>
+        </div>
+      </li>
       <li>
         <span class="feature-ico"><svg class="ico" viewBox="0 0 24 24"><use href="#i-folder"/></svg></span>
         <div>
@@ -421,7 +401,7 @@ keyPassword=your key password</code></pre>
         kitsunyan. Huge thanks to both.
       </p>
     </div>
-    <nav class="footer-links" aria-label="Footer">
+    <nav class="footer-links" data-i18n-attr="aria-label:nav.footerAria" aria-label="Footer">
       <div>
         <h4 data-i18n="footer.project">Project</h4>
         <a href="https://github.com/Victor-root/Omnify" target="_blank" rel="noopener" data-i18n="footer.source">Source code</a>
