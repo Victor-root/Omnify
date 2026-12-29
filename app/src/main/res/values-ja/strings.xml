@@ -174,7 +174,7 @@
     <string name="tap_to_install_DESC">タップしてインストール</string>
     <string name="theme">テーマ</string>
     <string name="themes">テーマ</string>
-    <string name="tracks_or_reports_your_activity">あなたのアクティビティを追跡または報告します</string>
+    <string name="tracks_or_reports_your_activity">ユーザーのアクティビティを追跡または報告します</string>
     <string name="uninstall">アンインストール</string>
     <string name="unknown_error_DESC">不明なエラーです。</string>
     <string name="unknown_FORMAT">不明: %s</string>

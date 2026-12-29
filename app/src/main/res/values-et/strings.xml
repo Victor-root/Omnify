@@ -76,11 +76,11 @@
     <string name="incompatible_versions">Ühildumatud versioonid</string>
     <string name="delete_repository_DESC">Kas kustutada hoidla?</string>
     <string name="downloading_FORMAT">%s allalaadimine…</string>
-    <string name="incompatible_api_DESC_FORMAT">Sinu %1$s (API versioon %2$d) ei ole toetatud. %3$s</string>
+    <string name="incompatible_api_DESC_FORMAT">Teie %1$s (API versioon %2$d) ei ole toetatud. %3$s</string>
     <string name="error_shizuku_not_installed_DESC">Shizuku/Sui pole paigaldatud</string>
     <string name="file_format_error_DESC">Kehtetu failivorming</string>
     <string name="incompatible_api_min_DESC_FORMAT">Väikseim API versioon on %d</string>
-    <string name="incompatible_platforms_DESC_FORMAT">Sinu %1$s platvormi ei toetata. Toetatud platvormid: %2$s</string>
+    <string name="incompatible_platforms_DESC_FORMAT">Teie %1$s platvormi ei toetata. Toetatud platvormid: %2$s</string>
     <string name="ignore_all_updates">Eira uusi versioone</string>
     <string name="ignore_this_update">Eira seda versiooni</string>
     <string name="http_error_DESC">Vigane serveri vastus</string>
@@ -140,7 +140,7 @@
     <string name="syncing_FORMAT">%s sünkroonimine…</string>
     <string name="system">Süsteem</string>
     <string name="tap_to_install_DESC">Puuduta paigaldamiseks</string>
-    <string name="tracks_or_reports_your_activity">Jälgib või teatab sinu tegevusest</string>
+    <string name="tracks_or_reports_your_activity">Jälgib või teatab teie tegevusest</string>
     <string name="no_applications_installed">Paigaldatud rakendusi pole</string>
     <string name="network_error_DESC">Võrgu viga</string>
     <string name="links">Lingid</string>

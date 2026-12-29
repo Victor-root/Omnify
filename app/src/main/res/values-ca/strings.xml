@@ -217,7 +217,7 @@
     <string name="only_compatible_with_FORMAT">Només compatible amb %s</string>
     <string name="only_on_wifi">Només amb Wi-Fi</string>
     <string name="only_on_wifi_with_charging">Només amb Wi-Fi i carregant</string>
-    <string name="open_DESC_FORMAT">Vols obrir %s\?</string>
+    <string name="open_DESC_FORMAT">Voleu obrir %s\?</string>
     <string name="open_shizuku">Obre Shizuku</string>
     <string name="other">Altres</string>
     <string name="parsing_index_error_DESC">No s\'ha pogut analitzar l\'arxiu d\'índex.</string>

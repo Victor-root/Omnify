@@ -384,7 +384,7 @@
     <string name="restore_success">还原完成</string>
     <string name="restore_failed">还原失败</string>
     <string name="transfer_send_title">发送我的数据</string>
-    <string name="transfer_send_row_DESC">把你的数据复制到另一台设备（仅限局域网）</string>
+    <string name="transfer_send_row_DESC">把您的数据复制到另一台设备（仅限局域网）</string>
     <string name="transfer_send_DESC">在另一台设备上打开“接收数据”，然后把它显示的配对码输入到这里。</string>
     <string name="transfer_receive_title">接收数据</string>
     <string name="transfer_receive_row_DESC">把另一台设备的数据复制到本设备（仅限局域网）</string>

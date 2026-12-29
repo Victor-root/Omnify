@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="action_failed">Acción fallada</string>
-    <string name="all_applications_up_to_date">Todas as túas aplicacións están actualizadas</string>
+    <string name="all_applications_up_to_date">Todas as aplicacións están actualizadas</string>
     <string name="always">Sempre</string>
     <string name="author_website">Sitio web do autor</string>
     <string name="add_repository">Engadir repositorio</string>
@@ -26,7 +26,7 @@
         <item quantity="other">días</item>
     </plurals>
     <string name="delete">Eliminar</string>
-    <string name="delete_repository_DESC">Queres eliminar o repositorio\?</string>
+    <string name="delete_repository_DESC">Quere eliminar o repositorio\?</string>
     <string name="description">Descrición</string>
     <string name="downloaded_FORMAT">Descargado %s</string>
     <string name="downloading">Descargando</string>
@@ -87,7 +87,7 @@
     <string name="system">Sistema</string>
     <string name="theme">Tema</string>
     <string name="themes">Temas</string>
-    <string name="tracks_or_reports_your_activity">Rastrexa ou informa da túa actividade</string>
+    <string name="tracks_or_reports_your_activity">Rastrexa ou informa da súa actividade</string>
     <string name="uninstall">Desinstalar</string>
     <string name="unknown">Descoñecido</string>
     <string name="unknown_error_DESC">Erro descoñecido.</string>
@@ -134,9 +134,9 @@
     <string name="ignore_this_update">Ignorar esta versión</string>
     <string name="incompatible_features_DESC">Faltan funcións.</string>
     <string name="ignore_all_updates">Ignorar todas as novas versións</string>
-    <string name="incompatible_api_DESC_FORMAT">A túa %1$s (versión da API %2$d) non é compatible. %3$s</string>
-    <string name="incompatible_older_DESC">Esta versión é máis antiga que a instalada no teu dispositivo. Desinstala iso primeiro.</string>
-    <string name="incompatible_platforms_DESC_FORMAT">A túa plataforma %1$s non é compatible. Plataformas compatibles: %2$s.</string>
+    <string name="incompatible_api_DESC_FORMAT">A súa %1$s (versión da API %2$d) non é compatible. %3$s</string>
+    <string name="incompatible_older_DESC">Esta versión é máis antiga que a instalada no seu dispositivo. Desinstale esa primeiro.</string>
+    <string name="incompatible_platforms_DESC_FORMAT">A súa plataforma %1$s non é compatible. Plataformas compatibles: %2$s.</string>
     <string name="launch">Iniciar</string>
     <string name="incompatible_api_max_DESC_FORMAT">A versión máxima da API é %d.</string>
     <string name="incompatible_api_min_DESC_FORMAT">A versión mínima da API é %d.</string>
@@ -148,7 +148,7 @@
     <string name="session_installer">Instalador de sesións</string>
     <string name="root_installer">Instalador root</string>
     <string name="shizuku_installer">Instalador de Shizuku</string>
-    <string name="incompatible_signature_DESC">Esta versión está asinada cun certificado diferente ao instalado no teu dispositivo. Desinstala iso primeiro.</string>
+    <string name="incompatible_signature_DESC">Esta versión está asinada cun certificado diferente ao instalado no seu dispositivo. Desinstale esa primeiro.</string>
     <string name="legacy_installer">Instalador herdado</string>
     <string name="integrity_check_error_DESC">Non se puido comprobar a integridade.</string>
     <string name="invalid_address">Enderezo inválido</string>
