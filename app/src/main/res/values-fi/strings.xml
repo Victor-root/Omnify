@@ -428,6 +428,7 @@
     <string name="explore_carousels_add">Lisää</string>
     <string name="home_menu_repositories_summary">Ohjelmavarastosi ja ulkoiset lähteesi</string>
     <string name="home_menu_settings_summary">Ulkoasu, päivitykset ja asennus</string>
+    <string name="home_menu_scan_summary">Lisää lähde, muodosta laitepari tai lähetä tietoja toiseen laitteeseen QR-koodin avulla.</string>
     <string name="date_favourited">Suosikiksi lisäyspäivä</string>
     <string name="date_installed">Asennuspäivä</string>
     <string name="hide_app">Piilota sovellus</string>
@@ -466,6 +467,7 @@
     <string name="repository_not_found">Seuraavaa ohjelmavarastoa ei löytynyt</string>
     <string name="special_credits">Erityiskiitokset</string>
     <string name="author">Tekijä</string>
+    <string name="author_bio">Omnifyn ylläpitäjä ja avoimen lähdekoodin ystävä.</string>
     <string name="author_repo_subtitle">Omnify-ohjelmavarasto</string>
     <string name="follow_on_github">Seuraa GitHubissa</string>
     <string name="shizuku_not_installed">Shizuku ei ole asennettu</string>
@@ -487,8 +489,11 @@
     <string name="transfer_send_row_DESC">Kopioi tietosi toiseen laitteeseen (vain paikallinen verkko)</string>
     <string name="transfer_send_DESC">Avaa toisessa laitteessa ”Vastaanota tietoja” ja kirjoita sitten tänne sen näyttämä koodi.</string>
     <string name="transfer_receive_title">Vastaanota tietoja</string>
+    <string name="transfer_receive_short">Vastaanota</string>
+    <string name="transfer_receive_repositories_title">Vastaanota ohjelmavarastoja</string>
     <string name="transfer_receive_row_DESC">Kopioi toisen laitteen tiedot tähän laitteeseen (vain paikallinen verkko)</string>
     <string name="transfer_receive_DESC">Avaa toisessa laitteessa ”Lähetä tietoni” ja kirjoita tämä koodi siellä.</string>
+    <string name="transfer_receive_qr_DESC">Tai skannaa tämä koodi toisen laitteen Omnifylla.</string>
     <string name="transfer_code_label">Koodi</string>
     <string name="transfer_send_action">Lähetä</string>
     <string name="transfer_starting">Valmistellaan…</string>
@@ -568,6 +573,7 @@
     <string name="show_original">Näytä alkuperäinen</string>
     <string name="translating">Käännetään…</string>
     <string name="translation_failed">Kääntäminen epäonnistui</string>
+    <string name="translate_older_versions">Käännä vanhemmat versiot</string>
     <string name="translation_section">Käännös</string>
     <string name="translation_engine">Käännöspalvelu</string>
     <string name="translation_engine_none">Ei mitään (pois käytöstä)</string>
@@ -756,6 +762,7 @@
     <string name="external_account_adding">Etsitään tilin sovelluksia…</string>
     <string name="external_include_forks">Sisällytä forkit</string>
     <string name="add_source_title">Lisää lähde</string>
+    <string name="add_source_short">Uusi lähde</string>
     <string name="add_source_fdroid">F-Droid-ohjelmavarasto</string>
     <string name="add_source_fdroid_desc">Luettelo, jonka synkronoit selataksesi ja asentaaksesi monia sovelluksia yhdestä osoitteesta (tavalliset F-Droid-ohjelmavarastot).</string>
     <string name="add_source_external">Yksittäinen sovellus</string>
@@ -764,6 +771,15 @@
     <string name="add_source_account_desc">Lisää kaikki tilin sovellukset kerralla (esim. github.com/owner): yksi rivi, joka avautuu näyttämään kaikki sen sovellukset.</string>
     <string name="add_source_obtainium">Tuo Obtainiumista</string>
     <string name="add_source_obtainium_desc">Seuraa Obtainium-viennin sovelluksia (GitHubin, GitLabin ja Codebergin sovellukset)</string>
+    <string name="scan_qr">Skannaa QR-koodi</string>
+    <string name="scan_qr_short">Skannaa QR</string>
+    <string name="scan_qr_hint">Kohdista kamera projektin tai ohjelmavaraston QR-koodiin</string>
+    <string name="scan_qr_tip">Vinkki: tietokoneella useimmat selaimet (Chrome, Firefox, Edge, Brave, Vivaldi) luovat avoimen sivun QR-koodin hiiren kakkospainikkeella, Jaa-valikosta tai osoiteriviltä.</string>
+    <string name="scan_qr_unknown">Tämä QR-koodi ei johda projektiin eikä ohjelmavarastoon</string>
+    <string name="scan_qr_camera_needed">Omnify tarvitsee kameran QR-koodien lukemiseen. Mitään ei tallenneta eikä lähetetä minnekään.</string>
+    <string name="scan_qr_allow">Salli kamera</string>
+    <string name="scan_qr_open_settings">Avaa sovelluksen asetukset</string>
+    <string name="add_source_scan_desc">Lisää projekti tai ohjelmavarasto skannaamalla sen QR-koodi, esimerkiksi selaimen sivulle luoma koodi.</string>
     <string name="obtainium_import_result">Obtainium: %1$d lisätty, %2$d jo seurattu, %3$d ei tuettu</string>
     <string name="install_failed_signature_mismatch">%1$s on jo asennettu toisesta lähteestä. Poista se ensin ja asenna sitten tämä versio.</string>
     <string name="install_failed_version_downgrade">Sovelluksesta %1$s on jo asennettu uudempi versio. Poista se ensin ja asenna sitten tämä vanhempi versio.</string>
@@ -817,6 +833,23 @@
     <string name="device_app_android_FORMAT">Android %1$s</string>
     <string name="device_app_version_code">Versiokoodi</string>
     <string name="device_app_system_note">Tuli järjestelmän mukana: sitä ei voi poistaa, vain poistaa käytöstä Androidin asetuksista (ratas)</string>
+    <string name="settings_personalization_summary">Kieli, teema, värit, aloitusnäyttö</string>
+    <string name="settings_updates_summary">Automaattiset päivitykset, ilmoitukset, esijulkaisut</string>
+    <string name="settings_sync_summary">Ohjelmavarastojen tarkistus, siivous</string>
+    <string name="settings_install_summary">Asentaja, ladatut APK-tiedostot</string>
+    <string name="settings_proxy_summary">Yhteys välityspalvelimen kautta</string>
+    <string name="settings_external_sources_summary">GitHub-tunnus, projektisivut</string>
+    <string name="settings_translation_summary">Käännöspalvelu, automaattinen käännös</string>
+    <string name="settings_debug_summary">Vianmääritys</string>
+    <string name="settings_import_export_summary">Varmuuskopiointi, siirto, paritetut laitteet</string>
+    <string name="settings_custom_buttons_summary">Omat linkit jokaisen sovelluksen sivulla</string>
+    <string name="settings_author_summary">Omnify-projekti ja sen tekijä</string>
+    <string name="settings_credits_summary">Projektit, joihin Omnify perustuu, versio</string>
+    <string name="settings_search_placeholder">Hae asetuksista</string>
+    <string name="settings_search_hint">Kirjoita, mitä haluat muuttaa, esimerkiksi väri tai päivitykset</string>
+    <string name="settings_search_no_results">Ei tuloksia</string>
+    <string name="settings_search_no_results_hint">Kokeile toista sanaa</string>
+    <string name="settings_search_results">Hakutulokset</string>
     <string name="delete_apk_on_install_summary">Poista automaattisesti APK-tiedostot onnistuneen asennuksen jälkeen</string>
     <string name="play_store_install_source">Näytä Google Play asennuslähteenä</string>
     <string name="play_store_install_source_summary">Shizukulla tai rootilla asennetut sovellukset näkyvät Google Playsta asennettuina Omnifyn sijaan</string>
@@ -850,5 +883,7 @@
     <string name="sync">Synkronoi</string>
     <string name="screenshot">Kuvakaappaus</string>
     <string name="close">Sulje</string>
+    <string name="clear_search">Tyhjennä haku</string>
+    <string name="close_search">Sulje haku</string>
     <string name="categories">Luokat</string>
 </resources>

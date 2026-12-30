@@ -431,6 +431,7 @@
     <string name="explore_carousels_add">Lägg till</string>
     <string name="home_menu_repositories_summary">Dina arkiv och externa källor</string>
     <string name="home_menu_settings_summary">Utseende, uppdateringar och installation</string>
+    <string name="home_menu_scan_summary">Lägg till en källa, parkoppla en enhet eller skicka data till den via QR-koden.</string>
     <string name="date_favourited">Datum som favorit</string>
     <string name="date_installed">Installationsdatum</string>
     <string name="hide_app">Dölj app</string>
@@ -469,6 +470,7 @@
     <string name="home_tabs_style_icons_and_text">Ikoner och text</string>
     <string name="special_credits">Särskilda tack</string>
     <string name="author">Författare</string>
+    <string name="author_bio">Underhåller Omnify och brinner för öppen källkod.</string>
     <string name="author_repo_subtitle">Omnify-arkiv</string>
     <string name="follow_on_github">Följ på GitHub</string>
     <string name="import_export">Säkerhetskopiera och återställ</string>
@@ -486,8 +488,11 @@
     <string name="transfer_send_row_DESC">Kopiera dina data till en annan enhet (endast lokalt nätverk)</string>
     <string name="transfer_send_DESC">Öppna ”Ta emot data” på den andra enheten och skriv sedan in koden som den visar här.</string>
     <string name="transfer_receive_title">Ta emot data</string>
+    <string name="transfer_receive_short">Ta emot</string>
+    <string name="transfer_receive_repositories_title">Ta emot arkiv</string>
     <string name="transfer_receive_row_DESC">Kopiera en annan enhets data till den här (endast lokalt nätverk)</string>
     <string name="transfer_receive_DESC">Öppna ”Skicka mina data” på den andra enheten och skriv sedan in den här koden där.</string>
+    <string name="transfer_receive_qr_DESC">Eller skanna koden med Omnify på den andra enheten.</string>
     <string name="transfer_code_label">Kod</string>
     <string name="transfer_send_action">Skicka</string>
     <string name="transfer_starting">Förbereder…</string>
@@ -567,6 +572,7 @@
     <string name="show_original">Visa original</string>
     <string name="translating">Översätter…</string>
     <string name="translation_failed">Det gick inte att översätta</string>
+    <string name="translate_older_versions">Översätt äldre versioner</string>
     <string name="translation_section">Översättning</string>
     <string name="translation_engine">Översättningsmotor</string>
     <string name="translation_engine_none">Ingen (inaktiverad)</string>
@@ -762,6 +768,7 @@
     <string name="external_account_adding">Hittar kontots appar…</string>
     <string name="external_include_forks">Inkludera forkar</string>
     <string name="add_source_title">Lägg till en källa</string>
+    <string name="add_source_short">Ny källa</string>
     <string name="add_source_fdroid">F-Droid-arkiv</string>
     <string name="add_source_fdroid_desc">En katalog som du synkroniserar för att bläddra bland och installera många appar från en adress (de vanliga F-Droid-arkiven).</string>
     <string name="add_source_external">Enskild app</string>
@@ -770,6 +777,15 @@
     <string name="add_source_account_desc">Lägg till alla appar från ett konto på en gång (t.ex. github.com/owner): en rad som expanderar till alla dess appar.</string>
     <string name="add_source_obtainium">Importera från Obtainium</string>
     <string name="add_source_obtainium_desc">Följ apparna i en Obtainium-export (de från GitHub, GitLab och Codeberg)</string>
+    <string name="scan_qr">Skanna en QR-kod</string>
+    <string name="scan_qr_short">Skanna QR</string>
+    <string name="scan_qr_hint">Rikta kameran mot QR-koden för ett projekt eller ett arkiv</string>
+    <string name="scan_qr_tip">Tips: på en dator kan de flesta webbläsare (Chrome, Firefox, Edge, Brave, Vivaldi) skapa en QR-kod för den öppna sidan via högerklick, Dela-menyn eller adressfältet.</string>
+    <string name="scan_qr_unknown">QR-koden leder varken till ett projekt eller ett arkiv</string>
+    <string name="scan_qr_camera_needed">Omnify behöver kameran för att läsa QR-koder. Inget spelas in eller skickas någonstans.</string>
+    <string name="scan_qr_allow">Tillåt kameran</string>
+    <string name="scan_qr_open_settings">Öppna appens inställningar</string>
+    <string name="add_source_scan_desc">Lägg till ett projekt eller ett arkiv genom att skanna dess QR-kod, till exempel den som webbläsaren skapar för en sida.</string>
     <string name="obtainium_import_result">Obtainium: %1$d tillagda, %2$d följs redan, %3$d stöds inte</string>
     <string name="install_failed_signature_mismatch">%1$s är redan installerad från en annan källa. Avinstallera den först och installera sedan den här versionen.</string>
     <string name="install_failed_version_downgrade">En nyare version av %1$s är redan installerad. Avinstallera den först och installera sedan den här äldre versionen.</string>
@@ -823,6 +839,23 @@
     <string name="device_app_android_FORMAT">Android %1$s</string>
     <string name="device_app_version_code">Versionskod</string>
     <string name="device_app_system_note">Följde med systemet: den kan inte avinstalleras, bara inaktiveras i Androids inställningar (kugghjulet)</string>
+    <string name="settings_personalization_summary">Språk, tema, färger, startskärm</string>
+    <string name="settings_updates_summary">Automatiska uppdateringar, aviseringar, förhandsversioner</string>
+    <string name="settings_sync_summary">När arkiven kontrolleras, rensning</string>
+    <string name="settings_install_summary">Installerare, nedladdade APK-filer</string>
+    <string name="settings_proxy_summary">Anslut via en proxy</string>
+    <string name="settings_external_sources_summary">GitHub-token, projektsidor</string>
+    <string name="settings_translation_summary">Motor, automatisk översättning</string>
+    <string name="settings_debug_summary">Diagnostik</string>
+    <string name="settings_import_export_summary">Säkerhetskopia, överföring, parkopplade enheter</string>
+    <string name="settings_custom_buttons_summary">Egna länkar på varje apps sida</string>
+    <string name="settings_author_summary">Omnify-projektet och dess skapare</string>
+    <string name="settings_credits_summary">Projekten som Omnify bygger på, version</string>
+    <string name="settings_search_placeholder">Sök i inställningarna</string>
+    <string name="settings_search_hint">Skriv vad som ska ändras, till exempel en färg eller uppdateringarna</string>
+    <string name="settings_search_no_results">Inga resultat hittades</string>
+    <string name="settings_search_no_results_hint">Prova ett annat ord</string>
+    <string name="settings_search_results">Sökresultat</string>
     <string name="delete_apk_on_install">Radera APK-filen efter installation</string>
     <string name="delete_apk_on_install_summary">Ta bort APK-filer automatiskt vid lyckade installationer</string>
     <string name="play_store_install_source">Visa Google Play som installationskälla</string>
@@ -850,5 +883,7 @@
     <string name="sync">Synkronisera</string>
     <string name="screenshot">Skärmbild</string>
     <string name="close">Stäng</string>
+    <string name="clear_search">Rensa sökningen</string>
+    <string name="close_search">Stäng sökningen</string>
     <string name="categories">Kategorier</string>
 </resources>

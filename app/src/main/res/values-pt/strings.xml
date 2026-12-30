@@ -445,6 +445,7 @@
     <string name="explore_carousels_add">Adicionar</string>
     <string name="home_menu_repositories_summary">Os seus repositórios e fontes externas</string>
     <string name="home_menu_settings_summary">Aspeto, atualizações e instalação</string>
+    <string name="home_menu_scan_summary">Adicionar uma fonte, emparelhar um dispositivo ou enviar-lhe dados, a partir do código QR.</string>
     <string name="date_favourited">Data de adição aos favoritos</string>
     <string name="date_installed">Data de instalação</string>
     <string name="hide_app">Ocultar app</string>
@@ -477,6 +478,7 @@
     <string name="contains_nsfw">Contém conteúdo não apropriado para menores de 18 anos</string>
     <string name="special_credits">Créditos especiais</string>
     <string name="author">Autor</string>
+    <string name="author_bio">Responsável pelo Omnify e apaixonado por código aberto.</string>
     <string name="author_repo_subtitle">Repositório Omnify</string>
     <string name="follow_on_github">Seguir no GitHub</string>
     <string name="home_screen_swiping">Deslizamento de página</string>
@@ -502,8 +504,11 @@
     <string name="transfer_send_row_DESC">Copiar os seus dados para outro dispositivo (apenas rede local)</string>
     <string name="transfer_send_DESC">No outro dispositivo, abra «Receber dados» e depois introduza aqui o código que ele mostra.</string>
     <string name="transfer_receive_title">Receber dados</string>
+    <string name="transfer_receive_short">Receber</string>
+    <string name="transfer_receive_repositories_title">Receber repositórios</string>
     <string name="transfer_receive_row_DESC">Copiar os dados de outro dispositivo para este (apenas rede local)</string>
     <string name="transfer_receive_DESC">No outro dispositivo, abra «Enviar os meus dados» e depois introduza lá este código.</string>
+    <string name="transfer_receive_qr_DESC">Ou leia este código com o Omnify no outro dispositivo.</string>
     <string name="transfer_code_label">Código</string>
     <string name="transfer_send_action">Enviar</string>
     <string name="transfer_starting">A preparar…</string>
@@ -583,6 +588,7 @@
     <string name="show_original">Mostrar original</string>
     <string name="translating">A traduzir…</string>
     <string name="translation_failed">Não foi possível traduzir</string>
+    <string name="translate_older_versions">Traduzir versões mais antigas</string>
     <string name="translation_section">Tradução</string>
     <string name="translation_engine">Motor de tradução</string>
     <string name="translation_engine_none">Nenhum (desativado)</string>
@@ -789,6 +795,7 @@
     <string name="external_account_adding">A descobrir as apps da conta…</string>
     <string name="external_include_forks">Incluir forks</string>
     <string name="add_source_title">Adicionar uma fonte</string>
+    <string name="add_source_short">Nova fonte</string>
     <string name="add_source_fdroid">Repositório F-Droid</string>
     <string name="add_source_fdroid_desc">Um catálogo que sincroniza para explorar e instalar muitas apps a partir de um só endereço (os habituais repositórios F-Droid).</string>
     <string name="add_source_external">App individual</string>
@@ -797,6 +804,15 @@
     <string name="add_source_account_desc">Adicionar todas as apps de uma conta de uma só vez (por ex. github.com/owner): uma linha que se expande para todas as suas apps.</string>
     <string name="add_source_obtainium">Importar do Obtainium</string>
     <string name="add_source_obtainium_desc">Seguir as apps de uma exportação do Obtainium (as do GitHub, GitLab e Codeberg)</string>
+    <string name="scan_qr">Ler um código QR</string>
+    <string name="scan_qr_short">Ler QR</string>
+    <string name="scan_qr_hint">Aponte para o código QR de um projeto ou repositório</string>
+    <string name="scan_qr_tip">Sugestão: num computador, a maioria dos navegadores (Chrome, Firefox, Edge, Brave, Vivaldi) cria um código QR da página aberta, com o botão direito, no menu Partilhar ou na barra de endereço.</string>
+    <string name="scan_qr_unknown">Este código QR não leva a um projeto nem a um repositório</string>
+    <string name="scan_qr_camera_needed">O Omnify precisa da câmara para ler códigos QR. Nada é gravado nem enviado.</string>
+    <string name="scan_qr_allow">Permitir a câmara</string>
+    <string name="scan_qr_open_settings">Abrir as definições da app</string>
+    <string name="add_source_scan_desc">Adicione um projeto ou repositório apontando para o respetivo código QR, como o que o seu navegador cria para uma página.</string>
     <string name="obtainium_import_result">Obtainium: %1$d adicionadas, %2$d já seguidas, %3$d não suportadas</string>
     <string name="install_failed_signature_mismatch">%1$s já está instalada a partir de outra fonte. Desinstale-a primeiro e depois instale esta versão.</string>
     <string name="install_failed_version_downgrade">Já está instalada uma versão mais recente de %1$s. Desinstale-a primeiro e depois instale esta versão mais antiga.</string>
@@ -850,6 +866,23 @@
     <string name="device_app_android_FORMAT">Android %1$s</string>
     <string name="device_app_version_code">Código da versão</string>
     <string name="device_app_system_note">Veio com o sistema: não pode ser desinstalada, apenas desativada nas definições do Android (a roda dentada)</string>
+    <string name="settings_personalization_summary">Idioma, tema, cores, ecrã inicial</string>
+    <string name="settings_updates_summary">Atualizações automáticas, notificações, pré-lançamentos</string>
+    <string name="settings_sync_summary">Verificação dos repositórios, limpeza</string>
+    <string name="settings_install_summary">Instalador, ficheiros APK transferidos</string>
+    <string name="settings_proxy_summary">Ligação através de um proxy</string>
+    <string name="settings_external_sources_summary">Token do GitHub, páginas dos projetos</string>
+    <string name="settings_translation_summary">Motor, tradução automática</string>
+    <string name="settings_debug_summary">Diagnóstico</string>
+    <string name="settings_import_export_summary">Cópia de segurança, transferência, dispositivos emparelhados</string>
+    <string name="settings_custom_buttons_summary">As suas próprias ligações na página de cada app</string>
+    <string name="settings_author_summary">O projeto Omnify e o seu autor</string>
+    <string name="settings_credits_summary">Os projetos em que o Omnify se baseia, versão</string>
+    <string name="settings_search_placeholder">Procurar nas definições</string>
+    <string name="settings_search_hint">Escreva o que pretende alterar, como uma cor ou as atualizações</string>
+    <string name="settings_search_no_results">Nenhum resultado encontrado</string>
+    <string name="settings_search_no_results_hint">Experimente outra palavra</string>
+    <string name="settings_search_results">Resultados da procura</string>
     <string name="repository_save_failed">Não foi possível guardar o repositório</string>
     <string name="add_without_checking">Adicionar sem verificar</string>
     <string name="address_single_line">Aqui há mais do que uma linha. Mantenha apenas o endereço.</string>
@@ -866,5 +899,7 @@
     <string name="sync">Sincronizar</string>
     <string name="screenshot">Captura de ecrã</string>
     <string name="close">Fechar</string>
+    <string name="clear_search">Limpar a procura</string>
+    <string name="close_search">Fechar a procura</string>
     <string name="categories">Categorias</string>
 </resources>

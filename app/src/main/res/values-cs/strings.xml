@@ -445,6 +445,7 @@
     <string name="explore_carousels_add">Přidat</string>
     <string name="home_menu_repositories_summary">Vaše repozitáře a externí zdroje</string>
     <string name="home_menu_settings_summary">Vzhled, aktualizace a instalace</string>
+    <string name="home_menu_scan_summary">Přidání zdroje, spárování zařízení nebo odeslání dat pomocí QR kódu.</string>
     <string name="date_favourited">Datum přidání do oblíbených</string>
     <string name="date_installed">Datum instalace</string>
     <string name="hide_app">Skrýt aplikaci</string>
@@ -477,6 +478,7 @@
     <string name="contains_nsfw">Obsahuje obsah nevhodný do práce (NSFW)</string>
     <string name="special_credits">Zvláštní poděkování</string>
     <string name="author">Autor</string>
+    <string name="author_bio">Správce Omnify a nadšenec do open source.</string>
     <string name="author_repo_subtitle">Repozitář Omnify</string>
     <string name="follow_on_github">Sledovat na GitHub</string>
     <string name="home_screen_swiping">Posouvání stránek</string>
@@ -502,8 +504,11 @@
     <string name="transfer_send_row_DESC">Zkopírovat data do jiného zařízení (pouze místní síť)</string>
     <string name="transfer_send_DESC">Na druhém zařízení otevřete „Přijmout data“ a sem zadejte kód, který zobrazí.</string>
     <string name="transfer_receive_title">Přijmout data</string>
+    <string name="transfer_receive_short">Přijmout</string>
+    <string name="transfer_receive_repositories_title">Přijmout repozitáře</string>
     <string name="transfer_receive_row_DESC">Zkopírovat data jiného zařízení do tohoto (pouze místní síť)</string>
     <string name="transfer_receive_DESC">Na druhém zařízení otevřete „Odeslat moje data“ a zadejte tam tento kód.</string>
+    <string name="transfer_receive_qr_DESC">Nebo tento kód naskenujte v Omnify na druhém zařízení.</string>
     <string name="transfer_code_label">Kód</string>
     <string name="transfer_send_action">Odeslat</string>
     <string name="transfer_starting">Připravuji…</string>
@@ -583,6 +588,7 @@
     <string name="show_original">Zobrazit originál</string>
     <string name="translating">Překládám…</string>
     <string name="translation_failed">Nepodařilo se přeložit</string>
+    <string name="translate_older_versions">Přeložit starší verze</string>
     <string name="translation_section">Překlad</string>
     <string name="translation_engine">Překladač</string>
     <string name="translation_engine_none">Žádný (vypnuto)</string>
@@ -788,6 +794,7 @@
     <string name="external_account_adding">Hledám aplikace účtu…</string>
     <string name="external_include_forks">Zahrnout forky</string>
     <string name="add_source_title">Přidat zdroj</string>
+    <string name="add_source_short">Nový zdroj</string>
     <string name="add_source_fdroid">Repozitář F-Droid</string>
     <string name="add_source_fdroid_desc">Katalog, který synchronizujete, abyste mohli procházet a instalovat mnoho aplikací z jedné adresy (běžné repozitáře F-Droid).</string>
     <string name="add_source_external">Jedna aplikace</string>
@@ -796,6 +803,15 @@
     <string name="add_source_account_desc">Přidejte najednou všechny aplikace účtu (např. github.com/owner): jeden řádek, který se rozbalí na všechny jeho aplikace.</string>
     <string name="add_source_obtainium">Importovat z Obtainium</string>
     <string name="add_source_obtainium_desc">Sledujte aplikace z exportu Obtainium (ty z GitHub, GitLab a Codeberg)</string>
+    <string name="scan_qr">Naskenovat QR kód</string>
+    <string name="scan_qr_short">Skenovat QR</string>
+    <string name="scan_qr_hint">Namiřte na QR kód projektu nebo repozitáře</string>
+    <string name="scan_qr_tip">Tip: na počítači většina prohlížečů (Chrome, Firefox, Edge, Brave, Vivaldi) vytvoří QR kód otevřené stránky, a to přes pravé tlačítko myši, nabídku Sdílet nebo adresní řádek.</string>
+    <string name="scan_qr_unknown">Tento QR kód nevede k projektu ani repozitáři</string>
+    <string name="scan_qr_camera_needed">Omnify potřebuje fotoaparát ke čtení QR kódů. Nic se nenahrává ani nikam neodesílá.</string>
+    <string name="scan_qr_allow">Povolit fotoaparát</string>
+    <string name="scan_qr_open_settings">Otevřít nastavení aplikace</string>
+    <string name="add_source_scan_desc">Přidejte projekt nebo repozitář namířením na jeho QR kód, například ten, který váš prohlížeč vytvoří pro stránku.</string>
     <string name="obtainium_import_result">Obtainium: přidáno %1$d, již sledováno %2$d, nepodporováno %3$d</string>
     <string name="install_failed_signature_mismatch">%1$s je už nainstalována z jiného zdroje. Nejdřív ji odinstalujte a pak nainstalujte tuto verzi.</string>
     <string name="install_failed_version_downgrade">Novější verze %1$s je už nainstalována. Nejdřív ji odinstalujte a pak nainstalujte tuto starší verzi.</string>
@@ -849,6 +865,23 @@
     <string name="device_app_android_FORMAT">Android %1$s</string>
     <string name="device_app_version_code">Kód verze</string>
     <string name="device_app_system_note">Dodáno se systémem: nelze odinstalovat, jen vypnout v nastavení Androidu (ozubené kolo)</string>
+    <string name="settings_personalization_summary">Jazyk, téma, barvy, domovská obrazovka</string>
+    <string name="settings_updates_summary">Automatické aktualizace, oznámení, předběžná vydání</string>
+    <string name="settings_sync_summary">Kontrola repozitářů, úklid</string>
+    <string name="settings_install_summary">Instalátor, stažené soubory APK</string>
+    <string name="settings_proxy_summary">Připojení přes proxy</string>
+    <string name="settings_external_sources_summary">Token GitHub, stránky projektů</string>
+    <string name="settings_translation_summary">Překladač, automatický překlad</string>
+    <string name="settings_debug_summary">Diagnostika</string>
+    <string name="settings_import_export_summary">Záloha, přenos, spárovaná zařízení</string>
+    <string name="settings_custom_buttons_summary">Vaše vlastní odkazy na stránce každé aplikace</string>
+    <string name="settings_author_summary">Projekt Omnify a jeho autor</string>
+    <string name="settings_credits_summary">Projekty, na kterých Omnify staví, verze</string>
+    <string name="settings_search_placeholder">Hledat v nastavení</string>
+    <string name="settings_search_hint">Napište, co chcete změnit, například barvu nebo aktualizace</string>
+    <string name="settings_search_no_results">Nebyly nalezeny žádné výsledky</string>
+    <string name="settings_search_no_results_hint">Zkuste jiné slovo</string>
+    <string name="settings_search_results">Výsledky hledání</string>
     <string name="copied_to_clipboard">Zkopírováno</string>
     <string name="repository_save_failed">Repozitář se nepodařilo uložit</string>
     <string name="add_without_checking">Přidat bez ověření</string>
@@ -866,5 +899,7 @@
     <string name="sync">Synchronizovat</string>
     <string name="screenshot">Snímek obrazovky</string>
     <string name="close">Zavřít</string>
+    <string name="clear_search">Vymazat hledání</string>
+    <string name="close_search">Zavřít hledání</string>
     <string name="categories">Kategorie</string>
 </resources>

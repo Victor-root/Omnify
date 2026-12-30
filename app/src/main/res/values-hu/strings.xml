@@ -436,6 +436,7 @@
     <string name="explore_carousels_add">Hozzáadás</string>
     <string name="home_menu_repositories_summary">Tárolói és külső forrásai</string>
     <string name="home_menu_settings_summary">Megjelenés, frissítések és telepítés</string>
+    <string name="home_menu_scan_summary">Forrás hozzáadása, eszköz párosítása vagy adatok küldése QR-kód alapján.</string>
     <string name="date_favourited">Kedvencekhez adás dátuma</string>
     <string name="date_installed">Telepítés dátuma</string>
     <string name="hide_app">Alkalmazás elrejtése</string>
@@ -466,6 +467,7 @@
     <string name="repository_not_found">A tároló nem található</string>
     <string name="special_credits">Külön köszönet</string>
     <string name="author">Szerző</string>
+    <string name="author_bio">Az Omnify karbantartója, a nyílt forráskód elkötelezett híve.</string>
     <string name="author_repo_subtitle">Omnify-tároló</string>
     <string name="follow_on_github">Követés a GitHubon</string>
     <string name="shizuku_not_installed">A Shizuku/Sui nincs telepítve</string>
@@ -489,8 +491,11 @@
     <string name="transfer_send_row_DESC">Adatai átmásolása egy másik eszközre (csak helyi hálózaton)</string>
     <string name="transfer_send_DESC">A másik eszközön nyissa meg az „Adatok fogadása” menüt, majd írja be ide az ott megjelenő kódot.</string>
     <string name="transfer_receive_title">Adatok fogadása</string>
+    <string name="transfer_receive_short">Fogadás</string>
+    <string name="transfer_receive_repositories_title">Tárolók fogadása</string>
     <string name="transfer_receive_row_DESC">Egy másik eszköz adatainak átmásolása erre az eszközre (csak helyi hálózaton)</string>
     <string name="transfer_receive_DESC">A másik eszközön nyissa meg az „Adataim küldése” menüt, majd írja be ott ezt a kódot.</string>
+    <string name="transfer_receive_qr_DESC">Vagy olvassa be ezt a kódot az Omnifyjal a másik eszközön.</string>
     <string name="transfer_code_label">Kód</string>
     <string name="transfer_send_action">Küldés</string>
     <string name="transfer_starting">Előkészítés…</string>
@@ -570,6 +575,7 @@
     <string name="show_original">Eredeti megjelenítése</string>
     <string name="translating">Fordítás…</string>
     <string name="translation_failed">Nem sikerült lefordítani</string>
+    <string name="translate_older_versions">Régebbi verziók fordítása</string>
     <string name="translation_section">Fordítás</string>
     <string name="translation_engine">Fordítómotor</string>
     <string name="translation_engine_none">Nincs (letiltva)</string>
@@ -772,6 +778,7 @@
     <string name="external_account_adding">A fiók alkalmazásainak felderítése…</string>
     <string name="external_include_forks">Forkok belefoglalása</string>
     <string name="add_source_title">Forrás hozzáadása</string>
+    <string name="add_source_short">Új forrás</string>
     <string name="add_source_fdroid">F-Droid-tároló</string>
     <string name="add_source_fdroid_desc">Szinkronizálható katalógus, amelyből egyetlen címről számos alkalmazást böngészhet és telepíthet (a szokásos F-Droid-tárolók).</string>
     <string name="add_source_external">Egyetlen alkalmazás</string>
@@ -780,6 +787,15 @@
     <string name="add_source_account_desc">Egy fiók összes alkalmazásának hozzáadása egyszerre (például github.com/owner): egyetlen sor, amely kibontva az összes alkalmazását mutatja.</string>
     <string name="add_source_obtainium">Importálás Obtainiumból</string>
     <string name="add_source_obtainium_desc">Egy Obtainium-exportban szereplő alkalmazások követése (a GitHub, GitLab és Codeberg alkalmazások)</string>
+    <string name="scan_qr">QR-kód beolvasása</string>
+    <string name="scan_qr_short">QR-olvasás</string>
+    <string name="scan_qr_hint">Irányítsa a kamerát egy projekt vagy tároló QR-kódjára</string>
+    <string name="scan_qr_tip">Tipp: számítógépen a legtöbb böngésző (Chrome, Firefox, Edge, Brave, Vivaldi) QR-kódot készít a megnyitott oldalról a jobb gombos menüből, a Megosztás menüből vagy a címsorból.</string>
+    <string name="scan_qr_unknown">Ez a QR-kód nem vezet sem projekthez, sem tárolóhoz</string>
+    <string name="scan_qr_camera_needed">Az Omnifynak kamerára van szüksége a QR-kódok olvasásához. Semmit nem rögzít és nem küld el.</string>
+    <string name="scan_qr_allow">Kamera engedélyezése</string>
+    <string name="scan_qr_open_settings">Az alkalmazás beállításainak megnyitása</string>
+    <string name="add_source_scan_desc">Adjon hozzá egy projektet vagy tárolót a QR-kódja beolvasásával, amilyet például a böngésző készít egy oldalhoz.</string>
     <string name="obtainium_import_result">Obtainium: %1$d hozzáadva, %2$d már követve, %3$d nem támogatott</string>
     <string name="install_failed_signature_mismatch">%1$s már telepítve van egy másik forrásból. Előbb távolítsa el, majd telepítse ezt a verziót.</string>
     <string name="install_failed_version_downgrade">%1$s újabb verziója már telepítve van. Előbb távolítsa el, majd telepítse ezt a régebbi verziót.</string>
@@ -833,6 +849,23 @@
     <string name="device_app_android_FORMAT">Android %1$s</string>
     <string name="device_app_version_code">Verziókód</string>
     <string name="device_app_system_note">A rendszerrel érkezett: nem távolítható el, csak kikapcsolható az Android beállításaiban (fogaskerék)</string>
+    <string name="settings_personalization_summary">Nyelv, téma, színek, kezdőképernyő</string>
+    <string name="settings_updates_summary">Automatikus frissítések, értesítések, előzetes kiadások</string>
+    <string name="settings_sync_summary">A tárolók ellenőrzése, tisztítás</string>
+    <string name="settings_install_summary">Telepítő, letöltött APK-fájlok</string>
+    <string name="settings_proxy_summary">Kapcsolódás proxyn keresztül</string>
+    <string name="settings_external_sources_summary">GitHub-token, projektoldalak</string>
+    <string name="settings_translation_summary">Fordítómotor, automatikus fordítás</string>
+    <string name="settings_debug_summary">Diagnosztika</string>
+    <string name="settings_import_export_summary">Biztonsági mentés, átvitel, párosított eszközök</string>
+    <string name="settings_custom_buttons_summary">Saját hivatkozások minden alkalmazás oldalán</string>
+    <string name="settings_author_summary">Az Omnify projekt és szerzője</string>
+    <string name="settings_credits_summary">Az Omnify alapjául szolgáló projektek, verzió</string>
+    <string name="settings_search_placeholder">Keresés a beállításokban</string>
+    <string name="settings_search_hint">Írja be, mit szeretne módosítani, például egy színt vagy a frissítéseket</string>
+    <string name="settings_search_no_results">Nincs találat</string>
+    <string name="settings_search_no_results_hint">Próbálkozzon másik szóval</string>
+    <string name="settings_search_results">Keresési eredmények</string>
     <string name="copied_to_clipboard">Másolva</string>
     <string name="repository_save_failed">A tárolót nem sikerült menteni</string>
     <string name="add_without_checking">Hozzáadás ellenőrzés nélkül</string>
@@ -850,5 +883,7 @@
     <string name="sync">Szinkronizálás</string>
     <string name="screenshot">Képernyőkép</string>
     <string name="close">Bezárás</string>
+    <string name="clear_search">Keresés törlése</string>
+    <string name="close_search">Keresés bezárása</string>
     <string name="categories">Kategóriák</string>
 </resources>

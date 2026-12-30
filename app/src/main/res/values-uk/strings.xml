@@ -460,6 +460,7 @@
     <string name="explore_carousels_add">Додати</string>
     <string name="home_menu_repositories_summary">Ваші репозиторії та зовнішні джерела</string>
     <string name="home_menu_settings_summary">Вигляд, оновлення та встановлення</string>
+    <string name="home_menu_scan_summary">Додати джерело, пов’язати пристрій або надіслати йому дані за QR-кодом.</string>
     <string name="date_favourited">Дата додавання до обраного</string>
     <string name="date_installed">Дата встановлення</string>
     <string name="hide_app">Приховати застосунок</string>
@@ -496,6 +497,7 @@
     <string name="repository_not_found">Репозиторій не знайдено</string>
     <string name="special_credits">Спеціальні кредити</string>
     <string name="author">Автор</string>
+    <string name="author_bio">Супроводжує Omnify і захоплюється відкритим кодом.</string>
     <string name="author_repo_subtitle">Репозиторій Omnify</string>
     <string name="follow_on_github">Стежити на GitHub</string>
     <string name="shizuku_not_installed">Shizuku/Sui не встановлено</string>
@@ -517,8 +519,11 @@
     <string name="transfer_send_row_DESC">Скопіювати ваші дані на інший пристрій (лише локальна мережа)</string>
     <string name="transfer_send_DESC">На іншому пристрої відкрийте «Отримати дані», а потім введіть тут код, який він покаже.</string>
     <string name="transfer_receive_title">Отримати дані</string>
+    <string name="transfer_receive_short">Отримати</string>
+    <string name="transfer_receive_repositories_title">Отримати репозиторії</string>
     <string name="transfer_receive_row_DESC">Скопіювати дані іншого пристрою на цей (лише локальна мережа)</string>
     <string name="transfer_receive_DESC">На іншому пристрої відкрийте «Надіслати мої дані», а потім введіть там цей код.</string>
+    <string name="transfer_receive_qr_DESC">Або відскануйте цей код в Omnify на іншому пристрої.</string>
     <string name="transfer_code_label">Код</string>
     <string name="transfer_send_action">Надіслати</string>
     <string name="transfer_starting">Підготовка…</string>
@@ -598,6 +603,7 @@
     <string name="show_original">Показати оригінал</string>
     <string name="translating">Переклад…</string>
     <string name="translation_failed">Не вдалося перекласти</string>
+    <string name="translate_older_versions">Перекласти старіші версії</string>
     <string name="translation_section">Переклад</string>
     <string name="translation_engine">Рушій перекладу</string>
     <string name="translation_engine_none">Немає (вимкнено)</string>
@@ -796,6 +802,7 @@
     <string name="external_account_adding">Пошук застосунків облікового запису…</string>
     <string name="external_include_forks">Включати форки</string>
     <string name="add_source_title">Додати джерело</string>
+    <string name="add_source_short">Нове джерело</string>
     <string name="add_source_fdroid">Репозиторій F-Droid</string>
     <string name="add_source_fdroid_desc">Каталог, який ви синхронізуєте, щоб переглядати та встановлювати багато застосунків з однієї адреси (звичайні репозиторії F-Droid).</string>
     <string name="add_source_external">Окремий застосунок</string>
@@ -804,6 +811,15 @@
     <string name="add_source_account_desc">Додайте одразу всі застосунки облікового запису (наприклад, github.com/owner): один рядок, що розгортається до всіх його застосунків.</string>
     <string name="add_source_obtainium">Імпорт з Obtainium</string>
     <string name="add_source_obtainium_desc">Відстежуйте застосунки з експорту Obtainium (з GitHub, GitLab і Codeberg)</string>
+    <string name="scan_qr">Сканувати QR-код</string>
+    <string name="scan_qr_short">Скан QR</string>
+    <string name="scan_qr_hint">Наведіть камеру на QR-код проєкту або репозиторію</string>
+    <string name="scan_qr_tip">Порада: на комп’ютері більшість браузерів (Chrome, Firefox, Edge, Brave, Vivaldi) створюють QR-код відкритої сторінки: через клацання правою кнопкою, меню «Поділитися» або адресний рядок.</string>
+    <string name="scan_qr_unknown">Цей QR-код не веде ні до проєкту, ні до репозиторію</string>
+    <string name="scan_qr_camera_needed">Omnify потрібна камера, щоб зчитувати QR-коди. Нічого не записується й нікуди не надсилається.</string>
+    <string name="scan_qr_allow">Дозволити камеру</string>
+    <string name="scan_qr_open_settings">Відкрити налаштування застосунку</string>
+    <string name="add_source_scan_desc">Додайте проєкт або репозиторій, навівши камеру на його QR-код, наприклад створений браузером для сторінки.</string>
     <string name="obtainium_import_result">Obtainium: додано %1$d, уже відстежується %2$d, не підтримується %3$d</string>
     <string name="install_failed_signature_mismatch">%1$s уже встановлено з іншого джерела. Спершу видаліть його, а потім встановіть цю версію.</string>
     <string name="install_failed_version_downgrade">Новішу версію %1$s уже встановлено. Спершу видаліть її, а потім встановіть цю старішу версію.</string>
@@ -857,6 +873,23 @@
     <string name="device_app_android_FORMAT">Android %1$s</string>
     <string name="device_app_version_code">Код версії</string>
     <string name="device_app_system_note">Постачається із системою: його не можна видалити, лише вимкнути в налаштуваннях Android (шестірня)</string>
+    <string name="settings_personalization_summary">Мова, тема, кольори, головний екран</string>
+    <string name="settings_updates_summary">Автоматичні оновлення, сповіщення, попередні випуски</string>
+    <string name="settings_sync_summary">Перевірка репозиторіїв, очищення</string>
+    <string name="settings_install_summary">Інсталятор, завантажені файли APK</string>
+    <string name="settings_proxy_summary">Підключення через проксі</string>
+    <string name="settings_external_sources_summary">Токен GitHub, сторінки проєктів</string>
+    <string name="settings_translation_summary">Рушій, автоматичний переклад</string>
+    <string name="settings_debug_summary">Діагностика</string>
+    <string name="settings_import_export_summary">Резервна копія, перенесення, пов’язані пристрої</string>
+    <string name="settings_custom_buttons_summary">Ваші власні посилання на сторінці кожного застосунку</string>
+    <string name="settings_author_summary">Проєкт Omnify і його автор</string>
+    <string name="settings_credits_summary">Проєкти, на яких ґрунтується Omnify, версія</string>
+    <string name="settings_search_placeholder">Пошук у налаштуваннях</string>
+    <string name="settings_search_hint">Введіть, що бажаєте змінити, наприклад колір або оновлення</string>
+    <string name="settings_search_no_results">Нічого не знайдено</string>
+    <string name="settings_search_no_results_hint">Спробуйте інше слово</string>
+    <string name="settings_search_results">Результати пошуку</string>
     <string name="delete_apk_on_install">Видалити APK при встановленні</string>
     <string name="delete_apk_on_install_summary">Автоматично видаляти файли APK після успішного їх встановлення</string>
     <string name="play_store_install_source">Показувати Google Play як джерело встановлення</string>
@@ -882,5 +915,7 @@
     <string name="sync">Синхронізувати</string>
     <string name="screenshot">Знімок екрана</string>
     <string name="close">Закрити</string>
+    <string name="clear_search">Очистити пошук</string>
+    <string name="close_search">Закрити пошук</string>
     <string name="categories">Категорії</string>
 </resources>

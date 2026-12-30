@@ -415,6 +415,7 @@
     <string name="explore_carousels_add">新增</string>
     <string name="home_menu_repositories_summary">您的儲存庫與外部來源</string>
     <string name="home_menu_settings_summary">外觀、更新與安裝</string>
+    <string name="home_menu_scan_summary">透過 QR 碼新增來源、配對其他裝置或傳送資料。</string>
     <string name="date_favourited">加入我的最愛日期</string>
     <string name="date_installed">安裝日期</string>
     <string name="hide_app">隱藏應用程式</string>
@@ -447,6 +448,7 @@
     <string name="contains_nsfw">包含不適宜工作環境內容</string>
     <string name="special_credits">特別感謝</string>
     <string name="author">作者</string>
+    <string name="author_bio">Omnify 的維護者，熱愛開放原始碼。</string>
     <string name="author_repo_subtitle">Omnify 儲存庫</string>
     <string name="follow_on_github">在 GitHub 上追蹤</string>
     <string name="home_screen_swiping">頁面滑動</string>
@@ -472,8 +474,11 @@
     <string name="transfer_send_row_DESC">將您的資料複製到另一部裝置（僅限區域網路）</string>
     <string name="transfer_send_DESC">在另一部裝置上開啟「接收資料」，然後在這裡輸入它顯示的代碼。</string>
     <string name="transfer_receive_title">接收資料</string>
+    <string name="transfer_receive_short">接收</string>
+    <string name="transfer_receive_repositories_title">接收儲存庫</string>
     <string name="transfer_receive_row_DESC">將另一部裝置的資料複製到這部裝置（僅限區域網路）</string>
     <string name="transfer_receive_DESC">在另一部裝置上開啟「傳送我的資料」，然後在那裡輸入這組代碼。</string>
+    <string name="transfer_receive_qr_DESC">或在另一部裝置上用 Omnify 掃描此代碼。</string>
     <string name="transfer_code_label">代碼</string>
     <string name="transfer_send_action">傳送</string>
     <string name="transfer_starting">準備中…</string>
@@ -553,6 +558,7 @@
     <string name="show_original">顯示原文</string>
     <string name="translating">翻譯中…</string>
     <string name="translation_failed">無法翻譯</string>
+    <string name="translate_older_versions">翻譯較舊的版本</string>
     <string name="translation_section">翻譯</string>
     <string name="translation_engine">翻譯引擎</string>
     <string name="translation_engine_none">無（已停用）</string>
@@ -757,6 +763,7 @@
     <string name="external_account_adding">正在探索帳戶的應用程式…</string>
     <string name="external_include_forks">包含分支（fork）</string>
     <string name="add_source_title">新增來源</string>
+    <string name="add_source_short">新增來源</string>
     <string name="add_source_fdroid">F-Droid 儲存庫</string>
     <string name="add_source_fdroid_desc">同步後即可從單一位址瀏覽並安裝許多應用程式的目錄（一般的 F-Droid 儲存庫）。</string>
     <string name="add_source_external">單一應用程式</string>
@@ -765,6 +772,15 @@
     <string name="add_source_account_desc">一次新增某個帳戶的所有應用程式（例如 github.com/owner）：一列即可展開該帳戶的所有應用程式。</string>
     <string name="add_source_obtainium">從 Obtainium 匯入</string>
     <string name="add_source_obtainium_desc">追蹤 Obtainium 匯出檔中的應用程式（GitHub、GitLab 和 Codeberg 的應用程式）</string>
+    <string name="scan_qr">掃描 QR 碼</string>
+    <string name="scan_qr_short">掃描 QR</string>
+    <string name="scan_qr_hint">請將鏡頭對準專案或儲存庫的 QR 碼</string>
+    <string name="scan_qr_tip">提示：在電腦上，大多數瀏覽器（Chrome、Firefox、Edge、Brave、Vivaldi）都能為目前開啟的網頁產生 QR 碼，可從右鍵選單、分享選單或網址列操作。</string>
+    <string name="scan_qr_unknown">此 QR 碼未指向任何專案或儲存庫</string>
+    <string name="scan_qr_camera_needed">Omnify 需要使用相機來讀取 QR 碼。不會錄製或傳送任何內容。</string>
+    <string name="scan_qr_allow">允許使用相機</string>
+    <string name="scan_qr_open_settings">開啟應用程式的設定</string>
+    <string name="add_source_scan_desc">掃描專案或儲存庫的 QR 碼即可新增，例如瀏覽器為網頁產生的 QR 碼。</string>
     <string name="obtainium_import_result">Obtainium：已新增 %1$d 個，%2$d 個已在追蹤，%3$d 個不支援</string>
     <string name="install_failed_signature_mismatch">%1$s 已從其他來源安裝。請先解除安裝，再安裝此版本。</string>
     <string name="install_failed_version_downgrade">已安裝較新版本的 %1$s。請先解除安裝，再安裝這個較舊的版本。</string>
@@ -818,6 +834,23 @@
     <string name="device_app_android_FORMAT">Android %1$s</string>
     <string name="device_app_version_code">版本代碼</string>
     <string name="device_app_system_note">隨系統內建：無法解除安裝，只能在 Android 的設定（齒輪圖示）中停用</string>
+    <string name="settings_personalization_summary">語言、主題、色彩、主畫面</string>
+    <string name="settings_updates_summary">自動更新、通知、預先發布版</string>
+    <string name="settings_sync_summary">儲存庫檢查時機、清理</string>
+    <string name="settings_install_summary">安裝程式、已下載的 APK 檔案</string>
+    <string name="settings_proxy_summary">透過代理連線</string>
+    <string name="settings_external_sources_summary">GitHub 權杖、專案頁面</string>
+    <string name="settings_translation_summary">引擎、自動翻譯</string>
+    <string name="settings_debug_summary">診斷</string>
+    <string name="settings_import_export_summary">備份、傳輸、已配對的裝置</string>
+    <string name="settings_custom_buttons_summary">在每個應用程式頁面上顯示您自己的連結</string>
+    <string name="settings_author_summary">Omnify 專案及其作者</string>
+    <string name="settings_credits_summary">Omnify 所依據的專案、版本</string>
+    <string name="settings_search_placeholder">搜尋設定</string>
+    <string name="settings_search_hint">請輸入您想變更的項目，例如色彩或更新</string>
+    <string name="settings_search_no_results">找不到結果</string>
+    <string name="settings_search_no_results_hint">請嘗試其他字詞</string>
+    <string name="settings_search_results">搜尋結果</string>
     <string name="repository_save_failed">無法儲存儲存庫</string>
     <string name="add_without_checking">不檢查直接新增</string>
     <string name="address_single_line">這裡不只一行。只保留位址。</string>
@@ -834,5 +867,7 @@
     <string name="sync">同步</string>
     <string name="screenshot">螢幕截圖</string>
     <string name="close">關閉</string>
+    <string name="clear_search">清除搜尋</string>
+    <string name="close_search">關閉搜尋</string>
     <string name="categories">分類</string>
 </resources>

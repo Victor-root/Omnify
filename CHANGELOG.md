@@ -12,6 +12,7 @@
 - **A steadier sync percentage**: each repository counts for its size, and the figure keeps moving while the apps are read and saved, not only while downloading.
 - **Progress stays readable with the system's animations turned off**: bars and rings fill up, and short waits show three dots, instead of a frozen line or circle.
 - **A formal tone in more languages**: German, Spanish, Italian, Dutch, Polish, Romanian and Traditional Chinese no longer address you informally.
+- **Translations complete again in 25 languages**, where the QR scanner and the settings pages were partly in English.
 
 ### 🐛 Fixed
 - **An app that needs a newer Android now says so**, and install errors no longer show in English in the other languages.
