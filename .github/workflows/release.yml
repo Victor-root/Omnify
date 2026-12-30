@@ -1,0 +1,84 @@
+name: Release
+
+# Builds the public APK, then certifies the one that gets published, without ever holding the key:
+#   1. "build" makes the unsigned APK and certifies it.
+#   2. The maintainer fetches it, checks that certificate, signs it on their own server, and puts the
+#      signed APK in a draft release.
+#   3. "certify", once approved, checks that the signature is the only thing added and certifies the
+#      signed APK. Publishing the draft is left to the maintainer.
+#
+# No cache is used, and every action is pinned to a commit, so what builds a release only changes with
+# this repository.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag of the draft release that will hold the signed APK
+        required: true
+
+permissions: {}
+
+env:
+  # The certificate every release is signed with, as given in the README.
+  CERTIFICATE: f22bd7b463d8d89ca1ac3b6c41db0b25aac77b8624c970e452812d321942a971
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: jetbrains
+          java-version: '21'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: ''
+      - run: ./gradlew --no-daemon assembleBeta
+      - run: mkdir unsigned && mv app/build/outputs/apk/beta/*.apk unsigned/
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: unsigned/*.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: unsigned/*.apk
+          if-no-files-found: error
+
+  certify:
+    needs: build
+    runs-on: ubuntu-latest
+    # Waits here for the maintainer's approval, given once the signed APK is in the draft.
+    environment: release
+    permissions:
+      # A draft release is only visible with the right to write.
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          path: unsigned
+      - name: Fetch the signed APK
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir signed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+      - name: Check that only the signature was added
+        run: |
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          python3 .github/scripts/check_signed_apk.py unsigned/*.apk signed/*.apk "$CERTIFICATE" "$apksigner"
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: signed/*.apk
