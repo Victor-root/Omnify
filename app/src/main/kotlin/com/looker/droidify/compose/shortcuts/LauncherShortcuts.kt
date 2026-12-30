@@ -59,14 +59,10 @@ private val UPDATES = LauncherShortcut(
 /**
  * The shortcuts a long press on the app's icon shows: scanning a QR code, adding a source and the updates. Published on every start rather than declared once, so that each opens the build it
  * belongs to (debug, beta and test have their own package) and its labels follow the app's language.
- * None on a TV, whose launcher shows no shortcuts, and no scanning where there is no camera.
+ * No scanning on a TV or where there is no camera.
  */
 fun Context.updateLauncherShortcuts() {
     runCatching {
-        if (isTelevision()) {
-            ShortcutManagerCompat.removeAllDynamicShortcuts(this)
-            return
-        }
         val shortcuts = listOfNotNull(SCAN_QR.takeIf { canScanQrCodes() }, ADD_SOURCE, UPDATES)
         ShortcutManagerCompat.setDynamicShortcuts(
             this,

@@ -4,6 +4,7 @@
 
 ### ✨ Added
 - **The first launch shows how far it has come**, as a percentage in its spinner, on phone and TV.
+- **Android TV: shortcuts on the app's icon**, to add a source or open the updates, on launchers that show them.
 
 ### 🔄 Changed
 - **Noticeably smoother on phones**: going back is instant, and tabs, lists, app pages, settings and updates open without a hitch.

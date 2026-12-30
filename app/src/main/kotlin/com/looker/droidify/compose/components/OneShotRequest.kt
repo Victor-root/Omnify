@@ -1,5 +1,9 @@
 package com.looker.droidify.compose.components
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,5 +28,16 @@ class OneShotRequest {
     /** Called once the screen has acted, so the request can't fire a second time. */
     fun clear() {
         _pending.value = false
+    }
+}
+
+/** Runs [act] once for each time [request] is made, whether before or while the screen shows. */
+@Composable
+fun OnRequest(request: OneShotRequest, act: () -> Unit) {
+    val pending by request.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(pending) {
+        if (!pending) return@LaunchedEffect
+        act()
+        request.clear()
     }
 }
