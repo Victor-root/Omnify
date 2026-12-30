@@ -1,7 +1,8 @@
 name: Release
 
 # Builds the public APK, then certifies the one that gets published, without ever holding the key:
-#   1. "build" makes the unsigned APK and certifies it.
+#   1. Pushing a version's tag starts "build", which makes the unsigned APK and certifies it as built
+#      from that tag.
 #   2. The maintainer fetches it, checks that certificate, signs it on their own server, and puts the
 #      signed APK in a draft release.
 #   3. "certify", once approved, checks that the signature is the only thing added and certifies the
@@ -11,11 +12,8 @@ name: Release
 # this repository.
 
 on:
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Tag of the draft release that will hold the signed APK
-        required: true
+  push:
+    tags: ['[0-9]*']
 
 permissions: {}
 
@@ -74,7 +72,7 @@ jobs:
         run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.apk' --dir signed
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
+          TAG: ${{ github.ref_name }}
       - name: Check that only the signature was added
         run: |
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
