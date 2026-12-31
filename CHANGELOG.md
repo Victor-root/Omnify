@@ -15,6 +15,7 @@
 - **Translations complete again in 25 languages**, where the QR scanner and the settings pages were partly in English.
 
 ### 🐛 Fixed
+- **The home's header always comes back**: with just enough apps to fill the screen, a tab could stay stuck once scrolled down, with its tabs out of reach. The Installed tab also opens at its top again.
 - **An app that needs a newer Android now says so**, and install errors no longer show in English in the other languages.
 - **Android's install confirmation no longer gets lost** when leaving Omnify before answering, or when cancelling an update and starting again.
 - **An app's page no longer stays on "Installing"** once the app was removed outside Omnify, or after a cancelled download.

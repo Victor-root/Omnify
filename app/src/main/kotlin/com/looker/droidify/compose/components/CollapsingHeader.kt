@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -119,13 +120,19 @@ private val RevealSpring = spring(stiffness = Spring.StiffnessMediumLow, visibil
 /** The [CollapsibleHeader] for the screen calling it. Created unconditionally so the call site stays
  *  stable, and only wired up when the header may actually collapse. [endsWithTabs] when the header ends
  *  with pill tabs rather than its title bar (see [accentHeaderShape]). [canScroll] tells whether the
- *  content has anything to scroll: while it doesn't, a drag leaves the header where it is. */
+ *  content has anything to scroll: while it doesn't, a drag leaves the header where it is. Once some of
+ *  it has slid away it always follows the drag: content that fits in the room it left has nothing to
+ *  scroll any more, and the header could never come back. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberCollapsibleHeader(endsWithTabs: Boolean = false, canScroll: () -> Boolean = { true }): CollapsibleHeader {
     // The latest canScroll behind one lambda, so a caller's new lambda doesn't rebuild the behaviour.
     val currentCanScroll by rememberUpdatedState(canScroll)
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(canScroll = remember { { currentCanScroll() } })
+    val state = rememberTopAppBarState()
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+        state = state,
+        canScroll = remember(state) { { state.heightOffset < 0f || currentCanScroll() } },
+    )
     val isTelevision = LocalIsTelevision.current
     val enabled = !isTelevision
     if (enabled) CollapsingHeaderStatusBar(scrollBehavior, LocalEdgeToEdge.current)
