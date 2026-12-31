@@ -78,11 +78,17 @@ Every release is signed with the same certificate. Its SHA-256 fingerprint (chec
 F2:2B:D7:B4:63:D8:D8:9C:A1:AC:3B:6C:41:DB:0B:25:AA:C7:7B:86:24:C9:70:E4:52:81:2D:32:19:42:A9:71
 ```
 
+From v1.0.11-beta.12 on, GitHub also certifies that each APK was built from this repository's code, with nothing added but the signature. To check it, with [GitHub CLI](https://cli.github.com) and a GitHub account:
+
+```
+gh attestation verify Omnify-v1.0.11-beta.12.apk -R Victor-root/Omnify
+```
+
 ---
 
 ## 🗣️ Languages
 
-Fully translated in **English, French, German, Russian, Chinese (Simplified), Polish, Portuguese (Brazil), Spanish, Indonesian, Turkish, Italian, Dutch and Japanese**. The other languages inherited from Droid-ify miss everything added since. Reviews and new languages are welcome, see the [Contributing Guide](CONTRIBUTING.md).
+Fully translated in **English, French, Catalan, Chinese (Simplified and Traditional), Czech, Danish, Dutch, Finnish, German, Greek, Hungarian, Indonesian, Italian, Japanese, Korean, Norwegian, Polish, Portuguese (Brazil and Portugal), Romanian, Russian, Spanish, Swedish, Turkish, Ukrainian and Vietnamese**. The other languages inherited from Droid-ify miss everything added since. Reviews and new languages are welcome, see the [Contributing Guide](CONTRIBUTING.md).
 
 ---
 

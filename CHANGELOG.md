@@ -1,18 +1,20 @@
 # 📋 Changelog
 
-## 🚀 v1.0.11-beta.12 (Unreleased)
+## 🚀 v1.0.11-beta.12 (2026-12-31)
+
+A much smoother app on phones, updates that no longer wait for each other, and releases certified by GitHub.
 
 ### ✨ Added
 - **The first launch shows how far it has come**, as a percentage in its spinner, on phone and TV.
 - **Android TV: shortcuts on the app's icon**, to add a source or open the updates, on launchers that show them.
+- **Certified releases**: GitHub now certifies that the APK was built from this repository's code (#23). The [README](README.md#-download) explains how to check it.
 
 ### 🔄 Changed
 - **Noticeably smoother on phones**: going back is instant, and tabs, lists, app pages, settings and updates open without a hitch.
 - **"Update all" keeps downloading while apps install**, instead of waiting for them before the next downloads.
 - **A steadier sync percentage**: each repository counts for its size, and the figure keeps moving while the apps are read and saved, not only while downloading.
 - **Progress stays readable with the system's animations turned off**: bars and rings fill up, and short waits show three dots, instead of a frozen line or circle.
-- **A formal tone in more languages**: German, Spanish, Italian, Dutch, Polish, Romanian and Traditional Chinese no longer address you informally.
-- **Translations complete again in 25 languages**, where the QR scanner and the settings pages were partly in English.
+- **Translations**: 25 languages are complete again, and seven of them now have a formal tone.
 
 ### 🐛 Fixed
 - **The home's header always comes back**: with just enough apps to fill the screen, a tab could stay stuck once scrolled down, with its tabs out of reach. The Installed tab also opens at its top again.
